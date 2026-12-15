@@ -595,10 +595,39 @@
       font-weight: 600;
     }
     .sponsor-box h3 {
-      margin: 12px 0 6px;
+      margin: 0 0 8px;
       font-size: 1.25rem;
       font-weight: 800;
       color: var(--sentinel-ink-black);
+    }
+    .sponsor-layout {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .sponsor-media {
+      display: block;
+      aspect-ratio: 3 / 2;
+      overflow: hidden;
+      background: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-rule-medium);
+    }
+    .sponsor-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .sponsor-media:hover img { transform: scale(1.025); }
+    @media (min-width: 768px) {
+      .sponsor-layout {
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.45fr);
+        gap: 22px;
+        align-items: center;
+      }
     }
     .sponsor-box p {
       margin: 0;
@@ -1185,17 +1214,31 @@
             <span class="sponsor-label">Sponsor</span>
             <span class="sponsor-addr">208 &frac12; W Lexington Ave &middot; On Historic Independence Square</span>
           </div>
-          <h3>Three Trails Lofts &mdash; Stay Right on Independence Square</h3>
-          <p>
-            Hosting out-of-town family or planning a weekend in Independence? Stay in a fully furnished historic loft steps from 20+ restaurants, local shops, and the Truman Library. <strong>Book direct at threetrailslofts.com</strong> to skip Airbnb and VRBO platform fees and save 10&ndash;15%.
-          </p>
-          <div class="sponsor-links">
-            <a class="sponsor-cta" href="https://threetrailslofts.com" target="_blank" rel="noopener sponsored">Book Direct at Three Trails Lofts &rarr;</a>
-            <a href="https://maps.google.com/?q=208+1/2+W+Lexington+Ave,+Independence,+MO+64050" target="_blank" rel="noopener">Get Directions &rarr;</a>
+          <div class="sponsor-layout">
+            <a class="sponsor-media" href="https://threetrailslofts.com" target="_blank" rel="noopener sponsored">
+              <img
+                src="/images/sponsors/three-trails-lofts.webp"
+                alt="Furnished historic loft living room at Three Trails Lofts on Independence Square in Independence, Missouri"
+                width="960"
+                height="640"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <div>
+              <h3>Three Trails Lofts &mdash; Stay Right on Independence Square</h3>
+              <p>
+                Hosting out-of-town family or planning a weekend in Independence? Stay in a fully furnished historic loft steps from 20+ restaurants, local shops, and the Truman Library. <strong>Book direct at threetrailslofts.com</strong> to skip Airbnb and VRBO platform fees and save 10&ndash;15%.
+              </p>
+              <div class="sponsor-links">
+                <a class="sponsor-cta" href="https://threetrailslofts.com" target="_blank" rel="noopener sponsored">Book Direct at Three Trails Lofts &rarr;</a>
+                <a href="https://maps.google.com/?q=208+1/2+W+Lexington+Ave,+Independence,+MO+64050" target="_blank" rel="noopener">Get Directions &rarr;</a>
+              </div>
+              <p class="sponsor-disclosure">
+                Three Trails Lofts and The Independence Sentinel share an owner. Our own businesses appear only in spots clearly marked &ldquo;Sponsor.&rdquo; Sponsors never choose the picks.
+              </p>
+            </div>
           </div>
-          <p class="sponsor-disclosure">
-            Three Trails Lofts and The Independence Sentinel share an owner. Our own businesses appear only in spots clearly marked &ldquo;Sponsor.&rdquo; Sponsors never choose the picks.
-          </p>
         </aside>
 
       </section>

@@ -461,15 +461,30 @@ export async function onRequestPost({ request, env }) {
         },
         body: JSON.stringify({
           title: sanitizeText(body.title, 140),
+          startDate: sanitizeText(body.startDate, 20),
           dateDisplay: sanitizeText(body.dateDisplay, 120),
           venue: sanitizeText(body.venue, 160),
           price: sanitizeText(body.price, 80),
           categorySlug: sanitizeText(body.categorySlug, 40),
           description: sanitizeText(body.description, 450),
+          verifyUrl: validatePublicUrl(body.verifyUrl, 500) || '',
         }),
       })
       const data = await res.json().catch(() => ({}))
-      return json({ ok: res.ok, take: data.take || '', error: data.error }, res.ok ? 200 : 502)
+      return json(
+        {
+          ok: res.ok,
+          take: data.take || '',
+          geminiDraft: data.geminiDraft || '',
+          editedByClaude: Boolean(data.editedByClaude),
+          factStatus: data.factStatus || 'unverified',
+          factNotes: data.factNotes || '',
+          editorialNotes: data.editorialNotes || '',
+          sourceChecked: Boolean(data.sourceChecked),
+          error: data.error,
+        },
+        res.ok ? 200 : 502
+      )
     }
 
     if (action === 'send_push') {

@@ -106,18 +106,23 @@ export default {
           return json({ error: 'Unauthorized' }, 401)
         }
         const payload = (await request.json()) as Record<string, any>
-        const take = await draftSentinelTake(
+        const result = await draftSentinelTake(
           {
             title: String(payload.title || ''),
+            startDate: String(payload.startDate || ''),
             dateDisplay: String(payload.dateDisplay || ''),
             venue: String(payload.venue || ''),
             price: String(payload.price || ''),
             categorySlug: String(payload.categorySlug || ''),
             description: String(payload.description || ''),
+            verifyUrl: String(payload.verifyUrl || ''),
           },
-          { geminiApiKey: env.GEMINI_API_KEY }
+          {
+            geminiApiKey: env.GEMINI_API_KEY,
+            anthropicApiKey: env.ANTHROPIC_API_KEY,
+          }
         )
-        return json({ ok: true, take })
+        return json({ ok: true, ...result })
       }
 
       if (url.pathname === '/api/admin/send-push' && request.method === 'POST') {

@@ -175,18 +175,84 @@
     var btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'btn secondary'
-    btn.textContent = "Draft Sentinel's Take"
+    btn.textContent = 'Draft (Gemini) + Fact-Check (Claude)'
     btn.addEventListener('click', async function () {
       btn.disabled = true
       var prev = btn.textContent
-      btn.textContent = 'Drafting...'
+      btn.textContent = 'Gemini drafting & Claude fact-checking...'
       try {
         var ctx = getContext()
         var r = await apiPost(Object.assign({ action: 'draft_take' }, ctx))
         if (r && r.take) {
           takeInput.value = r.take
           takeInput.focus()
-          showMsg("Drafted Sentinel's Take — review or edit it before approving/saving.")
+
+          // Render/update inline Claude editorial review card below takeInput's parent column
+          var host = takeInput.parentNode
+          if (host) {
+            var existingBox = host.querySelector('.ai-review-box')
+            if (existingBox) existingBox.parentNode.removeChild(existingBox)
+
+            var box = document.createElement('div')
+            box.className = 'ai-review-box'
+            var borderColor =
+              r.factStatus === 'verified'
+                ? '#1f5c35'
+                : r.factStatus === 'needs_review'
+                  ? '#b45309'
+                  : '#785a24'
+            var bgColor =
+              r.factStatus === 'verified'
+                ? '#eef6f0'
+                : r.factStatus === 'needs_review'
+                  ? '#fffbeb'
+                  : '#f7f1e6'
+            box.style.cssText =
+              'margin-top:6px;padding:8px 10px;border:1px solid #d6cab5;border-left:3px solid ' +
+              borderColor +
+              ';background:' +
+              bgColor +
+              ';font-size:12px;line-height:1.45;'
+
+            var badgeLine = document.createElement('div')
+            badgeLine.style.cssText = 'font-weight:800;margin-bottom:3px;color:' + borderColor + ';'
+            if (r.editedByClaude) {
+              badgeLine.textContent =
+                r.factStatus === 'verified'
+                  ? '✓ Verified & Edited by Claude (Independent Source Confirmed)'
+                  : r.factStatus === 'needs_review'
+                    ? '⚠ Claude Fact-Check: Needs Human Review'
+                    : '✓ Edited by Claude (Source URL Unreachable — Confirm Details)'
+            } else {
+              badgeLine.textContent = 'Gemini First Draft Only (Claude Review Pending Key)'
+            }
+            box.appendChild(badgeLine)
+
+            if (r.factNotes) {
+              var fn = document.createElement('div')
+              fn.textContent = 'Fact-Check: ' + r.factNotes
+              box.appendChild(fn)
+            }
+            if (r.editorialNotes) {
+              var en = document.createElement('div')
+              en.style.color = '#5c554b'
+              en.textContent = 'Editor Note: ' + r.editorialNotes
+              box.appendChild(en)
+            }
+            if (r.editedByClaude && r.geminiDraft && r.geminiDraft !== r.take) {
+              var gd = document.createElement('div')
+              gd.style.cssText = 'margin-top:4px;color:#5c554b;font-style:italic;'
+              gd.textContent = 'Gemini Draft: ' + r.geminiDraft
+              box.appendChild(gd)
+            }
+            host.appendChild(box)
+          }
+
+          showMsg(
+            r.editedByClaude
+              ? 'Gemini drafted & Claude fact-checked The Sentinel’s Take — review before saving/approving.'
+              : 'Gemini drafted The Sentinel’s Take — review before saving/approving.'
+          )
         } else {
           showMsg((r && r.error) || "Could not draft a Sentinel's Take right now.")
         }
@@ -339,11 +405,13 @@
         makeDraftTakeButton(function () {
           return {
             title: sub.event_name,
+            startDate: dateIn.value || '',
             dateDisplay: sub.date_time,
             venue: sub.venue,
             price: sub.price,
             categorySlug: catSel.value,
             description: sub.description || '',
+            verifyUrl: sub.verify_url || '',
           }
         }, takeIn)
       )
@@ -573,11 +641,13 @@
         makeDraftTakeButton(function () {
           return {
             title: ev.title,
+            startDate: ev.start_date || '',
             dateDisplay: ev.date_display,
             venue: ev.venue,
             price: priceIn.value || ev.price,
             categorySlug: catSel.value,
             description: ev.description || '',
+            verifyUrl: ev.verify_url || '',
           }
         }, takeIn)
       )
