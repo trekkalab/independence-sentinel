@@ -9,13 +9,13 @@ FROM_EMAIL = "The Sentinel <noreply@independencesentinel.com>"
 INBOUND_ALLOWED_RECIPIENT = "events@independencesentinel.com"
 SITE_URL = "https://independencesentinel.com"
 
-# Create with: wrangler d1 create independence-sentinel-stage1
+# Provisioned D1 database: independence-sentinel-stage1
 [[d1_databases]]
 binding = "DB"
 database_name = "independence-sentinel-stage1"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "959ab397-0466-47e1-9a3e-1ae20784fc9f"
 
 # Required secrets (set via `wrangler secret put <NAME>`):
-# - POSTMARK_SERVER_TOKEN     (existing sentinelroom.com Postmark Server API Token)
+# - POSTMARK_SERVER_TOKEN     (IndependenceSentinel Postmark Server API Token)
 # - ADMIN_API_KEY             (protects /api/admin/* endpoints)
-# - POSTMARK_WEBHOOK_SECRET   (optional Basic Auth / ?secret= token for Postmark webhooks)
+# - POSTMARK_WEBHOOK_SECRET   (protects /api/webhooks/postmark* endpoints)
