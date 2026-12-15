@@ -28,8 +28,8 @@
 
 ## Remaining Manual / Token-Scoped Items
 
-1. **Click Verify in Postmark** for `independencesentinel.com` (DKIM + Return-Path are live in Cloudflare DNS).
-   - If you decide to send from `thursday@mail.independencesentinel.com` instead of apex, add `mail.independencesentinel.com` as a domain in Postmark too and drop its DKIM TXT record into Cloudflare.
+1. ~~**Postmark Verification (`independencesentinel.com`):**~~ **Verified** (DKIM + Return-Path live; `FROM_EMAIL` set to `thursday@independencesentinel.com`).
+   - Optional later: if you move broadcasts to `mail.independencesentinel.com`, add that subdomain in Postmark and drop its DKIM TXT record into Cloudflare (`pm-bounces.mail` and `_dmarc.mail` are already set).
 2. **Cloudflare D1 Database (`independence-sentinel-stage1`):**
    - The current API token does not include `Account > D1: Edit` permission. Run once with a D1-enabled token or Wrangler login:
      ```bash

@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 [vars]
 # Verify exact Stream ID in Postmark -> Server -> Message Streams -> IndependenceSentinelBroadcast -> Settings
 POSTMARK_MESSAGE_STREAM = "IndependenceSentinelBroadcast"
-FROM_EMAIL = "The Sentinel <thursday@mail.independencesentinel.com>"
+FROM_EMAIL = "The Sentinel <thursday@independencesentinel.com>"
 REPLY_TO = "events@independencesentinel.com"
 SITE_URL = "https://independencesentinel.com"
 
