@@ -79,10 +79,21 @@ const CONTROL_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g
 const INJECTION_RE =
   /\b(ignore|disregard|forget)\s+(all\s+|any\s+)?(previous|prior|above|system)\s+(instructions?|prompts?|rules?)\b|<\s*\/?\s*(system|tool_call|function_call)\b/i
 
+export interface InsertedEventSummary {
+  title: string
+  dateDisplay: string
+  venue: string
+  price: string
+  source: string
+  ageRestricted: boolean
+  verifyUrl: string
+}
+
 export interface GatherSummary {
   sourcesScanned: number
   insertedCount: number
   skippedCount: number
+  insertedEvents: InsertedEventSummary[]
   details: Array<{
     source: string
     ok: boolean
@@ -110,6 +121,7 @@ export async function runEventGatherer(
   keys: GatherKeys = {}
 ): Promise<GatherSummary> {
   const details: GatherSummary['details'] = []
+  const insertedEvents: InsertedEventSummary[] = []
   let insertedCount = 0
   let skippedCount = 0
 
@@ -228,6 +240,15 @@ export async function runEventGatherer(
         if ((result.meta?.changes || 0) > 0) {
           srcInserted++
           insertedCount++
+          insertedEvents.push({
+            title,
+            dateDisplay,
+            venue,
+            price,
+            source: src.name,
+            ageRestricted: ageRestricted === 1,
+            verifyUrl,
+          })
         } else {
           // If the event already exists without an image, backfill its imported source photo
           if (imageUrl) {
@@ -268,6 +289,7 @@ export async function runEventGatherer(
     sourcesScanned: INDEPENDENCE_SOURCES.length,
     insertedCount,
     skippedCount,
+    insertedEvents,
     details,
   }
 }

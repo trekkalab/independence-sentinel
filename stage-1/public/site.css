@@ -482,3 +482,91 @@ body.age-gate-open {
 @media (prefers-reduced-motion: reduce) {
   .skel-bar { animation: none; }
 }
+
+/* PWA Install & Push Notification Callout Bar */
+.pwa-bar {
+  margin: 18px 0 8px;
+  padding: 16px 20px;
+  background: #fffdf8;
+  border: 1px solid var(--sentinel-rule-soft);
+  border-left: 4px solid var(--sentinel-brass);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.pwa-bar-kicker {
+  font-family: var(--sentinel-font-sans);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sentinel-brass-deep);
+}
+
+.pwa-bar h3 {
+  margin: 2px 0 2px;
+  font-family: var(--sentinel-font-serif);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--sentinel-ink-black);
+}
+
+.pwa-bar p {
+  margin: 0;
+  font-family: var(--sentinel-font-sans);
+  font-size: 13px;
+  color: var(--sentinel-ink-muted);
+}
+
+.pwa-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pwa-btn {
+  border: 1.5px solid var(--sentinel-ink-black);
+  background: var(--sentinel-ink-black);
+  color: var(--sentinel-paper-warm);
+  padding: 10px 14px;
+  font-family: var(--sentinel-font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pwa-btn:hover {
+  background: var(--sentinel-brass-deep);
+  border-color: var(--sentinel-brass-deep);
+}
+
+.pwa-btn.secondary {
+  background: var(--sentinel-paper-warm);
+  color: var(--sentinel-ink-black);
+  border-color: var(--sentinel-rule-medium);
+}
+
+.pwa-btn.secondary:hover {
+  background: var(--sentinel-ink-black);
+  color: var(--sentinel-paper-warm);
+  border-color: var(--sentinel-ink-black);
+}
+
+.pwa-status {
+  width: 100%;
+  margin: 2px 0 0;
+  font-family: var(--sentinel-font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--sentinel-brass-deep);
+}
+
+.pwa-status[hidden] {
+  display: none !important;
+}

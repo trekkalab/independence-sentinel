@@ -140,3 +140,16 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS idx_events_public ON events(status, publish_to_site, start_date ASC);
 CREATE INDEX IF NOT EXISTS idx_events_newsletter ON events(featured_in_newsletter, start_date ASC);
 CREATE INDEX IF NOT EXISTS idx_events_category ON events(category_slug, start_date ASC);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'reader' CHECK (role IN ('reader', 'editor')),
+  user_agent TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_role ON push_subscriptions(role);

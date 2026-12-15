@@ -8,8 +8,13 @@
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#181512" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sentinel" />
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215d" />
+  <link rel="stylesheet" href="/site.css?v=20261215e" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -184,6 +189,9 @@
         <div id="header-actions" style="display:none;gap:8px;flex-wrap:wrap;">
           <button id="btn-gather" class="btn secondary" type="button">Run Event Gatherer Now</button>
           <button id="btn-draft" class="btn secondary" type="button">Build Thursday Newsletter Draft</button>
+          <button id="btn-editor-push" class="btn secondary" type="button" data-pwa-push="editor" data-status-target="admin-msg" data-label-off="Enable Push Alerts" data-label-on="Push Alerts On (Disable)">Enable Push Alerts</button>
+          <button id="btn-test-push" class="btn secondary" type="button">Test Push</button>
+          <button class="btn secondary" type="button" data-pwa-install data-status-target="admin-msg" hidden>Install App</button>
           <button id="btn-refresh" class="btn secondary" type="button">Refresh</button>
           <button id="btn-logout" class="btn secondary" type="button">Sign Out</button>
         </div>
@@ -223,5 +231,6 @@
     </main>
   </div>
   <script src="/editor.js" defer></script>
+  <script src="/pwa.js" defer></script>
 </body>
 </html>

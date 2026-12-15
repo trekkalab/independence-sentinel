@@ -13,8 +13,13 @@
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#181512" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sentinel" />
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215d" />
+  <link rel="stylesheet" href="/site.css?v=20261215e" />
   <script src="/clarity.js" defer></script>
 
   <!-- Google 2026 Event Guidelines: CollectionPage + BreadcrumbList (single-event Event JSON-LD reserved for leaf pages) -->
@@ -635,6 +640,20 @@
         <a class="subscribe-callout-btn" href="/join" data-track-event="subscribe_cta_click">Subscribe Free &rarr;</a>
       </aside>
 
+
+      <aside class="pwa-bar" aria-label="Install app and push notifications">
+        <div>
+          <div class="pwa-bar-kicker">App &amp; Instant Alerts</div>
+          <h3>Put The Independence Sentinel on your home screen</h3>
+          <p>Install the app for one-tap weekend browsing and optional push alerts when new editions drop.</p>
+        </div>
+        <div class="pwa-bar-actions">
+          <button type="button" class="pwa-btn" data-pwa-install data-status-target="pwa-reader-status" hidden>Install App</button>
+          <button type="button" class="pwa-btn secondary" data-pwa-push="reader" data-status-target="pwa-reader-status" data-label-off="Enable Push Notifications" data-label-on="Push Notifications On (Disable)">Enable Push Notifications</button>
+        </div>
+        <div id="pwa-reader-status" class="pwa-status" role="status" aria-live="polite" hidden></div>
+      </aside>
+
       <footer class="colophon">
         <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">
           <a href="/">Home</a>
@@ -652,5 +671,6 @@
   <script src="/share.js" defer></script>
   <script src="/age-gate.js?v=20261215c" defer></script>
   <script src="/events.js?v=20261215c" defer></script>
+  <script src="/pwa.js" defer></script>
 </body>
 </html>

@@ -851,6 +851,33 @@
     draftPanel.hidden = true
   })
 
+  var testPushBtn = document.getElementById('btn-test-push')
+  if (testPushBtn) {
+    testPushBtn.addEventListener('click', async function () {
+      showMsg('Sending test push notification to your editor devices...')
+      var r = await apiPost({
+        action: 'send_push',
+        role: 'editor',
+        title: 'The Independence Sentinel — Test Alert',
+        body: 'Editor push alerts are live. You will be notified whenever new local events are gathered.',
+        url: '/editor',
+      })
+      if (r && r.ok) {
+        if ((r.attempted || 0) === 0) {
+          showMsg('No editor devices subscribed yet — click "Enable Push Alerts" first.')
+        } else {
+          showMsg(
+            'Test push sent to ' +
+              (r.sent || 0) +
+              ' of ' +
+              (r.attempted || 0) +
+              ' subscribed editor device(s).'
+          )
+        }
+      }
+    })
+  }
+
   // Auto-resume existing 30-day HttpOnly session cookie if present
   apiGet(true)
 })()

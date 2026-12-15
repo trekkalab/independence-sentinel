@@ -219,6 +219,11 @@ function renderEventHtml(ev, related) {
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#181512" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sentinel" />
   <meta property="og:title" content="${escAttr(ev.title)} — The Independence Sentinel" />
   <meta property="og:description" content="${escAttr(metaDesc)}" />
   <meta property="og:type" content="article" />
@@ -229,7 +234,7 @@ function renderEventHtml(ev, related) {
   <meta name="twitter:description" content="${escAttr(metaDesc)}" />
   ${absImageUrl ? `<meta name="twitter:image" content="${escAttr(absImageUrl)}" />` : ''}
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215d" />
+  <link rel="stylesheet" href="/site.css?v=20261215e" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -401,6 +406,7 @@ function renderEventHtml(ev, related) {
   </div>
 
   <script src="/share.js" defer></script>
+  <script src="/pwa.js" defer></script>
 </body>
 </html>`
 }
@@ -419,7 +425,7 @@ function renderAgeGatePage(ev) {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215d" />
+  <link rel="stylesheet" href="/site.css?v=20261215e" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -469,7 +475,7 @@ function renderNotFound() {
   <meta name="robots" content="noindex" />
   <title>Event Not Found — The Independence Sentinel</title>
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215d" />
+  <link rel="stylesheet" href="/site.css?v=20261215e" />
   <script src="/clarity.js" defer></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }

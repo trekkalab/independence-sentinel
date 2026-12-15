@@ -7,6 +7,8 @@ compatibility_date = "2026-12-01"
 POSTMARK_MESSAGE_STREAM = "broadcast"
 FROM_EMAIL = "The Sentinel <noreply@independencesentinel.com>"
 INBOUND_ALLOWED_RECIPIENT = "events@independencesentinel.com"
+EDITOR_ALERT_EMAIL = "travisgensler@gmail.com"
+VAPID_PUBLIC_KEY = "BCY7WVJn03t8G6M_JepeX4CLX6nZ1qMThBODDXSEtpx4TO9NH-XN3Srj2xHBNkd845G0SPzjCKAj9eaJJjffUWE"
 SITE_URL = "https://independencesentinel.com"
 
 # Provisioned D1 database: independence-sentinel-stage1
@@ -15,12 +17,13 @@ binding = "DB"
 database_name = "independence-sentinel-stage1"
 database_id = "959ab397-0466-47e1-9a3e-1ae20784fc9f"
 
-# Nightly event gatherer at 3:00 AM CST (09:00 UTC)
+# Daytime event gatherer: every other hour from 7 AM to 9 PM CST (8 AM to 10 PM CDT)
 [triggers]
-crons = ["0 9 * * *"]
+crons = ["0 1,3,13,15,17,19,21,23 * * *"]
 
 # Required secrets (set via `wrangler secret put <NAME>`):
 # - POSTMARK_SERVER_TOKEN     (IndependenceSentinel Postmark Server API Token)
 # - ADMIN_API_KEY             (protects /api/admin/* endpoints)
 # - POSTMARK_WEBHOOK_SECRET   (protects /api/webhooks/postmark* endpoints)
 # - GEMINI_API_KEY            (Google AI Studio key for zero-tool Gemini 3.5 Flash-Lite extraction)
+# - VAPID_PRIVATE_KEY         (ECDSA P-256 private key for RFC 8291/8292 Web Push notifications)
