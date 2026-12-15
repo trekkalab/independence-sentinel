@@ -1,0 +1,205 @@
+/* ==========================================================================
+   The Independence Sentinel — Shared Form Standard (Trekka Summit Step 136)
+   Pure-CSS floating field labels, WCAG 2.2 AA contrast, >=44px targets,
+   >=16px input font-size (prevents iOS zoom), reduced-motion safe.
+   ========================================================================== */
+
+.sentinel-form {
+  display: grid;
+  gap: 20px;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 768px) {
+  .form-row-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Floating field wrapper: input MUST precede label and carry placeholder=" " */
+.field-float {
+  position: relative;
+  display: block;
+}
+
+.field-float input,
+.field-float textarea {
+  width: 100%;
+  min-height: 54px;
+  padding: 22px 14px 8px;
+  border: 1px solid var(--sentinel-rule-medium);
+  background-color: var(--sentinel-paper-bright);
+  color: var(--sentinel-ink-black);
+  font-family: var(--sentinel-font-sans);
+  font-size: 16px; /* Step 136: >= 16px prevents iOS Safari zoom */
+  line-height: 1.4;
+  border-radius: 2px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.field-float textarea {
+  min-height: 112px;
+  padding-top: 26px;
+  resize: vertical;
+}
+
+.field-float label {
+  position: absolute;
+  left: 14px;
+  top: 16px;
+  right: 14px;
+  font-family: var(--sentinel-font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #575046; /* >= 7:1 contrast on #fffdf8 (WCAG AAA) */
+  pointer-events: none;
+  transform-origin: left top;
+  transition: transform 0.16s ease, top 0.16s ease, color 0.16s ease, font-weight 0.16s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Float up on focus, non-empty value, or browser autofill */
+.field-float input:focus + label,
+.field-float input:not(:placeholder-shown) + label,
+.field-float input:autofill + label,
+.field-float input:-webkit-autofill + label,
+.field-float textarea:focus + label,
+.field-float textarea:not(:placeholder-shown) + label,
+.field-float textarea:autofill + label,
+.field-float textarea:-webkit-autofill + label,
+.field-float.always-raised label {
+  top: 7px;
+  transform: scale(0.78);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5f4718; /* High-contrast antique brass on #fffdf8 (>= 7:1) */
+}
+
+.field-float input:focus,
+.field-float textarea:focus {
+  outline: none;
+  border-color: var(--sentinel-brass);
+  box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.24);
+}
+
+.field-float input[aria-invalid="true"],
+.field-float textarea[aria-invalid="true"] {
+  border-color: #a63421;
+  box-shadow: 0 0 0 2px rgba(166, 52, 33, 0.16);
+}
+
+.field-hint {
+  font-family: var(--sentinel-font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sentinel-ink-muted);
+}
+
+.field-error {
+  font-family: var(--sentinel-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #8f2414;
+  min-height: 0;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+/* Honeypot anti-spam trap */
+.field-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Primary Submit Button (>= 48px touch target) */
+.sentinel-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 14px 22px;
+  background-color: var(--sentinel-ink-primary);
+  color: var(--sentinel-paper-warm);
+  border: 1px solid var(--sentinel-ink-black);
+  font-family: var(--sentinel-font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.sentinel-btn:hover {
+  background-color: var(--sentinel-brass-deep);
+  border-color: var(--sentinel-brass-deep);
+}
+
+.sentinel-btn:focus-visible {
+  outline: 3px solid var(--sentinel-brass);
+  outline-offset: 2px;
+}
+
+.sentinel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Status Banner */
+.status-banner {
+  display: none;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--sentinel-rule-medium);
+  font-family: var(--sentinel-font-sans);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.status-banner.error {
+  display: block;
+  background: #fdf0ed;
+  border-color: #a63421;
+  color: #7c2415;
+}
+
+.status-banner.success {
+  display: block;
+  background: var(--sentinel-paper-sponsor);
+  border-color: var(--sentinel-brass);
+  color: var(--sentinel-ink-black);
+}
+
+.turnstile-wrap {
+  min-height: 65px;
+}
+
+/* Step 136: Respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .field-float input,
+  .field-float textarea,
+  .field-float label,
+  .sentinel-btn {
+    transition: none !important;
+  }
+}

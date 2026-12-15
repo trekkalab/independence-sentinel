@@ -1,24 +1,48 @@
 /**
  * Cloudflare Pages Function: POST /api/submit-event
  *
- * Validates public event submissions (including a mandatory http/https verification URL),
- * sends a structured editorial approval email via Postmark (outbound transactional stream),
- * and optionally writes to D1 (`env.DB`) when attached.
+ * Trekka Summit Steps 54, 125, 136:
+ * - Works with BOTH JSON (JS-enhanced) and HTML form POST (no-JS progressive enhancement)
+ * - Verifies Cloudflare Turnstile when TURNSTILE_SECRET_KEY is configured
+ * - Validates mandatory public http/https verification link
+ * - Emails structured approval request via Postmark (outbound stream) + optional D1 insert
  */
 
 export async function onRequestPost(context) {
   const { request, env } = context
+  const contentType = (request.headers.get('Content-Type') || '').toLowerCase()
+  const wantsJson =
+    contentType.includes('application/json') ||
+    (request.headers.get('Accept') || '').includes('application/json')
 
   let body
   try {
-    body = await request.json()
+    if (contentType.includes('application/json')) {
+      body = await request.json()
+    } else {
+      const fd = await request.formData()
+      body = Object.fromEntries(fd.entries())
+    }
   } catch {
-    return json({ error: 'Invalid JSON request.' }, 400)
+    return respond(wantsJson, { error: 'Invalid form submission.' }, 400, 'Could not read submission', 'Please go back and try submitting the form again.')
   }
 
-  // Honeypot anti-spam trap: silently accept bot submissions without sending mail
+  // Honeypot anti-spam trap
   if (body.website && String(body.website).trim() !== '') {
-    return json({ ok: true, submissionId: 'accepted' }, 200)
+    return respond(wantsJson, { ok: true, submissionId: 'accepted' }, 200, 'Received for approval', 'Thank you. Your submission has been received.')
+  }
+
+  // Verify Cloudflare Turnstile (Steps 54, 125, 136)
+  const tsToken = String(body['cf-turnstile-response'] || '').trim()
+  const tsOk = await verifyTurnstile(tsToken, request, env)
+  if (!tsOk) {
+    return respond(
+      wantsJson,
+      { error: 'Please complete the human verification check and try again.' },
+      400,
+      'Verification required',
+      'Please go back, complete the verification check, and submit again.'
+    )
   }
 
   const eventName = clean(body.eventName, 140)
@@ -31,25 +55,39 @@ export async function onRequestPost(context) {
   const submitterEmail = clean(body.submitterEmail, 160).toLowerCase()
 
   if (!eventName || !dateTime || !price || !venue || !verifyUrlRaw || !submitterName || !submitterEmail) {
-    return json({ error: 'All required fields (including verification link) must be provided.' }, 400)
+    return respond(
+      wantsJson,
+      { error: 'All required fields (including verification link) must be provided.' },
+      400,
+      'Missing required fields',
+      'Please go back and fill in every required field, including a public verification link.'
+    )
   }
 
   const verifyUrl = validatePublicUrl(verifyUrlRaw)
   if (!verifyUrl) {
-    return json(
+    return respond(
+      wantsJson,
       { error: 'Verification link must be a valid public http:// or https:// URL.' },
-      400
+      400,
+      'Invalid verification link',
+      'Please go back and enter a full public URL starting with https://.'
     )
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submitterEmail)) {
-    return json({ error: 'Please provide a valid email address.' }, 400)
+    return respond(
+      wantsJson,
+      { error: 'Please provide a valid email address.' },
+      400,
+      'Invalid email address',
+      'Please go back and enter a valid email address.'
+    )
   }
 
   const submissionId = crypto.randomUUID()
   const submittedAt = new Date().toISOString()
 
-  // Optional D1 persistence once D1 binding is attached
   if (env.DB) {
     try {
       await env.DB.prepare(
@@ -81,7 +119,7 @@ export async function onRequestPost(context) {
 
   if (!postmarkToken || !approvalEmail) {
     console.error('Missing POSTMARK_SERVER_TOKEN or APPROVAL_EMAIL in Pages env.')
-    return json({ error: 'Submission service is not configured yet.' }, 503)
+    return respond(wantsJson, { error: 'Submission service is not configured yet.' }, 503, 'Service unavailable', 'Please try again shortly.')
   }
 
   const htmlBody = buildApprovalEmailHtml({
@@ -136,16 +174,43 @@ export async function onRequestPost(context) {
   if (!pmRes.ok) {
     const detail = await pmRes.text()
     console.error('Postmark approval send failed:', pmRes.status, detail)
-    return json({ error: 'Could not deliver submission for approval. Please try again.' }, 502)
+    return respond(wantsJson, { error: 'Could not deliver submission for approval. Please try again.' }, 502, 'Delivery error', 'Please go back and try again in a moment.')
   }
 
-  return json({ ok: true, submissionId }, 200)
+  return respond(
+    wantsJson,
+    { ok: true, submissionId },
+    200,
+    'Received for approval',
+    `We received "${eventName}" and its verification link. A real person in Independence will check the details before Thursday's edition.`
+  )
+}
+
+async function verifyTurnstile(token, request, env) {
+  if (!env.TURNSTILE_SECRET_KEY) return true
+  if (!token) return false
+
+  const ip = request.headers.get('CF-Connecting-IP') || ''
+  const formData = new URLSearchParams()
+  formData.set('secret', env.TURNSTILE_SECRET_KEY)
+  formData.set('response', token)
+  if (ip) formData.set('remoteip', ip)
+
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: formData,
+    })
+    const outcome = await res.json()
+    return Boolean(outcome.success)
+  } catch (err) {
+    console.error('Turnstile verify error:', err)
+    return false
+  }
 }
 
 function clean(value, maxLen) {
-  return String(value ?? '')
-    .trim()
-    .slice(0, maxLen)
+  return String(value ?? '').trim().slice(0, maxLen)
 }
 
 function validatePublicUrl(raw) {
@@ -181,7 +246,6 @@ function buildApprovalEmailHtml(s) {
       <h1 style="font-family:Georgia,serif;font-size:24px;margin:8px 0 18px;color:#181512;">
         ${esc(s.eventName)}
       </h1>
-
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:2px solid #181512;border-bottom:1px solid #dfd4c0;margin-bottom:18px;">
         <tr><td style="padding:10px 0;font-family:-apple-system,sans-serif;font-size:13px;color:#6d6253;width:130px;">Date &amp; Time</td><td style="padding:10px 0;font-family:Georgia,serif;font-size:15px;color:#181512;"><strong>${esc(s.dateTime)}</strong></td></tr>
         <tr><td style="padding:10px 0;border-top:1px solid #ece3d2;font-family:-apple-system,sans-serif;font-size:13px;color:#6d6253;">Venue</td><td style="padding:10px 0;border-top:1px solid #ece3d2;font-family:Georgia,serif;font-size:15px;color:#181512;">${esc(s.venue)}</td></tr>
@@ -189,15 +253,13 @@ function buildApprovalEmailHtml(s) {
         <tr><td style="padding:10px 0;border-top:1px solid #ece3d2;font-family:-apple-system,sans-serif;font-size:13px;color:#6d6253;">Verify Link</td><td style="padding:10px 0;border-top:1px solid #ece3d2;font-family:-apple-system,sans-serif;font-size:14px;"><a href="${esc(s.verifyUrl)}" style="color:#8b6b2e;font-weight:700;word-break:break-all;">${esc(s.verifyUrl)}</a></td></tr>
         ${s.description ? `<tr><td style="padding:10px 0;border-top:1px solid #ece3d2;font-family:-apple-system,sans-serif;font-size:13px;color:#6d6253;vertical-align:top;">Notes</td><td style="padding:10px 0;border-top:1px solid #ece3d2;font-family:Georgia,serif;font-size:15px;line-height:1.6;color:#2a241d;">${esc(s.description)}</td></tr>` : ''}
       </table>
-
       <div style="margin:18px 0;">
         <a href="${esc(s.verifyUrl)}" style="display:inline-block;background:#1c1a17;color:#f7f1e6;text-decoration:none;font-family:-apple-system,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;padding:12px 18px;">
           Open Verification Link &rarr;
         </a>
       </div>
-
       <div style="margin-top:20px;padding-top:14px;border-top:1px solid #dfd4c0;font-family:-apple-system,sans-serif;font-size:12px;color:#6d6253;line-height:1.6;">
-        Submitted by <strong>${esc(s.submitterName)}</strong> (${esc(s.submitterEmail)}) &middot; Hit Reply to follow up directly with the submitter.<br/>
+        Submitted by <strong>${esc(s.submitterName)}</strong> (${esc(s.submitterEmail)}) &middot; Hit Reply to follow up.<br/>
         ID: ${esc(s.submissionId)} &middot; ${esc(s.submittedAt)}
       </div>
     </td></tr>
@@ -206,9 +268,29 @@ function buildApprovalEmailHtml(s) {
 </html>`
 }
 
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), {
+function respond(wantsJson, jsonBody, status, htmlTitle, htmlMessage) {
+  if (wantsJson) {
+    return new Response(JSON.stringify(jsonBody), {
+      status,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    })
+  }
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(htmlTitle)} — The Independence Sentinel</title><link rel="stylesheet" href="/tokens.css"></head>
+<body style="margin:0;padding:48px 16px;background:#e9dfcd;color:#181512;font-family:Georgia,serif;">
+  <main style="max-width:560px;margin:0 auto;background:#faf6ee;border:1px solid #d6cab5;border-top:3px solid #181512;padding:34px 28px;text-align:center;">
+    <div style="font-family:-apple-system,sans-serif;font-size:12px;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;color:#5f4718;">The Independence Sentinel</div>
+    <h1 style="margin:10px 0 12px;font-size:26px;">${esc(htmlTitle)}</h1>
+    <p style="margin:0 0 22px;font-size:16px;line-height:1.65;color:#2a241d;">${esc(htmlMessage)}</p>
+    <p style="margin:0;font-family:-apple-system,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;">
+      <a href="/submit" style="color:#5f4718;">Back to form</a> &middot; <a href="/" style="color:#5f4718;">Home</a>
+    </p>
+  </main>
+</body>
+</html>`
+  return new Response(html, {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
   })
 }

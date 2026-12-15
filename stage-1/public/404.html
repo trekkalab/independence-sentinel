@@ -2,12 +2,67 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="refresh" content="0; url=/" />
-  <title>The Independence Sentinel</title>
-  <link rel="canonical" href="https://independencesentinel.com/" />
-  <script>window.location.replace('/');</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page Not Found — The Independence Sentinel</title>
+  <meta name="robots" content="noindex" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 48px 16px;
+      background-color: var(--sentinel-paper-canvas);
+      color: var(--sentinel-ink-primary);
+      font-family: var(--sentinel-font-serif);
+      line-height: 1.65;
+    }
+    .sheet {
+      max-width: 600px;
+      margin: 0 auto;
+      background: var(--sentinel-paper-email);
+      border: 1px solid var(--sentinel-rule-soft);
+      border-top: 3px solid var(--sentinel-ink-black);
+      padding: 36px 32px;
+      text-align: center;
+    }
+    .kicker {
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass-deep);
+    }
+    h1 { margin: 10px 0 12px; font-size: 2rem; color: var(--sentinel-ink-black); }
+    p { margin: 0 0 22px; color: var(--sentinel-ink-body); }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px 22px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    a { color: var(--sentinel-brass-deep); text-decoration: underline; text-underline-offset: 3px; }
+    a:hover { color: var(--sentinel-ink-black); }
+  </style>
 </head>
-<body style="font-family:Georgia,serif;background:#e9dfcd;color:#181512;padding:48px 20px;text-align:center;">
-  <p>Redirecting to <a href="/" style="color:#8b6b2e;">The Independence Sentinel</a>&hellip;</p>
+<body>
+  <main class="sheet">
+    <div class="kicker">404 &middot; The Independence Sentinel</div>
+    <h1>That page is not in this edition.</h1>
+    <p>
+      The address you followed does not exist on the new Independence Sentinel. Head back to the front page for this weekend&rsquo;s short list.
+    </p>
+    <nav class="links" aria-label="Site links">
+      <a href="/">Home</a>
+      <a href="/submit">Submit an Event</a>
+      <a href="/preferences">Event Preferences</a>
+      <a href="/privacy">Privacy</a>
+    </nav>
+  </main>
 </body>
 </html>

@@ -3,14 +3,80 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Independence Sentinel — Independence, Missouri</title>
-  <meta name="description" content="One email every Thursday morning: the eight or so things worth leaving the house for in Independence, Missouri this weekend. Chosen by an editor with opinions. Free." />
-  <meta property="og:title" content="The Independence Sentinel" />
-  <meta property="og:description" content="The Independence Sentinel is back in print. Sort of. The Thursday short list of what is worth doing in Independence this weekend." />
+  <title>The Independence Sentinel — Independence, MO Weekend Guide</title>
+  <meta name="description" content="The Independence Sentinel is a free Thursday weekend guide for Independence, Missouri: 8 to 12 hand-checked local events with an editor's opinion." />
+  <meta property="og:title" content="The Independence Sentinel — Independence, MO Weekend Guide" />
+  <meta property="og:description" content="One email every Thursday morning: the eight or so things worth leaving the house for in Independence, Missouri this weekend. Free." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://independencesentinel.com/" />
   <link rel="canonical" href="https://independencesentinel.com/" />
+  <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
   <link rel="stylesheet" href="/tokens.css" />
+
+  <!-- Trekka Summit Steps 34-35 & Google 2026 Event Guidelines:
+       Organization + WebSite + Article (Issue No. 1) + BreadcrumbList.
+       Individual Event JSON-LD is reserved for single-event leaf pages (/events/<slug>) per Google guidelines. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "NewsMediaOrganization",
+        "@id": "https://independencesentinel.com/#organization",
+        "name": "The Independence Sentinel",
+        "url": "https://independencesentinel.com/",
+        "description": "A weekly Thursday weekend guide covering local events, arts, parks, and civic life in Independence, Missouri. Named for the weekly that covered Independence starting in 1866.",
+        "areaServed": {
+          "@type": "City",
+          "name": "Independence",
+          "containedInPlace": {
+            "@type": "State",
+            "name": "Missouri"
+          }
+        },
+        "publishingPrinciples": "https://independencesentinel.com/privacy",
+        "ownershipFundingInfo": "https://independencesentinel.com/#about"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://independencesentinel.com/#website",
+        "url": "https://independencesentinel.com/",
+        "name": "The Independence Sentinel",
+        "publisher": { "@id": "https://independencesentinel.com/#organization" },
+        "inLanguage": "en-US"
+      },
+      {
+        "@type": "Article",
+        "@id": "https://independencesentinel.com/#issue-1",
+        "headline": "Eight reasons to put on real pants this weekend",
+        "alternativeHeadline": "The Independence Sentinel Weekend Edition No. 1 — December 17 to 20, 2026",
+        "description": "Eight hand-checked weekend events in Independence, Missouri for December 17 to 20, 2026, from Englewood 3rd Friday Artwalk to Wreaths Across America and Vaile Mansion.",
+        "datePublished": "2026-12-15T00:00:00-06:00",
+        "dateModified": "2026-12-15T00:00:00-06:00",
+        "inLanguage": "en-US",
+        "author": {
+          "@type": "Organization",
+          "@id": "https://independencesentinel.com/#organization",
+          "name": "The Sentinel"
+        },
+        "publisher": { "@id": "https://independencesentinel.com/#organization" },
+        "mainEntityOfPage": "https://independencesentinel.com/"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://independencesentinel.com/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -26,15 +92,31 @@
       -webkit-font-smoothing: antialiased;
     }
     a {
-      color: var(--sentinel-brass);
+      color: var(--sentinel-brass-deep);
       text-decoration: underline;
       text-underline-offset: 3px;
     }
-    a:hover {
-      color: var(--sentinel-ink-black);
+    a:hover { color: var(--sentinel-ink-black); }
+    a:focus-visible {
+      outline: 3px solid var(--sentinel-brass);
+      outline-offset: 2px;
     }
 
-    /* Mobile-first shell (full width on phones -> 90% tablet -> 80% desktop) */
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      padding: 10px 16px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 100;
+    }
+    .skip-link:focus { left: 12px; top: 12px; }
+
+    /* Mobile-first shell (100% phone -> 90% tablet -> 80% desktop) */
     .shell {
       width: 100%;
       margin: 0 auto;
@@ -63,7 +145,7 @@
       font-weight: 700;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: var(--sentinel-ink-subtle);
+      color: var(--sentinel-ink-muted);
     }
     .masthead {
       text-align: center;
@@ -76,7 +158,7 @@
       font-weight: 700;
       letter-spacing: 0.22em;
       text-transform: uppercase;
-      color: var(--sentinel-brass);
+      color: var(--sentinel-brass-deep);
     }
     .masthead h1 {
       margin: 10px 0 0;
@@ -88,7 +170,7 @@
     }
     .masthead-sub {
       margin: 10px auto 0;
-      max-width: 640px;
+      max-width: 660px;
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
       font-weight: 600;
@@ -112,7 +194,7 @@
     }
     .promise p {
       margin: 12px 0 0;
-      max-width: 68ch;
+      max-width: 72ch;
       font-size: 1.06rem;
       line-height: 1.7;
       color: var(--sentinel-ink-body);
@@ -140,7 +222,7 @@
       font-weight: 800;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--sentinel-brass);
+      color: var(--sentinel-brass-deep);
     }
     .kicker-rule::after {
       content: "";
@@ -149,10 +231,8 @@
       background: var(--sentinel-rule-soft);
     }
 
-    /* Sample Issue No. 1 */
-    .sample-issue {
-      padding: 26px 0 12px;
-    }
+    /* Sample Issue Lead */
+    .sample-issue { padding: 26px 0 12px; }
     .issue-lead-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -186,17 +266,14 @@
       margin: 8px 0 0;
       font-size: 0.96rem;
       font-style: italic;
-      color: var(--sentinel-ink-subtle);
+      color: var(--sentinel-ink-muted);
     }
-
     .editor-note {
       font-size: 1.02rem;
       line-height: 1.72;
       color: var(--sentinel-ink-body);
     }
-    .editor-note p {
-      margin: 0 0 14px;
-    }
+    .editor-note p { margin: 0 0 14px; }
     .editor-note .sig {
       margin-bottom: 0;
       font-weight: 700;
@@ -204,48 +281,158 @@
       color: var(--sentinel-ink-black);
     }
 
-    .day-group {
-      padding: 6px 0 26px;
-    }
-    .picks-grid {
+    /* =====================================================================
+       Branded Independence Sentinel Event Card
+       Newsprint stock, ink hairline border, warm edition-bar header strip,
+       clean serif title, venue/neighborhood line, and brass "Sentinel's Take".
+       ===================================================================== */
+    .day-group { padding: 6px 0 28px; }
+    .cards-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 20px;
+      gap: 18px;
     }
-    .pick {
-      padding-bottom: 18px;
+    .event-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--sentinel-paper-bright);
+      border: 1px solid var(--sentinel-rule-soft);
+      border-top: 2px solid var(--sentinel-ink-primary);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .event-card:hover {
+      border-color: var(--sentinel-brass);
+      box-shadow: 0 8px 22px rgba(24, 21, 18, 0.06);
+    }
+    .card-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px 10px;
+      padding: 9px 16px;
+      background: var(--sentinel-paper-warm);
       border-bottom: 1px solid var(--sentinel-rule-hairline);
-    }
-    .pick:last-child {
-      padding-bottom: 0;
-      border-bottom: none;
-    }
-    .pick h3 {
-      margin: 0;
-      font-size: 1.18rem;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
       font-weight: 700;
-      line-height: 1.3;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .card-time { color: var(--sentinel-ink-black); }
+    .card-tags {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .card-cat { color: var(--sentinel-brass-deep); }
+    .card-price {
+      padding: 2px 7px;
+      background: var(--sentinel-paper-sponsor);
+      border: 1px solid var(--sentinel-rule-medium);
+      color: var(--sentinel-ink-black);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+    }
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 10px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      line-height: 1.26;
       color: var(--sentinel-ink-black);
     }
-    .pick-meta {
-      margin: 5px 0 8px;
+    .card-venue {
       font-family: var(--sentinel-font-sans);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
-      color: var(--sentinel-ink-subtle);
-      letter-spacing: 0.01em;
+      color: var(--sentinel-ink-muted);
+      line-height: 1.45;
     }
-    .pick p {
-      margin: 0;
-      font-size: 0.99rem;
-      line-height: 1.68;
+    .card-take {
+      margin: 2px 0 0;
+      padding: 8px 12px;
+      background: var(--sentinel-paper-email);
+      border-left: 3px solid var(--sentinel-brass);
+      font-size: 0.97rem;
+      line-height: 1.62;
       color: var(--sentinel-ink-body);
+      flex: 1;
+    }
+    .card-take-label {
+      display: block;
+      margin-bottom: 2px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass-deep);
+    }
+    .card-foot {
+      padding: 8px 18px 10px;
+      border-top: 1px solid var(--sentinel-rule-hairline);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      color: var(--sentinel-ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Step 90: Structured HTML Schedule Table */
+    .schedule-section {
+      padding: 12px 0 28px;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--sentinel-rule-soft);
+      background: var(--sentinel-paper-bright);
+    }
+    table.schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13.5px;
+      text-align: left;
+    }
+    .schedule-table th {
+      padding: 11px 14px;
+      background: var(--sentinel-paper-warm);
+      border-bottom: 2px solid var(--sentinel-ink-primary);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-black);
+      white-space: nowrap;
+    }
+    .schedule-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+      color: var(--sentinel-ink-body);
+      vertical-align: top;
+    }
+    .schedule-table tr:last-child td { border-bottom: none; }
+    .schedule-table td:first-child {
+      font-weight: 700;
+      color: var(--sentinel-ink-black);
+      white-space: nowrap;
     }
 
     /* Sponsor Firewall Box */
     .sponsor-box {
-      margin: 10px 0 30px;
-      padding: 18px 20px;
+      margin: 6px 0 30px;
+      padding: 20px 22px;
       background: var(--sentinel-paper-sponsor);
       border: 1px solid var(--sentinel-rule-medium);
     }
@@ -264,10 +451,10 @@
       font-weight: 800;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--sentinel-brass);
+      color: var(--sentinel-brass-deep);
     }
     .sponsor-addr {
-      color: var(--sentinel-ink-subtle);
+      color: var(--sentinel-ink-muted);
       font-weight: 600;
     }
     .sponsor-box h3 {
@@ -282,33 +469,39 @@
       line-height: 1.65;
       color: var(--sentinel-ink-body);
     }
+    .sponsor-links {
+      margin-top: 10px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
     .sponsor-disclosure {
       margin-top: 12px !important;
       padding-top: 10px;
       border-top: 1px solid #dfd1b5;
       font-family: var(--sentinel-font-sans);
       font-size: 12px !important;
-      color: var(--sentinel-ink-subtle) !important;
+      color: var(--sentinel-ink-muted) !important;
     }
 
-    /* About & Disclosures */
+    /* About & Disclosures (Patent-aligned Question Headings + "is" topic sentences) */
     .about-section {
-      padding: 26px 0 24px;
+      padding: 28px 0 26px;
       border-top: 2px solid var(--sentinel-rule-strong);
       border-bottom: 1px solid var(--sentinel-rule-hairline);
     }
     .about-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 22px;
+      gap: 24px;
     }
-    .about-block h3 {
+    .about-block h2 {
       margin: 0 0 8px;
-      font-family: var(--sentinel-font-sans);
-      font-size: 12px;
+      font-size: 1.15rem;
       font-weight: 800;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
+      line-height: 1.3;
       color: var(--sentinel-ink-black);
     }
     .about-block p {
@@ -318,18 +511,14 @@
       color: var(--sentinel-ink-body);
     }
     .about-list {
-      margin: 0;
+      margin: 8px 0 0;
       padding-left: 18px;
-      font-size: 0.97rem;
-      line-height: 1.68;
+      font-size: 0.96rem;
+      line-height: 1.65;
       color: var(--sentinel-ink-body);
     }
-    .about-list li {
-      margin-bottom: 8px;
-    }
-    .about-list li:last-child {
-      margin-bottom: 0;
-    }
+    .about-list li { margin-bottom: 6px; }
+    .about-list li:last-child { margin-bottom: 0; }
 
     /* Footer */
     .colophon {
@@ -337,71 +526,68 @@
       text-align: center;
     }
     .submit-cta {
-      margin: 0 0 14px;
+      margin: 0 0 12px;
       font-size: 1rem;
       font-weight: 700;
       color: var(--sentinel-ink-black);
     }
     .colophon-note {
       margin: 0 auto;
-      max-width: 68ch;
+      max-width: 72ch;
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
-      line-height: 1.65;
-      color: var(--sentinel-ink-subtle);
+      line-height: 1.7;
+      color: var(--sentinel-ink-muted);
+    }
+    .updated-line {
+      margin-top: 10px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sentinel-ink-muted);
     }
 
     /* Tablet (>= 768px) */
     @media (min-width: 768px) {
-      .shell {
-        width: 90%;
-        padding: 28px 0 52px;
-      }
-      .sheet {
-        padding: 36px 40px;
-      }
-      .picks-grid.cols-2 {
+      .shell { width: 90%; padding: 28px 0 52px; }
+      .sheet { padding: 36px 40px; }
+      .cards-grid.cols-2 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 24px 32px;
+        gap: 20px;
       }
-      .picks-grid.cols-2 .pick,
-      .picks-grid.cols-3 .pick {
-        padding-bottom: 0;
-        border-bottom: none;
-      }
-      .sponsor-box {
-        padding: 22px 26px;
-      }
+      .sponsor-box { padding: 22px 26px; }
     }
 
     /* Desktop (>= 1024px) — 80% viewport width broadsheet */
     @media (min-width: 1024px) {
-      .shell {
-        width: 80%;
-        padding: 36px 0 64px;
-      }
-      .sheet {
-        padding: 46px 56px;
-      }
+      .shell { width: 80%; padding: 36px 0 64px; }
+      .sheet { padding: 46px 56px; }
       .issue-lead-grid {
         grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
         gap: 32px;
         align-items: start;
       }
-      .picks-grid.cols-3 {
+      .cards-grid.cols-3 {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 24px 32px;
+        gap: 20px;
       }
       .about-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 28px 36px;
       }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .event-card { transition: none; }
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
   <div class="shell">
-    <main class="sheet">
+    <main id="main-content" class="sheet">
 
       <!-- Edition Line -->
       <div class="edition-strip">
@@ -416,14 +602,15 @@
         <div class="masthead-sub">The Thursday short list of what is worth doing before Monday</div>
       </header>
 
-      <!-- Promise (No signup form on initial cutover) -->
+      <!-- Promise (Step 8 + Step 17: entity-first "is" statement with <strong> emphasis) -->
       <section class="promise" aria-labelledby="promise-heading">
         <h2 id="promise-heading">The Independence Sentinel is back in print. Sort of.</h2>
         <p>
-          One email every Thursday morning: the eight or so things worth leaving the house for in Independence this weekend. Chosen by an editor with opinions. Free.
+          <strong>The Independence Sentinel</strong> is a free Thursday morning weekend guide for <strong>Independence, Missouri</strong>: the eight or so local events worth leaving the house for before Monday, chosen by an editor with opinions and checked by real locals.
         </p>
-        <nav class="promise-nav" aria-label="Page sections">
-          <a href="#sample-issue">Read Sample Issue No. 1</a>
+        <nav class="promise-nav" aria-label="Primary navigation">
+          <a href="#sample-issue">Sample Issue No. 1</a>
+          <a href="#weekend-schedule">Weekend Schedule</a>
           <a href="#about">Who Writes &amp; Owns It</a>
           <a href="/submit">Submit an Event (Free)</a>
           <a href="/preferences">Event Preferences</a>
@@ -432,7 +619,7 @@
 
       <!-- Sample Issue No. 1 -->
       <section id="sample-issue" class="sample-issue" aria-labelledby="issue-heading">
-        <div class="kicker-rule">Sample Issue</div>
+        <div class="kicker-rule">Sample Issue No. 1</div>
 
         <div class="issue-lead-grid">
           <div class="issue-banner">
@@ -444,7 +631,7 @@
           <div class="editor-note">
             <p>Readers,</p>
             <p>
-              This paper last went to press some time ago. The town carried on without it, which was rude but understandable. We are back with a narrower job: every Thursday, the short list of what is worth doing in Independence before Monday. I read the calendars so you do not have to.
+              This paper last went to press some time ago. The town carried on without it, which was rude but understandable. We are back with a narrower job: every Thursday, the short list of what is worth doing in <strong>Independence</strong> before Monday. I read the calendars so you do not have to.
             </p>
             <p>
               Eight picks this week. Two of them are at the same hour on Saturday, so choose wisely.
@@ -455,125 +642,270 @@
 
         <!-- FRIDAY -->
         <div class="day-group">
-          <div class="kicker-rule">Friday</div>
-          <div class="picks-grid">
-            <article class="pick">
-              <h3>Englewood 3rd Friday Artwalk</h3>
-              <div class="pick-meta">6 p.m. &middot; Englewood Arts District</div>
-              <p>
-                Galleries open late, live performances, and Santa holding court at the Englewood Theater. Bring a canned good and the sleigh ride is free, which is the best exchange rate you will see all month.
-              </p>
+          <div class="kicker-rule">Friday &middot; December 18, 2026</div>
+          <div class="cards-grid">
+            <article class="event-card">
+              <div class="card-strip">
+                <span class="card-time">Fri &middot; 6:00 p.m.</span>
+                <span class="card-tags">
+                  <span class="card-cat">Arts</span>
+                  <span class="card-price">Free sleigh w/ canned good</span>
+                </span>
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">Englewood 3rd Friday Artwalk</h3>
+                <div class="card-venue">Englewood Arts District &middot; Independence, MO</div>
+                <p class="card-take">
+                  <span class="card-take-label">The Sentinel&rsquo;s Take</span>
+                  Galleries open late, live performances, and Santa holding court at the Englewood Theater. Bring a canned good and the sleigh ride is free, which is the best exchange rate you will see all month.
+                </p>
+              </div>
+              <div class="card-foot">
+                <span>Source: City of Independence calendar</span>
+                <span>Confirm venue hours before driving</span>
+              </div>
             </article>
           </div>
         </div>
 
         <!-- SATURDAY -->
         <div class="day-group">
-          <div class="kicker-rule">Saturday</div>
-          <div class="picks-grid cols-2">
-            <article class="pick">
-              <h3>Dungeons and Donuts Club</h3>
-              <div class="pick-meta">9 a.m. &middot; DeWitt Hall, George Owens Nature Park</div>
-              <p>
-                Role-playing games and pastry before noon. If you have a teenager who has not seen daylight since Thanksgiving, this is your opening.
-              </p>
+          <div class="kicker-rule">Saturday &middot; December 19, 2026</div>
+          <div class="cards-grid cols-2">
+            <article class="event-card">
+              <div class="card-strip">
+                <span class="card-time">Sat &middot; 9:00 a.m.</span>
+                <span class="card-tags">
+                  <span class="card-cat">Family &amp; Games</span>
+                  <span class="card-price">Check venue</span>
+                </span>
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">Dungeons and Donuts Club</h3>
+                <div class="card-venue">DeWitt Hall, George Owens Nature Park &middot; Independence, MO</div>
+                <p class="card-take">
+                  <span class="card-take-label">The Sentinel&rsquo;s Take</span>
+                  Role-playing games and pastry before noon. If you have a teenager who has not seen daylight since Thanksgiving, this is your opening.
+                </p>
+              </div>
+              <div class="card-foot">
+                <span>Parks &amp; Youth</span>
+                <span>Confirm admission with venue</span>
+              </div>
             </article>
 
-            <article class="pick">
-              <h3>Wreaths Across America</h3>
-              <div class="pick-meta">11 a.m. &middot; Woodlawn Cemetery</div>
-              <p>
-                Neighbors laying wreaths on the graves of local veterans. Quiet, short, and worth more than most things you will do in December.
-              </p>
+            <article class="event-card">
+              <div class="card-strip">
+                <span class="card-time">Sat &middot; 11:00 a.m.</span>
+                <span class="card-tags">
+                  <span class="card-cat">Civic</span>
+                  <span class="card-price">Public ceremony</span>
+                </span>
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">Wreaths Across America</h3>
+                <div class="card-venue">Woodlawn Cemetery &middot; Independence, MO</div>
+                <p class="card-take">
+                  <span class="card-take-label">The Sentinel&rsquo;s Take</span>
+                  Neighbors laying wreaths on the graves of local veterans. Quiet, short, and worth more than most things you will do in December.
+                </p>
+              </div>
+              <div class="card-foot">
+                <span>Community</span>
+                <span>Same hour as Puppetry Arts show</span>
+              </div>
             </article>
 
-            <article class="pick">
-              <h3>Holiday on Strings: The Littlest Angel</h3>
-              <div class="pick-meta">11 a.m. &middot; Puppetry Arts Institute &middot; Tickets required</div>
-              <p>
-                A marionette show in a town that has its own puppetry institute, a fact too few residents brag about. Same hour as the wreath-laying, so split the household.
-              </p>
+            <article class="event-card">
+              <div class="card-strip">
+                <span class="card-time">Sat &middot; 11:00 a.m.</span>
+                <span class="card-tags">
+                  <span class="card-cat">Arts</span>
+                  <span class="card-price">Tickets required</span>
+                </span>
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">Holiday on Strings: The Littlest Angel</h3>
+                <div class="card-venue">Puppetry Arts Institute &middot; Englewood, Independence, MO</div>
+                <p class="card-take">
+                  <span class="card-take-label">The Sentinel&rsquo;s Take</span>
+                  A marionette show in a town that has its own puppetry institute, a fact too few residents brag about. Same hour as the wreath-laying, so split the household.
+                </p>
+              </div>
+              <div class="card-foot">
+                <span>Marionette Theater</span>
+                <span>Reserve tickets with venue</span>
+              </div>
             </article>
 
-            <article class="pick">
-              <h3>Native Animals of Independence</h3>
-              <div class="pick-meta">1 p.m. &middot; DeWitt Hall, George Owens Nature Park</div>
-              <p>
-                A parks program on what lives here besides us. Pair it with the Winter Trails walk below and you have an afternoon.
-              </p>
+            <article class="event-card">
+              <div class="card-strip">
+                <span class="card-time">Sat &middot; 1:00 p.m.</span>
+                <span class="card-tags">
+                  <span class="card-cat">Outdoors</span>
+                  <span class="card-price">Check venue</span>
+                </span>
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">Native Animals of Independence</h3>
+                <div class="card-venue">DeWitt Hall, George Owens Nature Park &middot; Independence, MO</div>
+                <p class="card-take">
+                  <span class="card-take-label">The Sentinel&rsquo;s Take</span>
+                  A parks program on what lives here besides us. Pair it with the Winter Trails walk below and you have an afternoon.
+                </p>
+              </div>
+              <div class="card-foot">
+                <span>Nature Program</span>
+                <span>Pairs with Winter Trails</span>
+              </div>
             </article>
           </div>
         </div>
 
         <!-- ALL WEEKEND -->
         <div class="day-group">
-          <div class="kicker-rule">All Weekend</div>
-          <div class="picks-grid cols-2 cols-3">
-            <article class="pick">
-              <h3>A Victorian Fairytale Christmas at Vaile Mansion</h3>
-              <div class="pick-meta">Thu to Sat 10 a.m. to 4 p.m., Sun 1 to 4 p.m. &middot; Through December 30</div>
-              <p>
-                The Vaile was never a subtle house and Christmas does not calm it down. Take the out-of-town relatives. It does the talking for you.
-              </p>
+          <div class="kicker-rule">All Weekend &middot; December 17 to 20, 2026</div>
+          <div class="cards-grid cols-2 cols-3">
+            <article class="event-card">
+              <div class="card-strip">
+                <span class="card-time">Thu&ndash;Sat 10&ndash;4 &middot; Sun 1&ndash;4</span>
+                <span class="card-tags">
+                  <span class="card-cat">Historic</span>
+                  <span class="card-price">Tours</span>
+                </span>
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">A Victorian Fairytale Christmas at Vaile Mansion</h3>
+                <div class="card-venue">Vaile Mansion &middot; Through December 30</div>
+                <p class="card-take">
+                  <span class="card-take-label">The Sentinel&rsquo;s Take</span>
+                  The Vaile was never a subtle house and Christmas does not calm it down. Take the out-of-town relatives. It does the talking for you.
+                </p>
+              </div>
+              <div class="card-foot">
+                <span>Historic Tour</span>
+                <span>Confirm admission at door</span>
+              </div>
             </article>
 
-            <article class="pick">
-              <h3>Holiday Tours at the Bingham-Waggoner Estate</h3>
-              <div class="pick-meta">Thu to Sat 10 a.m. to 3 p.m., Sun 1 to 3 p.m. &middot; Through December 30</div>
-              <p>
-                The more restrained of our two decorated mansions. Do both in one day and settle the argument over which family had better taste.
-              </p>
+            <article class="event-card">
+              <div class="card-strip">
+                <span class="card-time">Thu&ndash;Sat 10&ndash;3 &middot; Sun 1&ndash;3</span>
+                <span class="card-tags">
+                  <span class="card-cat">Historic</span>
+                  <span class="card-price">Tours</span>
+                </span>
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">Holiday Tours at the Bingham-Waggoner Estate</h3>
+                <div class="card-venue">Bingham-Waggoner Estate &middot; Through December 30</div>
+                <p class="card-take">
+                  <span class="card-take-label">The Sentinel&rsquo;s Take</span>
+                  The more restrained of our two decorated mansions. Do both in one day and settle the argument over which family had better taste.
+                </p>
+              </div>
+              <div class="card-foot">
+                <span>Historic Tour</span>
+                <span>Confirm admission at door</span>
+              </div>
             </article>
 
-            <article class="pick">
-              <h3>Winter Trails</h3>
-              <div class="pick-meta">Thu to Sun &middot; George Owens Nature Park</div>
-              <p>
-                Decorated trails lined with reindeer built by the community, with all the range in craftsmanship that implies. Walk off the cookies.
-              </p>
+            <article class="event-card">
+              <div class="card-strip">
+                <span class="card-time">Thu&ndash;Sun</span>
+                <span class="card-tags">
+                  <span class="card-cat">Outdoors</span>
+                  <span class="card-price">Park Trail</span>
+                </span>
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">Winter Trails</h3>
+                <div class="card-venue">George Owens Nature Park &middot; Independence, MO</div>
+                <p class="card-take">
+                  <span class="card-take-label">The Sentinel&rsquo;s Take</span>
+                  Decorated trails lined with reindeer built by the community, with all the range in craftsmanship that implies. Walk off the cookies.
+                </p>
+              </div>
+              <div class="card-foot">
+                <span>Holiday Walk</span>
+                <span>Check park hours</span>
+              </div>
             </article>
           </div>
         </div>
 
-        <!-- SPONSOR -->
+        <!-- Step 90: Structured HTML Schedule Table -->
+        <div id="weekend-schedule" class="schedule-section">
+          <div class="kicker-rule">Weekend Schedule at a Glance</div>
+          <div class="table-wrap">
+            <table class="schedule-table">
+              <thead>
+                <tr>
+                  <th scope="col">When</th>
+                  <th scope="col">Event</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">Category</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Fri, Dec 18 &middot; 6 p.m.</td><td>Englewood 3rd Friday Artwalk</td><td>Englewood Arts District</td><td>Arts &amp; Live Performances</td></tr>
+                <tr><td>Sat, Dec 19 &middot; 9 a.m.</td><td>Dungeons and Donuts Club</td><td>DeWitt Hall, George Owens Nature Park</td><td>Family &amp; Kids</td></tr>
+                <tr><td>Sat, Dec 19 &middot; 11 a.m.</td><td>Wreaths Across America</td><td>Woodlawn Cemetery</td><td>Civic &amp; Community</td></tr>
+                <tr><td>Sat, Dec 19 &middot; 11 a.m.</td><td>Holiday on Strings: The Littlest Angel</td><td>Puppetry Arts Institute</td><td>Arts &amp; Live Performances</td></tr>
+                <tr><td>Sat, Dec 19 &middot; 1 p.m.</td><td>Native Animals of Independence</td><td>DeWitt Hall, George Owens Nature Park</td><td>Parks &amp; Outdoors</td></tr>
+                <tr><td>Thu&ndash;Sun (thru Dec 30)</td><td>A Victorian Fairytale Christmas</td><td>Vaile Mansion</td><td>Historic Sites &amp; Tours</td></tr>
+                <tr><td>Thu&ndash;Sun (thru Dec 30)</td><td>Holiday Tours</td><td>Bingham-Waggoner Estate</td><td>Historic Sites &amp; Tours</td></tr>
+                <tr><td>Thu&ndash;Sun</td><td>Winter Trails</td><td>George Owens Nature Park</td><td>Parks &amp; Outdoors</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SPONSOR (Step 95: Google Maps directions link) -->
         <aside class="sponsor-box" aria-label="Sponsor">
           <div class="sponsor-top">
             <span class="sponsor-label">Sponsor</span>
-            <span class="sponsor-addr">208 W Lexington, on the Square</span>
+            <span class="sponsor-addr">208 W Lexington Ave, Independence, MO 64050 &middot; on the Square</span>
           </div>
           <h3>The Sentinel Room</h3>
           <p>
-            Craft cocktails on the Independence Square. Stop in before or after your weekend plans on the Square.
+            <strong>The Sentinel Room</strong> is a craft cocktail bar on the historic Independence Square. Stop in before or after your weekend plans on the Square.
           </p>
+          <div class="sponsor-links">
+            <a href="https://www.google.com/maps/search/?api=1&amp;query=The+Sentinel+Room+208+W+Lexington+Ave+Independence+MO+64050" target="_blank" rel="noopener noreferrer">Get directions to The Sentinel Room &rarr;</a>
+          </div>
           <p class="sponsor-disclosure">
             The Sentinel Room and this newsletter share an owner. Sponsors never choose the picks.
           </p>
         </aside>
       </section>
 
-      <!-- About & Ownership Disclosures -->
+      <!-- About & Disclosures (Steps 7, 9, 17, 28, 91: Question headings + "is" statements) -->
       <section id="about" class="about-section" aria-label="About The Independence Sentinel">
         <div class="about-grid">
           <div class="about-block">
-            <h3>What You Get</h3>
+            <h2>What Is in Thursday&rsquo;s Edition?</h2>
+            <p>
+              <strong>Thursday&rsquo;s edition</strong> is a five-minute local short list built to read with coffee and plan your weekend by lunch.
+            </p>
             <ul class="about-list">
               <li><strong>The short list.</strong> Eight to twelve picks, not eighty. If it made the list, someone checked the date.</li>
               <li><strong>An opinion on each.</strong> One line on why it is worth your Friday night, or who should skip it.</li>
-              <li><strong>Five minutes.</strong> Read it with coffee Thursday, have a plan by lunch.</li>
+              <li><strong>Your preferences.</strong> <a href="/preferences">Turn event categories on or off</a> anytime.</li>
             </ul>
           </div>
 
           <div class="about-block">
-            <h3>Who Writes It</h3>
+            <h2>Who Writes The Independence Sentinel?</h2>
             <p>
-              The picks are signed by The Sentinel, the house character of this publication, named for the weekly that covered Independence starting in 1866. He is a pen name, not a person. Real people in Independence check every listing before it goes out.
+              <strong>The Sentinel</strong> is the house pen name of this publication, named for the weekly that covered Independence starting in 1866. He is a pen name, not a person. Real people in <strong>Independence, Missouri</strong> check every listing before it goes out.
             </p>
           </div>
 
           <div class="about-block">
-            <h3>Who Owns It</h3>
+            <h2>Who Owns The Independence Sentinel?</h2>
             <p>
-              The Independence Sentinel is published by the owners of The Sentinel Room on the Square. Our own businesses appear only in spots marked &ldquo;Sponsor.&rdquo; Nobody pays to be a pick, including us.
+              <strong>The Independence Sentinel</strong> is published by the owners of <strong>The Sentinel Room</strong> on the Square. Our own businesses appear only in spots marked &ldquo;Sponsor.&rdquo; Nobody pays to be a pick, including us.
             </p>
           </div>
         </div>
@@ -586,8 +918,13 @@
         </p>
         <p class="colophon-note">
           The Independence Sentinel is published in Independence, Missouri. The Sentinel is a pen name; every listing is checked by a person before it goes out. Times change, so confirm with the venue before you drive.
-          &middot; <a href="/preferences">Manage event preferences</a>
+          &middot; <a href="/preferences">Event preferences</a>
+          &middot; <a href="/privacy">Privacy &amp; editorial standards</a>
+          &middot; <a href="/rss.xml">RSS</a>
         </p>
+        <div class="updated-line">
+          Last updated: <time datetime="2026-12-15">December 15, 2026</time>
+        </div>
       </footer>
 
     </main>

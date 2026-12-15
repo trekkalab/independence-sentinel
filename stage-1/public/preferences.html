@@ -6,7 +6,35 @@
   <title>Reader Preferences — The Independence Sentinel</title>
   <meta name="description" content="Choose which types of Independence, Missouri weekend events you want to hear about in The Independence Sentinel." />
   <link rel="canonical" href="https://independencesentinel.com/preferences" />
+  <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
   <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/forms.css" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://independencesentinel.com/preferences",
+        "url": "https://independencesentinel.com/preferences",
+        "name": "Reader Preferences — The Independence Sentinel",
+        "description": "Manage event-category preferences or unsubscribe from The Independence Sentinel Thursday weekend edition.",
+        "dateModified": "2026-12-15",
+        "isPartOf": { "@id": "https://independencesentinel.com/#website" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://independencesentinel.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Reader Preferences", "item": "https://independencesentinel.com/preferences" }
+        ]
+      }
+    ]
+  }
+  </script>
+
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -20,19 +48,23 @@
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
-    a {
-      color: var(--sentinel-brass);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
+    a { color: var(--sentinel-brass-deep); text-decoration: underline; text-underline-offset: 3px; }
     a:hover { color: var(--sentinel-ink-black); }
+    a:focus-visible { outline: 3px solid var(--sentinel-brass); outline-offset: 2px; }
 
-    /* Mobile-first shell -> 90% tablet -> 80% desktop */
-    .shell {
-      width: 100%;
-      margin: 0 auto;
-      padding: 14px 10px 40px;
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      padding: 10px 16px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      font-weight: 700;
     }
+    .skip-link:focus { left: 12px; top: 12px; }
+
+    .shell { width: 100%; margin: 0 auto; padding: 14px 10px 40px; }
     .sheet {
       width: 100%;
       background-color: var(--sentinel-paper-email);
@@ -54,12 +86,10 @@
       font-weight: 700;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--sentinel-ink-subtle);
+      color: var(--sentinel-ink-muted);
     }
-    .top-bar a {
-      text-decoration: none;
-      color: var(--sentinel-brass);
-    }
+    .breadcrumbs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .top-bar a { text-decoration: none; color: var(--sentinel-brass-deep); }
     .top-bar a:hover { color: var(--sentinel-ink-black); }
 
     .header {
@@ -72,7 +102,7 @@
       font-weight: 800;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--sentinel-brass);
+      color: var(--sentinel-brass-deep);
     }
     .header h1 {
       margin: 8px 0 0;
@@ -84,54 +114,30 @@
     }
     .header p {
       margin: 10px 0 0;
-      max-width: 66ch;
+      max-width: 68ch;
       font-size: 1rem;
       color: var(--sentinel-ink-body);
     }
 
-    form {
-      margin-top: 24px;
-      display: grid;
-      gap: 22px;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-width: 480px;
-    }
-    .field label.text-label {
-      font-family: var(--sentinel-font-sans);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--sentinel-ink-heading);
-    }
-    input[type="email"] {
-      width: 100%;
-      padding: 11px 13px;
-      border: 1px solid var(--sentinel-rule-medium);
-      background-color: var(--sentinel-paper-bright);
-      color: var(--sentinel-ink-black);
-      font-family: var(--sentinel-font-sans);
-      font-size: 15px;
-      border-radius: 2px;
-    }
-    input[type="email"]:focus {
-      outline: none;
-      border-color: var(--sentinel-brass);
-      box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.16);
-    }
+    .email-wrap { max-width: 480px; }
 
+    fieldset.cat-fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+    }
+    fieldset.cat-fieldset legend {
+      width: 100%;
+      padding: 0 0 10px;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+      margin-bottom: 14px;
+    }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--sentinel-rule-hairline);
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
     }
@@ -141,27 +147,23 @@
       text-transform: uppercase;
       color: var(--sentinel-ink-muted);
     }
-    .toolbar-actions {
-      display: flex;
-      gap: 16px;
-    }
+    .toolbar-actions { display: flex; gap: 16px; }
     .text-btn {
       background: none;
       border: none;
-      padding: 0;
+      padding: 4px 0;
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--sentinel-brass);
+      color: var(--sentinel-brass-deep);
       cursor: pointer;
       text-decoration: underline;
       text-underline-offset: 3px;
     }
     .text-btn:hover { color: var(--sentinel-ink-black); }
 
-    /* Category Toggle Grid (1-col mobile -> 2-col tablet/desktop) */
     .cat-list {
       display: grid;
       grid-template-columns: 1fr;
@@ -172,6 +174,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
+      min-height: 68px;
       padding: 14px 16px;
       border: 1px solid var(--sentinel-rule-soft);
       background: var(--sentinel-paper-bright);
@@ -179,13 +182,8 @@
       transition: border-color 0.15s ease, background-color 0.15s ease;
       user-select: none;
     }
-    .cat-row:hover {
-      border-color: var(--sentinel-brass);
-    }
-    .cat-row.is-off {
-      background: var(--sentinel-paper-warm);
-      opacity: 0.78;
-    }
+    .cat-row:hover { border-color: var(--sentinel-brass); }
+    .cat-row.is-off { background: var(--sentinel-paper-warm); opacity: 0.78; }
     .cat-info { min-width: 0; }
     .cat-title {
       font-family: var(--sentinel-font-serif);
@@ -199,36 +197,39 @@
       font-family: var(--sentinel-font-sans);
       font-size: 12.5px;
       line-height: 1.45;
-      color: var(--sentinel-ink-subtle);
+      color: var(--sentinel-ink-muted);
     }
 
-    /* Accessible Switch */
     .switch {
       position: relative;
       display: inline-block;
-      width: 46px;
-      height: 26px;
+      width: 48px;
+      height: 28px;
       flex-shrink: 0;
     }
     .switch input {
       opacity: 0;
-      width: 0;
-      height: 0;
+      width: 48px;
+      height: 28px;
+      margin: 0;
       position: absolute;
+      inset: 0;
+      cursor: pointer;
     }
     .slider {
       position: absolute;
       inset: 0;
       background-color: #cfc4b0;
-      border: 1px solid #b8aa90;
+      border: 1px solid #9f9178;
       border-radius: 999px;
+      pointer-events: none;
       transition: background-color 0.18s ease, border-color 0.18s ease;
     }
     .slider::before {
       content: "";
       position: absolute;
-      height: 20px;
-      width: 20px;
+      height: 22px;
+      width: 22px;
       left: 2px;
       top: 2px;
       background-color: #faf6ee;
@@ -240,14 +241,9 @@
       background-color: var(--sentinel-ink-primary);
       border-color: var(--sentinel-ink-black);
     }
-    .switch input:checked + .slider::before {
-      transform: translateX(20px);
-    }
-    .switch input:focus-visible + .slider {
-      box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.35);
-    }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+    .switch input:focus-visible + .slider { box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.4); }
 
-    /* Bottom Action Row */
     .bottom-row {
       display: grid;
       grid-template-columns: 1fr;
@@ -264,60 +260,6 @@
       gap: 16px;
       cursor: pointer;
     }
-
-    .hp {
-      position: absolute;
-      left: -9999px;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-    }
-
-    .save-btn {
-      width: 100%;
-      padding: 15px 24px;
-      background-color: var(--sentinel-ink-primary);
-      color: var(--sentinel-paper-warm);
-      border: 1px solid var(--sentinel-ink-black);
-      font-family: var(--sentinel-font-sans);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background-color 0.15s ease, opacity 0.15s ease;
-    }
-    .save-btn:hover {
-      background-color: var(--sentinel-brass);
-      border-color: var(--sentinel-brass);
-    }
-    .save-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .status-box {
-      display: none;
-      margin-top: 18px;
-      padding: 14px 16px;
-      border: 1px solid var(--sentinel-rule-medium);
-      font-family: var(--sentinel-font-sans);
-      font-size: 14px;
-      line-height: 1.55;
-    }
-    .status-box.error {
-      display: block;
-      background: #fdf0ed;
-      border-color: #c86452;
-      color: #7c2415;
-    }
-    .status-box.success {
-      display: block;
-      background: var(--sentinel-paper-sponsor);
-      border-color: var(--sentinel-brass);
-      color: var(--sentinel-ink-black);
-    }
-
     .policy {
       margin-top: 22px;
       padding-top: 16px;
@@ -325,45 +267,35 @@
       font-family: var(--sentinel-font-sans);
       font-size: 12.5px;
       line-height: 1.6;
-      color: var(--sentinel-ink-subtle);
+      color: var(--sentinel-ink-muted);
     }
 
-    /* Tablet (>= 768px) */
     @media (min-width: 768px) {
-      .shell {
-        width: 90%;
-        padding: 28px 0 52px;
-      }
-      .sheet {
-        padding: 36px 40px;
-      }
-      .cat-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px 18px;
-      }
+      .shell { width: 90%; padding: 28px 0 52px; }
+      .sheet { padding: 36px 40px; }
+      .cat-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
     }
-
-    /* Desktop (>= 1024px) — 80% viewport width */
     @media (min-width: 1024px) {
-      .shell {
-        width: 80%;
-        padding: 36px 0 64px;
-      }
-      .sheet {
-        padding: 46px 56px;
-      }
-      .bottom-row {
-        grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.6fr);
-        gap: 20px;
-      }
+      .shell { width: 80%; padding: 36px 0 64px; }
+      .sheet { padding: 46px 56px; }
+      .bottom-row { grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.6fr); gap: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cat-row, .slider, .slider::before { transition: none !important; }
     }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to preferences</a>
+
   <div class="shell">
-    <main class="sheet">
+    <main id="main-content" class="sheet">
       <div class="top-bar">
-        <a href="/">&larr; The Independence Sentinel</a>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Reader Preferences</span>
+        </nav>
         <a href="/submit">Submit an Event</a>
       </div>
 
@@ -371,33 +303,134 @@
         <div class="header-kicker">Thursday Weekend Edition</div>
         <h1>Choose what you want to hear about</h1>
         <p>
-          Turn event types on or off below. Every Thursday still stays short &mdash; just tailored to the kinds of Independence outings you actually leave the house for.
+          <strong>Reader preferences</strong> let you turn Independence event categories on or off. Every Thursday stays short &mdash; just focused on the outings you actually leave the house for.
         </p>
       </header>
 
-      <div id="status-box" class="status-box" role="status" aria-live="polite"></div>
+      <div id="status-box" class="status-banner" style="margin-top:20px;" role="status" aria-live="polite"></div>
 
-      <form id="pref-form" novalidate>
-        <div class="hp" aria-hidden="true">
-          <label for="website">Website</label>
+      <!-- Step 136: Real HTML inputs + fieldset/legend so form submits cleanly even without JS -->
+      <form id="pref-form" class="sentinel-form" style="margin-top:24px;" method="POST" action="/api/preferences" novalidate>
+        <input id="pref-token" name="token" type="hidden" value="" />
+        <div class="field-hp" aria-hidden="true">
           <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          <label for="website">Website</label>
         </div>
 
-        <div class="field">
-          <label class="text-label" for="email">Subscriber email address</label>
-          <input id="email" name="email" type="email" required maxlength="160" placeholder="you@example.com" />
-        </div>
-
-        <div>
-          <div class="toolbar">
-            <span id="selected-count" class="toolbar-count">8 of 8 categories on</span>
-            <div class="toolbar-actions">
-              <button type="button" class="text-btn" onclick="setAll(true)">Turn all on</button>
-              <button type="button" class="text-btn" onclick="setAll(false)">Turn all off</button>
-            </div>
+        <div class="field-group email-wrap">
+          <div class="field-float">
+            <input id="email" name="email" type="email" inputmode="email" placeholder=" " required maxlength="160" autocomplete="email" aria-describedby="email-hint email-error" />
+            <label for="email">Subscriber email address (required)</label>
           </div>
+          <span id="email-hint" class="field-hint">Enter the email address that receives Thursday&rsquo;s edition.</span>
+          <span id="email-error" class="field-error" role="alert"></span>
+        </div>
 
-          <div id="cat-list" class="cat-list" style="margin-top:14px;"></div>
+        <fieldset class="cat-fieldset">
+          <legend>
+            <div class="toolbar">
+              <span id="selected-count" class="toolbar-count">8 of 8 categories on</span>
+              <div class="toolbar-actions">
+                <button id="btn-all-on" type="button" class="text-btn">Turn all on</button>
+                <button id="btn-all-off" type="button" class="text-btn">Turn all off</button>
+              </div>
+            </div>
+          </legend>
+
+          <div class="cat-list">
+            <label class="cat-row" for="cat-arts-culture">
+              <div class="cat-info">
+                <div class="cat-title">Arts &amp; Live Performances</div>
+                <div class="cat-desc">Artwalks, theater, puppetry, gallery openings, and live shows.</div>
+              </div>
+              <span class="switch">
+                <input id="cat-arts-culture" name="categories" type="checkbox" value="arts-culture" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="cat-food-markets">
+              <div class="cat-info">
+                <div class="cat-title">Food, Drink &amp; Markets</div>
+                <div class="cat-desc">Pop-ups, tastings, holiday markets, farmers markets, and local makers.</div>
+              </div>
+              <span class="switch">
+                <input id="cat-food-markets" name="categories" type="checkbox" value="food-markets" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="cat-family">
+              <div class="cat-info">
+                <div class="cat-title">Family &amp; Kids</div>
+                <div class="cat-desc">Kid-friendly weekend outings, youth clubs, library programs, and matinees.</div>
+              </div>
+              <span class="switch">
+                <input id="cat-family" name="categories" type="checkbox" value="family" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="cat-outdoors">
+              <div class="cat-info">
+                <div class="cat-title">Parks &amp; Outdoors</div>
+                <div class="cat-desc">George Owens Nature Park programs, seasonal trails, and walks.</div>
+              </div>
+              <span class="switch">
+                <input id="cat-outdoors" name="categories" type="checkbox" value="outdoors" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="cat-community">
+              <div class="cat-info">
+                <div class="cat-title">Civic &amp; Community</div>
+                <div class="cat-desc">Neighborhood gatherings, Wreaths Across America, service events, and town happenings.</div>
+              </div>
+              <span class="switch">
+                <input id="cat-community" name="categories" type="checkbox" value="community" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="cat-music">
+              <div class="cat-info">
+                <div class="cat-title">Live Music &amp; Nightlife</div>
+                <div class="cat-desc">Bands, acoustic nights, trivia, and evening spots on the Square &amp; Englewood.</div>
+              </div>
+              <span class="switch">
+                <input id="cat-music" name="categories" type="checkbox" value="music" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="cat-history">
+              <div class="cat-info">
+                <div class="cat-title">Historic Sites &amp; Tours</div>
+                <div class="cat-desc">Vaile Mansion, Bingham-Waggoner Estate, Truman historic programs, and heritage tours.</div>
+              </div>
+              <span class="switch">
+                <input id="cat-history" name="categories" type="checkbox" value="history" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="cat-schools">
+              <div class="cat-info">
+                <div class="cat-title">High School Sports &amp; Performances</div>
+                <div class="cat-desc">Student-covered games, concerts, and theater from Independence-area high schools.</div>
+              </div>
+              <span class="switch">
+                <input id="cat-schools" name="categories" type="checkbox" value="schools" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Step 54 & Step 125: Cloudflare Turnstile -->
+        <div class="turnstile-wrap">
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAGwFuTvAfT4973fV" data-theme="light"></div>
         </div>
 
         <div class="bottom-row">
@@ -407,193 +440,23 @@
               <div class="cat-desc">Turn this on to stop receiving The Independence Sentinel altogether.</div>
             </div>
             <span class="switch">
-              <input id="unsubscribe-toggle" type="checkbox" onchange="onUnsubToggle()" />
+              <input id="unsubscribe-toggle" name="unsubscribed" type="checkbox" value="true" />
               <span class="slider"></span>
             </span>
           </label>
 
-          <button id="save-btn" type="submit" class="save-btn">
+          <button id="save-btn" type="submit" class="sentinel-btn">
             Save Preferences
           </button>
         </div>
       </form>
 
       <div class="policy">
-        One email a week on Thursday morning. Unsubscribe with one click anytime. We never sell or share the list. Have an event to add? <a href="/submit">Submit it for approval</a>.
+        One email a week on Thursday morning. Unsubscribe with one click anytime. We never sell or share the list. Read our <a href="/privacy">privacy &amp; editorial standards</a> or <a href="/submit">submit an event for approval</a>.
       </div>
     </main>
   </div>
 
-  <script>
-    const CATEGORIES = [
-      { id: 'arts-culture', title: 'Arts & Live Performances', desc: 'Artwalks, theater, puppetry, gallery openings, and live shows.' },
-      { id: 'food-markets', title: 'Food, Drink & Markets', desc: 'Pop-ups, tastings, holiday markets, farmers markets, and local makers.' },
-      { id: 'family', title: 'Family & Kids', desc: 'Kid-friendly weekend outings, youth clubs, library programs, and matinees.' },
-      { id: 'outdoors', title: 'Parks & Outdoors', desc: 'George Owens Nature Park programs, seasonal trails, and walks.' },
-      { id: 'community', title: 'Civic & Community', desc: 'Neighborhood gatherings, Wreaths Across America, service events, and town happenings.' },
-      { id: 'music', title: 'Live Music & Nightlife', desc: 'Bands, acoustic nights, trivia, and evening spots on the Square & Englewood.' },
-      { id: 'history', title: 'Historic Sites & Tours', desc: 'Vaile Mansion, Bingham-Waggoner Estate, Truman historic programs, and heritage tours.' },
-      { id: 'schools', title: 'High School Sports & Performances', desc: 'Student-covered games, concerts, and theater from Independence-area high schools.' }
-    ];
-
-    const STORAGE_KEY = 'sentinel_reader_prefs_v1';
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('token') || '';
-    const emailParam = params.get('email') || '';
-
-    const state = {
-      selected: new Set(CATEGORIES.map(c => c.id)),
-      unsubscribed: false,
-    };
-
-    const emailInput = document.getElementById('email');
-    const unsubToggle = document.getElementById('unsubscribe-toggle');
-    const statusBox = document.getElementById('status-box');
-    const saveBtn = document.getElementById('save-btn');
-    const catList = document.getElementById('cat-list');
-    const selectedCount = document.getElementById('selected-count');
-
-    function renderCategories() {
-      catList.innerHTML = CATEGORIES.map(cat => {
-        const on = !state.unsubscribed && state.selected.has(cat.id);
-        return `
-          <label class="cat-row ${on ? '' : 'is-off'}" for="cat-${cat.id}">
-            <div class="cat-info">
-              <div class="cat-title">${cat.title}</div>
-              <div class="cat-desc">${cat.desc}</div>
-            </div>
-            <span class="switch">
-              <input id="cat-${cat.id}" type="checkbox" ${on ? 'checked' : ''} onchange="toggleCategory('${cat.id}', this.checked)" />
-              <span class="slider"></span>
-            </span>
-          </label>
-        `;
-      }).join('');
-
-      unsubToggle.checked = state.unsubscribed;
-      if (state.unsubscribed) {
-        selectedCount.textContent = 'Unsubscribed (all emails off)';
-      } else {
-        selectedCount.textContent = `${state.selected.size} of ${CATEGORIES.length} categories on`;
-      }
-    }
-
-    function toggleCategory(id, checked) {
-      if (checked) {
-        state.unsubscribed = false;
-        state.selected.add(id);
-      } else {
-        state.selected.delete(id);
-      }
-      renderCategories();
-    }
-
-    function setAll(on) {
-      state.unsubscribed = false;
-      state.selected = on ? new Set(CATEGORIES.map(c => c.id)) : new Set();
-      renderCategories();
-    }
-
-    function onUnsubToggle() {
-      state.unsubscribed = unsubToggle.checked;
-      renderCategories();
-    }
-
-    function showStatus(type, msg) {
-      statusBox.className = `status-box ${type}`;
-      statusBox.textContent = msg;
-      statusBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    async function loadInitialPreferences() {
-      if (emailParam) emailInput.value = emailParam;
-
-      try {
-        const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (cached) {
-          if (!emailInput.value && cached.email) emailInput.value = cached.email;
-          if (Array.isArray(cached.categories)) state.selected = new Set(cached.categories);
-          state.unsubscribed = Boolean(cached.unsubscribed);
-        }
-      } catch {}
-
-      if (token) {
-        try {
-          const res = await fetch(`/api/preferences?token=${encodeURIComponent(token)}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.email) emailInput.value = data.email;
-            if (Array.isArray(data.categories)) state.selected = new Set(data.categories);
-            if (typeof data.unsubscribed === 'boolean') state.unsubscribed = data.unsubscribed;
-          }
-        } catch {}
-      }
-
-      renderCategories();
-    }
-
-    document.getElementById('pref-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      statusBox.className = 'status-box';
-      statusBox.textContent = '';
-
-      const email = emailInput.value.trim();
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showStatus('error', 'Please enter a valid subscriber email address.');
-        return;
-      }
-
-      const categories = state.unsubscribed ? [] : Array.from(state.selected);
-      if (!state.unsubscribed && categories.length === 0) {
-        showStatus('error', 'Select at least one event category, or switch on "Unsubscribe from all Thursday emails".');
-        return;
-      }
-
-      saveBtn.disabled = true;
-      saveBtn.textContent = 'Saving...';
-
-      try {
-        const res = await fetch('/api/preferences', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email,
-            token,
-            categories,
-            unsubscribed: state.unsubscribed,
-            website: document.getElementById('website').value.trim(),
-          }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          showStatus('error', data.error || 'Could not save preferences right now. Please try again.');
-          return;
-        }
-
-        try {
-          localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify({ email, categories, unsubscribed: state.unsubscribed })
-          );
-        } catch {}
-
-        if (state.unsubscribed) {
-          showStatus('success', `Saved. ${email} is unsubscribed from The Independence Sentinel Thursday edition.`);
-        } else {
-          showStatus(
-            'success',
-            `Preferences saved for ${email} (${categories.length} of ${CATEGORIES.length} event types enabled).`
-          );
-        }
-      } catch {
-        showStatus('error', 'Network error while saving preferences. Please try again.');
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.textContent = 'Save Preferences';
-      }
-    });
-
-    loadInitialPreferences();
-  </script>
+  <script src="/forms.js" defer></script>
 </body>
 </html>

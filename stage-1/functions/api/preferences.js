@@ -1,9 +1,10 @@
 /**
  * Cloudflare Pages Function: GET & POST /api/preferences
  *
- * Lets readers load and update their event-category preferences (or unsubscribe).
- * Persists directly to D1 (`env.DB`) when attached, and also records updates via
- * Postmark transactional notification to APPROVAL_EMAIL so no reader update is lost.
+ * Trekka Summit Steps 54, 125, 136:
+ * - Works with BOTH JSON (JS-enhanced) and HTML form POST (no-JS progressive enhancement)
+ * - Verifies Cloudflare Turnstile when TURNSTILE_SECRET_KEY is configured
+ * - Persists to D1 when bound + sends Postmark sync record
  */
 
 const VALID_CATEGORIES = [
@@ -73,23 +74,49 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { request, env } = context
+  const contentType = (request.headers.get('Content-Type') || '').toLowerCase()
+  const wantsJson =
+    contentType.includes('application/json') ||
+    (request.headers.get('Accept') || '').includes('application/json')
 
   let body
   try {
-    body = await request.json()
+    if (contentType.includes('application/json')) {
+      body = await request.json()
+    } else {
+      const fd = await request.formData()
+      body = {
+        email: fd.get('email'),
+        token: fd.get('token'),
+        website: fd.get('website'),
+        unsubscribed: fd.get('unsubscribed') === 'true' || fd.get('unsubscribed') === 'on',
+        categories: fd.getAll('categories'),
+        'cf-turnstile-response': fd.get('cf-turnstile-response'),
+      }
+    }
   } catch {
-    return json({ error: 'Invalid JSON request.' }, 400)
+    return respond(wantsJson, { error: 'Invalid request.' }, 400, 'Could not read request', 'Please go back and try saving your preferences again.')
   }
 
   // Honeypot anti-spam trap
   if (body.website && String(body.website).trim() !== '') {
-    return json({ ok: true })
+    return respond(wantsJson, { ok: true }, 200, 'Preferences saved', 'Your preferences have been updated.')
   }
 
-  const email = String(body.email || '')
-    .trim()
-    .toLowerCase()
-    .slice(0, 160)
+  // Verify Cloudflare Turnstile (Steps 54, 125, 136)
+  const tsToken = String(body['cf-turnstile-response'] || '').trim()
+  const tsOk = await verifyTurnstile(tsToken, request, env)
+  if (!tsOk) {
+    return respond(
+      wantsJson,
+      { error: 'Please complete the human verification check and try again.' },
+      400,
+      'Verification required',
+      'Please go back, complete the verification check, and save again.'
+    )
+  }
+
+  const email = String(body.email || '').trim().toLowerCase().slice(0, 160)
   const token = String(body.token || '').trim().slice(0, 120)
   const unsubscribed = Boolean(body.unsubscribed)
   const rawCategories = Array.isArray(body.categories) ? body.categories : []
@@ -98,13 +125,22 @@ export async function onRequestPost(context) {
     : Array.from(new Set(rawCategories.filter((c) => VALID_CATEGORIES.includes(c))))
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return json({ error: 'Please provide a valid email address.' }, 400)
+    return respond(
+      wantsJson,
+      { error: 'Please provide a valid email address.' },
+      400,
+      'Invalid email address',
+      'Please go back and enter a valid subscriber email address.'
+    )
   }
 
   if (!unsubscribed && categories.length === 0) {
-    return json(
+    return respond(
+      wantsJson,
       { error: 'Choose at least one event category, or toggle Unsubscribe.' },
-      400
+      400,
+      'Select a category',
+      'Please go back and select at least one event category, or turn on Unsubscribe.'
     )
   }
 
@@ -148,7 +184,6 @@ export async function onRequestPost(context) {
     }
   }
 
-  // Send transactional sync log via Postmark so updates are never lost before D1 is attached
   if (env.POSTMARK_SERVER_TOKEN && env.APPROVAL_EMAIL) {
     const fromEmail = env.FROM_EMAIL || 'The Sentinel <noreply@independencesentinel.com>'
     const statusLabel = unsubscribed
@@ -182,23 +217,80 @@ export async function onRequestPost(context) {
     if (!pmRes.ok && !savedToDb) {
       const detail = await pmRes.text()
       console.error('Postmark preference sync failed:', pmRes.status, detail)
-      return json({ error: 'Could not save preferences right now. Please try again.' }, 502)
+      return respond(wantsJson, { error: 'Could not save preferences right now. Please try again.' }, 502, 'Save error', 'Please go back and try again in a moment.')
     }
   }
 
-  return json({
-    ok: true,
-    email,
-    categories,
-    unsubscribed,
-    savedToDb,
-    updatedAt,
-  })
+  const msg = unsubscribed
+    ? `${email} is unsubscribed from The Independence Sentinel Thursday edition.`
+    : `Preferences saved for ${email} (${categories.length} of ${VALID_CATEGORIES.length} event types enabled).`
+
+  return respond(
+    wantsJson,
+    { ok: true, email, categories, unsubscribed, savedToDb, updatedAt },
+    200,
+    'Preferences saved',
+    msg
+  )
+}
+
+async function verifyTurnstile(token, request, env) {
+  if (!env.TURNSTILE_SECRET_KEY) return true
+  if (!token) return false
+
+  const ip = request.headers.get('CF-Connecting-IP') || ''
+  const formData = new URLSearchParams()
+  formData.set('secret', env.TURNSTILE_SECRET_KEY)
+  formData.set('response', token)
+  if (ip) formData.set('remoteip', ip)
+
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: formData,
+    })
+    const outcome = await res.json()
+    return Boolean(outcome.success)
+  } catch (err) {
+    console.error('Turnstile verify error:', err)
+    return false
+  }
+}
+
+function esc(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
 }
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  })
+}
+
+function respond(wantsJson, jsonBody, status, htmlTitle, htmlMessage) {
+  if (wantsJson) return json(jsonBody, status)
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(htmlTitle)} — The Independence Sentinel</title><link rel="stylesheet" href="/tokens.css"></head>
+<body style="margin:0;padding:48px 16px;background:#e9dfcd;color:#181512;font-family:Georgia,serif;">
+  <main style="max-width:560px;margin:0 auto;background:#faf6ee;border:1px solid #d6cab5;border-top:3px solid #181512;padding:34px 28px;text-align:center;">
+    <div style="font-family:-apple-system,sans-serif;font-size:12px;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;color:#5f4718;">The Independence Sentinel</div>
+    <h1 style="margin:10px 0 12px;font-size:26px;">${esc(htmlTitle)}</h1>
+    <p style="margin:0 0 22px;font-size:16px;line-height:1.65;color:#2a241d;">${esc(htmlMessage)}</p>
+    <p style="margin:0;font-family:-apple-system,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;">
+      <a href="/preferences" style="color:#5f4718;">Back to preferences</a> &middot; <a href="/" style="color:#5f4718;">Home</a>
+    </p>
+  </main>
+</body>
+</html>`
+  return new Response(html, {
+    status,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
   })
 }

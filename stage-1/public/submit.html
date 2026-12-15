@@ -3,10 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Submit an Event — The Independence Sentinel</title>
-  <meta name="description" content="Submit an Independence, Missouri weekend event for approval in The Independence Sentinel. Free listings; verification link required." />
+  <title>Submit an Event for Approval — The Independence Sentinel</title>
+  <meta name="description" content="Submit an Independence, Missouri weekend event for editorial approval in The Independence Sentinel. Listings are free; a public verification link is required." />
   <link rel="canonical" href="https://independencesentinel.com/submit" />
+  <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
   <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/forms.css" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://independencesentinel.com/submit",
+        "url": "https://independencesentinel.com/submit",
+        "name": "Submit an Event for Approval — The Independence Sentinel",
+        "description": "Free event submission form for Independence, Missouri weekend listings with mandatory verification link.",
+        "dateModified": "2026-12-15",
+        "isPartOf": { "@id": "https://independencesentinel.com/#website" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://independencesentinel.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Submit an Event", "item": "https://independencesentinel.com/submit" }
+        ]
+      }
+    ]
+  }
+  </script>
+
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -20,19 +48,23 @@
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
-    a {
-      color: var(--sentinel-brass);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
+    a { color: var(--sentinel-brass-deep); text-decoration: underline; text-underline-offset: 3px; }
     a:hover { color: var(--sentinel-ink-black); }
+    a:focus-visible { outline: 3px solid var(--sentinel-brass); outline-offset: 2px; }
 
-    /* Mobile-first shell -> 90% tablet -> 80% desktop */
-    .shell {
-      width: 100%;
-      margin: 0 auto;
-      padding: 14px 10px 40px;
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      padding: 10px 16px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      font-weight: 700;
     }
+    .skip-link:focus { left: 12px; top: 12px; }
+
+    .shell { width: 100%; margin: 0 auto; padding: 14px 10px 40px; }
     .sheet {
       width: 100%;
       background-color: var(--sentinel-paper-email);
@@ -54,12 +86,10 @@
       font-weight: 700;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--sentinel-ink-subtle);
+      color: var(--sentinel-ink-muted);
     }
-    .top-bar a {
-      text-decoration: none;
-      color: var(--sentinel-brass);
-    }
+    .breadcrumbs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .top-bar a { text-decoration: none; color: var(--sentinel-brass-deep); }
     .top-bar a:hover { color: var(--sentinel-ink-black); }
 
     .header {
@@ -72,7 +102,7 @@
       font-weight: 800;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--sentinel-brass);
+      color: var(--sentinel-brass-deep);
     }
     .header h1 {
       margin: 8px 0 0;
@@ -84,165 +114,36 @@
     }
     .header p {
       margin: 10px 0 0;
-      max-width: 66ch;
+      max-width: 68ch;
       font-size: 1rem;
       color: var(--sentinel-ink-body);
     }
 
-    /* Mobile-first content grid (stacked on phone, 2-col on desktop) */
     .content-grid {
-      margin-top: 24px;
+      margin-top: 26px;
       display: grid;
       grid-template-columns: 1fr;
       gap: 28px;
     }
-
-    form {
-      display: grid;
-      gap: 18px;
-    }
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    label {
-      font-family: var(--sentinel-font-sans);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--sentinel-ink-heading);
-    }
-    .req { color: var(--sentinel-brass); }
-
-    input[type="text"],
-    input[type="url"],
-    input[type="email"],
-    textarea {
-      width: 100%;
-      padding: 11px 13px;
-      border: 1px solid var(--sentinel-rule-medium);
-      background-color: var(--sentinel-paper-bright);
-      color: var(--sentinel-ink-black);
-      font-family: var(--sentinel-font-sans);
-      font-size: 15px;
-      line-height: 1.45;
-      border-radius: 2px;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    input:focus, textarea:focus {
-      outline: none;
-      border-color: var(--sentinel-brass);
-      box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.16);
-    }
-    textarea {
-      resize: vertical;
-      min-height: 96px;
-    }
-    .hint {
-      font-family: var(--sentinel-font-sans);
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: var(--sentinel-ink-subtle);
-    }
-    .divider {
-      border: 0;
-      border-top: 1px solid var(--sentinel-rule-hairline);
-      margin: 4px 0;
-    }
-    .hp {
-      position: absolute;
-      left: -9999px;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-    }
-
-    .submit-btn {
-      width: 100%;
-      padding: 14px 20px;
-      background-color: var(--sentinel-ink-primary);
-      color: var(--sentinel-paper-warm);
-      border: 1px solid var(--sentinel-ink-black);
-      font-family: var(--sentinel-font-sans);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background-color 0.15s ease, opacity 0.15s ease;
-    }
-    .submit-btn:hover {
-      background-color: var(--sentinel-brass);
-      border-color: var(--sentinel-brass);
-    }
-    .submit-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .status-box {
-      display: none;
-      margin-bottom: 18px;
-      padding: 16px 18px;
-      border: 1px solid var(--sentinel-rule-medium);
-      font-family: var(--sentinel-font-sans);
-      font-size: 14px;
-      line-height: 1.55;
-    }
-    .status-box.error {
-      display: block;
-      background: #fdf0ed;
-      border-color: #c86452;
-      color: #7c2415;
-    }
-    .status-box.success {
-      display: block;
-      background: var(--sentinel-paper-sponsor);
-      border-color: var(--sentinel-brass);
-      color: var(--sentinel-ink-black);
-    }
-    .success-title {
-      font-family: var(--sentinel-font-serif);
-      font-size: 1.25rem;
-      font-weight: 800;
-      margin: 0 0 6px;
-    }
-    .success-actions {
-      margin-top: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-    }
-    .link-btn {
+    .divider { border: 0; border-top: 1px solid var(--sentinel-rule-hairline); margin: 4px 0; }
+    .text-btn {
       background: none;
       border: none;
       padding: 0;
       font: inherit;
-      color: var(--sentinel-brass);
+      color: var(--sentinel-brass-deep);
       text-decoration: underline;
       text-underline-offset: 3px;
       cursor: pointer;
     }
 
-    /* Editorial sidebar (below form on mobile, right rail on desktop) */
     .sidebar {
       background: var(--sentinel-paper-warm);
       border: 1px solid var(--sentinel-rule-soft);
       padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       height: fit-content;
     }
     .sidebar h2 {
@@ -252,7 +153,7 @@
       font-weight: 800;
       letter-spacing: 0.18em;
       text-transform: uppercase;
-      color: var(--sentinel-brass);
+      color: var(--sentinel-brass-deep);
     }
     .sidebar ul {
       margin: 0;
@@ -269,32 +170,16 @@
       font-family: var(--sentinel-font-sans);
       font-size: 12.5px;
       line-height: 1.55;
-      color: var(--sentinel-ink-subtle);
+      color: var(--sentinel-ink-muted);
     }
 
-    /* Tablet (>= 768px) */
     @media (min-width: 768px) {
-      .shell {
-        width: 90%;
-        padding: 28px 0 52px;
-      }
-      .sheet {
-        padding: 36px 40px;
-      }
-      .row-2 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+      .shell { width: 90%; padding: 28px 0 52px; }
+      .sheet { padding: 36px 40px; }
     }
-
-    /* Desktop (>= 1024px) — 80% viewport width */
     @media (min-width: 1024px) {
-      .shell {
-        width: 80%;
-        padding: 36px 0 64px;
-      }
-      .sheet {
-        padding: 46px 56px;
-      }
+      .shell { width: 80%; padding: 36px 0 64px; }
+      .sheet { padding: 46px 56px; }
       .content-grid {
         grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
         gap: 40px;
@@ -304,10 +189,16 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to form</a>
+
   <div class="shell">
-    <main class="sheet">
+    <main id="main-content" class="sheet">
       <div class="top-bar">
-        <a href="/">&larr; The Independence Sentinel</a>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Submit an Event</span>
+        </nav>
         <a href="/preferences">Event Preferences</a>
       </div>
 
@@ -315,71 +206,103 @@
         <div class="header-kicker">Weekend Calendar Submissions</div>
         <h1>Submit an event for approval</h1>
         <p>
-          Running something in Independence this weekend or next? Send the details and a public link we can verify. Real people in Independence check every listing before it goes out.
+          <strong>Event submissions</strong> for <strong>The Independence Sentinel</strong> are free. Include a public link an editor can check so real people in Independence can confirm the date, time, and location before Thursday&rsquo;s edition.
         </p>
       </header>
 
       <div class="content-grid">
         <div>
-          <div id="status-box" class="status-box" role="status" aria-live="polite"></div>
+          <div id="status-box" class="status-banner" role="status" aria-live="polite"></div>
 
-          <form id="event-form" novalidate>
-            <div class="hp" aria-hidden="true">
-              <label for="website">Website</label>
+          <!-- Step 136: Submits cleanly with or without JS via standard POST + Turnstile -->
+          <form id="event-form" class="sentinel-form" method="POST" action="/api/submit-event" novalidate>
+            <div class="field-hp" aria-hidden="true">
               <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+              <label for="website">Website</label>
             </div>
 
-            <div class="field">
-              <label for="eventName">Event name <span class="req">*</span></label>
-              <input id="eventName" name="eventName" type="text" required maxlength="140" placeholder="e.g., Englewood 3rd Friday Artwalk" />
-            </div>
-
-            <div class="row-2">
-              <div class="field">
-                <label for="dateTime">Date &amp; time <span class="req">*</span></label>
-                <input id="dateTime" name="dateTime" type="text" required maxlength="120" placeholder="e.g., Sat, Dec 19 · 6 to 9 p.m." />
+            <div class="field-group">
+              <div class="field-float">
+                <input id="eventName" name="eventName" type="text" placeholder=" " required maxlength="140" autocomplete="off" aria-describedby="eventName-hint eventName-error" />
+                <label for="eventName">Event name (required)</label>
               </div>
-              <div class="field">
-                <label for="price">Price or admission <span class="req">*</span></label>
-                <input id="price" name="price" type="text" required maxlength="80" placeholder="e.g., Free, $10, or Tickets required" />
+              <span id="eventName-hint" class="field-hint">Use the official event name only &mdash; leave the venue for the venue field below.</span>
+              <span id="eventName-error" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field-group">
+                <div class="field-float">
+                  <input id="dateTime" name="dateTime" type="text" placeholder=" " required maxlength="120" autocomplete="off" aria-describedby="dateTime-hint dateTime-error" />
+                  <label for="dateTime">Date &amp; time (required)</label>
+                </div>
+                <span id="dateTime-hint" class="field-hint">Example: Sat, Dec 19 &middot; 6 to 9 p.m.</span>
+                <span id="dateTime-error" class="field-error" role="alert"></span>
+              </div>
+
+              <div class="field-group">
+                <div class="field-float">
+                  <input id="price" name="price" type="text" placeholder=" " required maxlength="80" autocomplete="off" aria-describedby="price-hint price-error" />
+                  <label for="price">Price or admission (required)</label>
+                </div>
+                <span id="price-hint" class="field-hint">Example: Free, $10 at the door, or Tickets required.</span>
+                <span id="price-error" class="field-error" role="alert"></span>
               </div>
             </div>
 
-            <div class="field">
-              <label for="venue">Venue &amp; location <span class="req">*</span></label>
-              <input id="venue" name="venue" type="text" required maxlength="160" placeholder="e.g., DeWitt Hall, George Owens Nature Park" />
+            <div class="field-group">
+              <div class="field-float">
+                <input id="venue" name="venue" type="text" placeholder=" " required maxlength="160" autocomplete="street-address" aria-describedby="venue-hint venue-error" />
+                <label for="venue">Venue &amp; street address (required)</label>
+              </div>
+              <span id="venue-hint" class="field-hint">Example: DeWitt Hall, George Owens Nature Park, 1601 S Speck Rd, Independence.</span>
+              <span id="venue-error" class="field-error" role="alert"></span>
             </div>
 
-            <div class="field">
-              <label for="verifyUrl">Verification link <span class="req">*</span></label>
-              <input id="verifyUrl" name="verifyUrl" type="url" required maxlength="500" placeholder="https://..." />
-              <span class="hint">
-                Required. Link to a public venue page, city calendar, ticketing page, or Facebook event so an editor can confirm the date, time, and details.
-              </span>
+            <div class="field-group">
+              <div class="field-float">
+                <input id="verifyUrl" name="verifyUrl" type="url" inputmode="url" placeholder=" " required maxlength="500" autocomplete="url" aria-describedby="verifyUrl-hint verifyUrl-error" />
+                <label for="verifyUrl">Verification link (required)</label>
+              </div>
+              <span id="verifyUrl-hint" class="field-hint">Full https:// link to a public venue page, city calendar, ticketing page, or Facebook event.</span>
+              <span id="verifyUrl-error" class="field-error" role="alert"></span>
             </div>
 
-            <div class="field">
-              <label for="description">What is it? (optional)</label>
-              <textarea id="description" name="description" maxlength="500" placeholder="One or two sentences on what is happening and who would enjoy it."></textarea>
+            <div class="field-group">
+              <div class="field-float">
+                <textarea id="description" name="description" placeholder=" " maxlength="500" aria-describedby="description-hint"></textarea>
+                <label for="description">Short description (optional)</label>
+              </div>
+              <span id="description-hint" class="field-hint">One or two sentences on what is happening and who would enjoy it.</span>
             </div>
 
             <hr class="divider" />
 
-            <div class="row-2">
-              <div class="field">
-                <label for="submitterName">Your name <span class="req">*</span></label>
-                <input id="submitterName" name="submitterName" type="text" required maxlength="100" placeholder="Organizer or reader name" />
+            <div class="form-row-2">
+              <div class="field-group">
+                <div class="field-float">
+                  <input id="submitterName" name="submitterName" type="text" placeholder=" " required maxlength="100" autocomplete="name" aria-describedby="submitterName-error" />
+                  <label for="submitterName">Your name (required)</label>
+                </div>
+                <span id="submitterName-error" class="field-error" role="alert"></span>
               </div>
-              <div class="field">
-                <label for="submitterEmail">Your email <span class="req">*</span></label>
-                <input id="submitterEmail" name="submitterEmail" type="email" required maxlength="160" placeholder="you@example.com" />
+
+              <div class="field-group">
+                <div class="field-float">
+                  <input id="submitterEmail" name="submitterEmail" type="email" inputmode="email" placeholder=" " required maxlength="160" autocomplete="email" aria-describedby="submitterEmail-hint submitterEmail-error" />
+                  <label for="submitterEmail">Your email (required)</label>
+                </div>
+                <span id="submitterEmail-hint" class="field-hint">Used only if an editor needs to confirm a detail. Never published or added to the list.</span>
+                <span id="submitterEmail-error" class="field-error" role="alert"></span>
               </div>
             </div>
-            <span class="hint" style="margin-top:-10px;">
-              Only used if an editor needs to double-check a time or price. Never published, sold, or added to the newsletter list.
-            </span>
 
-            <button id="submit-btn" type="submit" class="submit-btn">
+            <!-- Step 54 & Step 125: Cloudflare Turnstile -->
+            <div class="turnstile-wrap">
+              <div class="cf-turnstile" data-sitekey="0x4AAAAAAGwFuTvAfT4973fV" data-theme="light"></div>
+            </div>
+
+            <button id="submit-btn" type="submit" class="sentinel-btn">
               Submit Event for Approval
             </button>
           </form>
@@ -389,116 +312,18 @@
           <h2>How verification works</h2>
           <ul>
             <li><strong>Listings are free.</strong> Nobody pays to be an editorial pick, including our own businesses.</li>
+            <li><strong>Public physical events only.</strong> Events must take place at a physical location open to the public in Independence.</li>
             <li><strong>Primary source required.</strong> Include a venue page, ticketing link, city calendar entry, or public event page showing the date and time.</li>
-            <li><strong>Short list only.</strong> Thursday&rsquo;s edition carries eight to twelve picks, so submitting does not guarantee a spot.</li>
-            <li><strong>Human check.</strong> A real person in Independence reviews every listing before it goes to press.</li>
+            <li><strong>Human check.</strong> A real person in Independence reviews every listing before Thursday&rsquo;s edition goes out.</li>
           </ul>
           <div class="sidebar-foot">
-            Want to control which types of weekend events you hear about? <a href="/preferences">Update your event preferences</a>.
+            See our <a href="/privacy">privacy &amp; editorial standards</a> or <a href="/preferences">update your event preferences</a>.
           </div>
         </aside>
       </div>
     </main>
   </div>
 
-  <script>
-    const form = document.getElementById('event-form');
-    const statusBox = document.getElementById('status-box');
-    const submitBtn = document.getElementById('submit-btn');
-
-    function showError(msg) {
-      statusBox.className = 'status-box error';
-      statusBox.textContent = msg;
-      statusBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    function showSuccess(eventName) {
-      form.style.display = 'none';
-      statusBox.className = 'status-box success';
-      statusBox.innerHTML = '';
-
-      const h = document.createElement('p');
-      h.className = 'success-title';
-      h.textContent = 'Received for approval.';
-      statusBox.appendChild(h);
-
-      const p = document.createElement('p');
-      p.style.margin = '0';
-      p.textContent = `We received "${eventName}" and its verification link. A real person in Independence will check the details before Thursday's edition.`;
-      statusBox.appendChild(p);
-
-      const actions = document.createElement('div');
-      actions.className = 'success-actions';
-
-      const again = document.createElement('button');
-      again.type = 'button';
-      again.className = 'link-btn';
-      again.textContent = 'Submit another event';
-      again.onclick = () => {
-        form.reset();
-        form.style.display = 'grid';
-        statusBox.className = 'status-box';
-        statusBox.textContent = '';
-      };
-
-      const home = document.createElement('a');
-      home.href = '/';
-      home.textContent = 'Back to Sample Issue No. 1';
-
-      actions.appendChild(again);
-      actions.appendChild(home);
-      statusBox.appendChild(actions);
-    }
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      statusBox.className = 'status-box';
-      statusBox.textContent = '';
-
-      const data = {
-        eventName: form.eventName.value.trim(),
-        dateTime: form.dateTime.value.trim(),
-        price: form.price.value.trim(),
-        venue: form.venue.value.trim(),
-        verifyUrl: form.verifyUrl.value.trim(),
-        description: form.description.value.trim(),
-        submitterName: form.submitterName.value.trim(),
-        submitterEmail: form.submitterEmail.value.trim(),
-        website: form.website.value.trim(),
-      };
-
-      if (!data.eventName || !data.dateTime || !data.price || !data.venue || !data.verifyUrl || !data.submitterName || !data.submitterEmail) {
-        showError('Please fill in all required fields, including a verification link.');
-        return;
-      }
-
-      if (!/^https?:\/\/.+\..+/i.test(data.verifyUrl)) {
-        showError('Please enter a full verification link starting with https:// (for example, a venue page or public event listing).');
-        return;
-      }
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Submitting...';
-
-      try {
-        const res = await fetch('/api/submit-event', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-        });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          showError(body.error || 'Could not submit right now. Please try again in a moment.');
-          return;
-        }
-        showSuccess(data.eventName);
-      } catch {
-        showError('Network error while submitting. Please check your connection and try again.');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Submit Event for Approval';
-      }
-    });
-  </script>
+  <script src="/forms.js" defer></script>
 </body>
 </html>

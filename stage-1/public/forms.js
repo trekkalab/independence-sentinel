@@ -1,0 +1,353 @@
+/**
+ * The Independence Sentinel — Progressive Enhancement Form Script
+ * Both /submit and /preferences work without JS via standard HTML POST.
+ * When JS is enabled, this script adds inline aria-describedby validation,
+ * instant JSON submission, and localStorage preference recall.
+ */
+
+(function () {
+  'use strict';
+
+  function setFieldError(input, errEl, message) {
+    if (!input || !errEl) return;
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+      errEl.textContent = message;
+    } else {
+      input.removeAttribute('aria-invalid');
+      errEl.textContent = '';
+    }
+  }
+
+  function showBanner(el, type, text) {
+    if (!el) return;
+    el.className = 'status-banner ' + type;
+    el.textContent = text;
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  /* -----------------------------------------------------------------------
+     1. Event Approval Form (/submit)
+     ----------------------------------------------------------------------- */
+  var eventForm = document.getElementById('event-form');
+  if (eventForm) {
+    var statusBox = document.getElementById('status-box');
+    var submitBtn = document.getElementById('submit-btn');
+
+    eventForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      statusBox.className = 'status-banner';
+      statusBox.textContent = '';
+
+      var fields = {
+        eventName: eventForm.elements.namedItem('eventName'),
+        dateTime: eventForm.elements.namedItem('dateTime'),
+        price: eventForm.elements.namedItem('price'),
+        venue: eventForm.elements.namedItem('venue'),
+        verifyUrl: eventForm.elements.namedItem('verifyUrl'),
+        description: eventForm.elements.namedItem('description'),
+        submitterName: eventForm.elements.namedItem('submitterName'),
+        submitterEmail: eventForm.elements.namedItem('submitterEmail'),
+        website: eventForm.elements.namedItem('website'),
+      };
+
+      var firstInvalid = null;
+      var checks = [
+        ['eventName', 'Enter the event name.'],
+        ['dateTime', 'Enter the date and time.'],
+        ['price', 'Enter a price or "Free".'],
+        ['venue', 'Enter the venue and location.'],
+        ['verifyUrl', 'Enter a public verification link starting with https://.'],
+        ['submitterName', 'Enter your name.'],
+        ['submitterEmail', 'Enter a valid email address.'],
+      ];
+
+      checks.forEach(function (pair) {
+        var key = pair[0];
+        var msg = pair[1];
+        var input = fields[key];
+        var errEl = document.getElementById(key + '-error');
+        var val = (input.value || '').trim();
+        var error = '';
+
+        if (!val) {
+          error = msg;
+        } else if (key === 'verifyUrl' && !/^https?:\/\/.+\..+/i.test(val)) {
+          error = 'Enter a full public URL starting with https:// (for example, a venue page or city calendar).';
+        } else if (key === 'submitterEmail' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+          error = 'Enter a valid email address.';
+        }
+
+        setFieldError(input, errEl, error);
+        if (error && !firstInvalid) firstInvalid = input;
+      });
+
+      if (firstInvalid) {
+        firstInvalid.focus();
+        showBanner(statusBox, 'error', 'Please fix the highlighted fields below.');
+        return;
+      }
+
+      var tsInput = eventForm.querySelector('input[name="cf-turnstile-response"]');
+      var turnstileToken = tsInput ? tsInput.value.trim() : '';
+
+      var payload = {
+        eventName: fields.eventName.value.trim(),
+        dateTime: fields.dateTime.value.trim(),
+        price: fields.price.value.trim(),
+        venue: fields.venue.value.trim(),
+        verifyUrl: fields.verifyUrl.value.trim(),
+        description: fields.description.value.trim(),
+        submitterName: fields.submitterName.value.trim(),
+        submitterEmail: fields.submitterEmail.value.trim(),
+        website: fields.website ? fields.website.value.trim() : '',
+        'cf-turnstile-response': turnstileToken,
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+
+      try {
+        var res = await fetch('/api/submit-event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        var body = await res.json().catch(function () { return {}; });
+        if (!res.ok) {
+          showBanner(statusBox, 'error', body.error || 'Could not submit right now. Please try again.');
+          if (window.turnstile) window.turnstile.reset();
+          return;
+        }
+
+        eventForm.style.display = 'none';
+        statusBox.className = 'status-banner success';
+        statusBox.innerHTML = '';
+
+        var heading = document.createElement('p');
+        heading.style.cssText = 'font-family:var(--sentinel-font-serif);font-size:1.25rem;font-weight:800;margin:0 0 6px;';
+        heading.textContent = 'Received for approval.';
+        statusBox.appendChild(heading);
+
+        var copy = document.createElement('p');
+        copy.style.margin = '0';
+        copy.textContent =
+          'We received "' +
+          payload.eventName +
+          '" and its verification link. A real person in Independence will check the details before Thursday\'s edition.';
+        statusBox.appendChild(copy);
+
+        var actions = document.createElement('div');
+        actions.style.cssText = 'margin-top:14px;display:flex;flex-wrap:wrap;gap:16px;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;';
+
+        var again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'text-btn';
+        again.textContent = 'Submit another event';
+        again.addEventListener('click', function () {
+          eventForm.reset();
+          eventForm.style.display = 'grid';
+          statusBox.className = 'status-banner';
+          statusBox.textContent = '';
+          if (window.turnstile) window.turnstile.reset();
+        });
+
+        var home = document.createElement('a');
+        home.href = '/';
+        home.textContent = 'Back to Sample Issue No. 1';
+
+        actions.appendChild(again);
+        actions.appendChild(home);
+        statusBox.appendChild(actions);
+      } catch (_err) {
+        showBanner(statusBox, 'error', 'Network error while submitting. Please try again.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit Event for Approval';
+      }
+    });
+  }
+
+  /* -----------------------------------------------------------------------
+     2. Reader Preference Center (/preferences)
+     ----------------------------------------------------------------------- */
+  var prefForm = document.getElementById('pref-form');
+  if (prefForm) {
+    var STORAGE_KEY = 'sentinel_reader_prefs_v1';
+    var params = new URLSearchParams(window.location.search);
+    var tokenInput = document.getElementById('pref-token');
+    var emailInput = document.getElementById('email');
+    var emailError = document.getElementById('email-error');
+    var unsubToggle = document.getElementById('unsubscribe-toggle');
+    var prefStatus = document.getElementById('status-box');
+    var saveBtn = document.getElementById('save-btn');
+    var selectedCount = document.getElementById('selected-count');
+    var checkboxes = Array.prototype.slice.call(
+      prefForm.querySelectorAll('input[name="categories"]')
+    );
+
+    if (tokenInput && params.get('token')) tokenInput.value = params.get('token');
+    if (emailInput && params.get('email')) emailInput.value = params.get('email');
+
+    function syncVisualState() {
+      var unsub = unsubToggle.checked;
+      var count = 0;
+      checkboxes.forEach(function (cb) {
+        var row = cb.closest('.cat-row');
+        if (unsub) {
+          cb.checked = false;
+        }
+        if (cb.checked) count++;
+        if (row) row.classList.toggle('is-off', !cb.checked);
+      });
+
+      if (unsub) {
+        selectedCount.textContent = 'Unsubscribed (all emails off)';
+      } else {
+        selectedCount.textContent = count + ' of ' + checkboxes.length + ' categories on';
+      }
+    }
+
+    checkboxes.forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        if (cb.checked) unsubToggle.checked = false;
+        syncVisualState();
+      });
+    });
+
+    unsubToggle.addEventListener('change', syncVisualState);
+
+    var btnAllOn = document.getElementById('btn-all-on');
+    var btnAllOff = document.getElementById('btn-all-off');
+    if (btnAllOn) {
+      btnAllOn.addEventListener('click', function () {
+        unsubToggle.checked = false;
+        checkboxes.forEach(function (cb) { cb.checked = true; });
+        syncVisualState();
+      });
+    }
+    if (btnAllOff) {
+      btnAllOff.addEventListener('click', function () {
+        unsubToggle.checked = false;
+        checkboxes.forEach(function (cb) { cb.checked = false; });
+        syncVisualState();
+      });
+    }
+
+    // Restore localStorage or token preferences
+    (async function hydratePrefs() {
+      try {
+        var cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (cached) {
+          if (!emailInput.value && cached.email) emailInput.value = cached.email;
+          if (Array.isArray(cached.categories)) {
+            checkboxes.forEach(function (cb) {
+              cb.checked = cached.categories.indexOf(cb.value) !== -1;
+            });
+          }
+          unsubToggle.checked = Boolean(cached.unsubscribed);
+        }
+      } catch (_e) {}
+
+      var tok = tokenInput ? tokenInput.value.trim() : '';
+      if (tok) {
+        try {
+          var r = await fetch('/api/preferences?token=' + encodeURIComponent(tok));
+          if (r.ok) {
+            var d = await r.json();
+            if (d.email) emailInput.value = d.email;
+            if (Array.isArray(d.categories)) {
+              checkboxes.forEach(function (cb) {
+                cb.checked = d.categories.indexOf(cb.value) !== -1;
+              });
+            }
+            if (typeof d.unsubscribed === 'boolean') unsubToggle.checked = d.unsubscribed;
+          }
+        } catch (_e) {}
+      }
+      syncVisualState();
+    })();
+
+    prefForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      prefStatus.className = 'status-banner';
+      prefStatus.textContent = '';
+
+      var email = (emailInput.value || '').trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setFieldError(emailInput, emailError, 'Enter a valid subscriber email address.');
+        emailInput.focus();
+        showBanner(prefStatus, 'error', 'Please enter a valid subscriber email address.');
+        return;
+      }
+      setFieldError(emailInput, emailError, '');
+
+      var unsubscribed = unsubToggle.checked;
+      var categories = unsubscribed
+        ? []
+        : checkboxes.filter(function (cb) { return cb.checked; }).map(function (cb) { return cb.value; });
+
+      if (!unsubscribed && categories.length === 0) {
+        showBanner(
+          prefStatus,
+          'error',
+          'Select at least one event category, or switch on "Unsubscribe from all Thursday emails".'
+        );
+        return;
+      }
+
+      var tsInput = prefForm.querySelector('input[name="cf-turnstile-response"]');
+      var turnstileToken = tsInput ? tsInput.value.trim() : '';
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      try {
+        var res = await fetch('/api/preferences', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            email: email,
+            token: tokenInput ? tokenInput.value.trim() : '',
+            categories: categories,
+            unsubscribed: unsubscribed,
+            website: prefForm.elements.namedItem('website') ? prefForm.elements.namedItem('website').value.trim() : '',
+            'cf-turnstile-response': turnstileToken,
+          }),
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok) {
+          showBanner(prefStatus, 'error', data.error || 'Could not save preferences right now.');
+          if (window.turnstile) window.turnstile.reset();
+          return;
+        }
+
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ email: email, categories: categories, unsubscribed: unsubscribed })
+          );
+        } catch (_e) {}
+
+        if (unsubscribed) {
+          showBanner(
+            prefStatus,
+            'success',
+            'Saved. ' + email + ' is unsubscribed from The Independence Sentinel Thursday edition.'
+          );
+        } else {
+          showBanner(
+            prefStatus,
+            'success',
+            'Preferences saved for ' + email + ' (' + categories.length + ' of ' + checkboxes.length + ' event types enabled).'
+          );
+        }
+      } catch (_err) {
+        showBanner(prefStatus, 'error', 'Network error while saving preferences. Please try again.');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Preferences';
+      }
+    });
+  }
+})();
