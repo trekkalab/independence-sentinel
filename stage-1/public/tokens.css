@@ -1,0 +1,62 @@
+/* ==========================================================================
+   The Independence Sentinel — Visual Brand DNA Tokens
+   Carried forward from src/app/globals.css & src/components/public/Masthead.tsx
+   ========================================================================== */
+
+:root {
+  /* Paper & Surface Hierarchy (Warm Newsprint Parchment) */
+  --sentinel-paper-canvas: #e9dfcd;     /* Outer page/desk background */
+  --sentinel-paper-sheet: #f4ecdd;      /* Masthead, footer, table card stock */
+  --sentinel-paper-warm: #f7f1e6;       /* Edition bar, soft callouts */
+  --sentinel-paper-email: #faf6ee;      /* Primary reading sheet (email & articles) */
+  --sentinel-paper-bright: #fffdf8;     /* High-contrast paper highlights */
+  --sentinel-paper-sponsor: #f2e8d5;    /* Clearly separated Sponsor block fill */
+  --sentinel-paper-highlight: #efe2bf;  /* Text selection & gold-tinted emphasis */
+
+  /* Ink Hierarchy */
+  --sentinel-ink-black: #181512;        /* Masthead, primary headlines, primary rules */
+  --sentinel-ink-primary: #1c1a17;      /* Buttons, strong borders, body ink */
+  --sentinel-ink-heading: #1f1a14;      /* Section & pick headings */
+  --sentinel-ink-body: #2a241d;         /* Editorial body copy */
+  --sentinel-ink-secondary: #44403c;    /* Supporting prose */
+  --sentinel-ink-muted: #575046;        /* Edition line, dates, venue metadata */
+  --sentinel-ink-subtle: #6d6253;       /* Disclosures, footnotes, colophon */
+
+  /* Brass / Antique Gold Accent */
+  --sentinel-brass: #8b6b2e;            /* Section kickers, links, sponsor label, quotes */
+  --sentinel-brass-deep: #5f4718;       /* High-contrast brass text on gold tint */
+  --sentinel-brass-bright: #c8a45d;     /* Accent on dark / Bar Noir print stock */
+
+  /* Hairline & Rule Borders */
+  --sentinel-rule-strong: #181512;      /* 3px/4px masthead & double-rule dividers */
+  --sentinel-rule-medium: #c9b794;      /* Sponsor box & framed print cards */
+  --sentinel-rule-soft: #d6cab5;        /* Section dividers & card borders */
+  --sentinel-rule-hairline: #dfd4c0;    /* Subtle between-item dividers */
+
+  /* Bar Noir Print Stock (Optional dark table card / coaster variant) */
+  --sentinel-noir-bg: #181512;
+  --sentinel-noir-surface: #211d18;
+  --sentinel-noir-ink: #f4ecdd;
+  --sentinel-noir-rule: #3a3228;
+
+  /* Typography Stacks (zero external CDN dependency; safe for email & offline) */
+  --sentinel-font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
+  --sentinel-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --sentinel-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Editorial Type Scale */
+  --sentinel-text-kicker: 0.75rem;      /* 12px uppercase, 0.18em–0.24em tracking */
+  --sentinel-text-meta: 0.8125rem;      /* 13px venue/date/disclosure */
+  --sentinel-text-body: 1rem;           /* 16px editorial copy, 1.65–1.75 line-height */
+  --sentinel-text-pick: 1.1875rem;      /* 19px event pick title */
+  --sentinel-text-masthead: clamp(2rem, 5vw, 3.25rem);
+
+  /* Layout Rhythm */
+  --sentinel-measure-email: 600px;
+  --sentinel-measure-page: 680px;
+}
+
+::selection {
+  background: var(--sentinel-paper-highlight);
+  color: var(--sentinel-ink-primary);
+}

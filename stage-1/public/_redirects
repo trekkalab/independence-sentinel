@@ -1,0 +1,28 @@
+# Redirect legacy WordPress article, category, directory, and login URLs to homepage.
+# Never use `/* / 301` on Cloudflare Pages — `/*` matches `/` itself and loops.
+
+/wp-login.php / 301
+/wp-admin/* / 301
+/wp-content/* / 301
+/category/* / 301
+/tag/* / 301
+/author/* / 301
+/directory / 301
+/directory/* / 301
+/add-your-business / 301
+/add-your-business/* / 301
+/events / 301
+/events/* / 301
+/news/* / 301
+/sports/* / 301
+/business/* / 301
+/community/* / 301
+/article/* / 301
+/section/* / 301
+/2020/* / 301
+/2021/* / 301
+/2022/* / 301
+/2023/* / 301
+/2024/* / 301
+/2025/* / 301
+/2026/* / 301

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Independence Sentinel — Independence, Missouri</title>
+  <meta name="description" content="One email every Thursday morning: the eight or so things worth leaving the house for in Independence, Missouri this weekend. Chosen by an editor with opinions. Free." />
+  <meta property="og:title" content="The Independence Sentinel" />
+  <meta property="og:description" content="The Independence Sentinel is back in print. Sort of. The Thursday short list of what is worth doing in Independence this weekend." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://independencesentinel.com/" />
+  <link rel="canonical" href="https://independencesentinel.com/" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--sentinel-paper-canvas);
+      background-image: radial-gradient(rgba(28, 26, 23, 0.035) 1px, transparent 0);
+      background-size: 20px 20px;
+      color: var(--sentinel-ink-primary);
+      font-family: var(--sentinel-font-serif);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a {
+      color: var(--sentinel-brass);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    a:hover {
+      color: var(--sentinel-ink-black);
+    }
+
+    .shell {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 28px 16px 56px;
+    }
+
+    .sheet {
+      background-color: var(--sentinel-paper-email);
+      background-image: linear-gradient(180deg, #fcf9f2 0%, #faf6ee 100%);
+      border: 1px solid var(--sentinel-rule-soft);
+      box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09);
+      padding: 40px 44px;
+    }
+
+    /* Masthead */
+    .edition-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--sentinel-rule-soft);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-subtle);
+    }
+    .masthead {
+      text-align: center;
+      padding: 26px 0 22px;
+      border-bottom: 3px double var(--sentinel-rule-strong);
+    }
+    .masthead-kicker {
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass);
+    }
+    .masthead h1 {
+      margin: 10px 0 0;
+      font-size: clamp(2.1rem, 6vw, 3.25rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.04;
+      color: var(--sentinel-ink-black);
+    }
+    .masthead-sub {
+      margin: 12px auto 0;
+      max-width: 560px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-muted);
+    }
+
+    /* Promise Intro */
+    .promise {
+      padding: 30px 0 28px;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+    }
+    .promise h2 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3.8vw, 2.05rem);
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      color: var(--sentinel-ink-black);
+    }
+    .promise p {
+      margin: 14px 0 0;
+      font-size: 1.08rem;
+      line-height: 1.7;
+      color: var(--sentinel-ink-body);
+    }
+    .promise-nav {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    /* Section Headers */
+    .kicker-rule {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 0 0 18px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass);
+    }
+    .kicker-rule::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--sentinel-rule-soft);
+    }
+
+    /* Sample Issue No. 1 */
+    .sample-issue {
+      padding: 30px 0 12px;
+    }
+    .issue-banner {
+      background: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-rule-soft);
+      border-top: 3px solid var(--sentinel-ink-black);
+      padding: 18px 22px;
+      margin-bottom: 24px;
+    }
+    .issue-meta {
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-muted);
+    }
+    .issue-subject {
+      margin: 6px 0 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--sentinel-ink-black);
+      line-height: 1.25;
+    }
+    .issue-preview {
+      margin: 6px 0 0;
+      font-size: 0.96rem;
+      font-style: italic;
+      color: var(--sentinel-ink-subtle);
+    }
+
+    .editor-note {
+      padding-bottom: 24px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+      font-size: 1.02rem;
+      line-height: 1.72;
+      color: var(--sentinel-ink-body);
+    }
+    .editor-note p {
+      margin: 0 0 14px;
+    }
+    .editor-note .sig {
+      margin-bottom: 0;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--sentinel-ink-black);
+    }
+
+    .day-group {
+      padding: 6px 0 22px;
+    }
+    .pick {
+      margin-bottom: 22px;
+    }
+    .pick:last-child {
+      margin-bottom: 0;
+    }
+    .pick h3 {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--sentinel-ink-black);
+    }
+    .pick-meta {
+      margin: 4px 0 7px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--sentinel-ink-subtle);
+      letter-spacing: 0.01em;
+    }
+    .pick p {
+      margin: 0;
+      font-size: 0.99rem;
+      line-height: 1.68;
+      color: var(--sentinel-ink-body);
+    }
+
+    /* Sponsor Firewall Box */
+    .sponsor-box {
+      margin: 12px 0 30px;
+      padding: 20px 24px;
+      background: var(--sentinel-paper-sponsor);
+      border: 1px solid var(--sentinel-rule-medium);
+    }
+    .sponsor-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #d6c5a3;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+    }
+    .sponsor-label {
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass);
+    }
+    .sponsor-addr {
+      color: var(--sentinel-ink-subtle);
+      font-weight: 600;
+    }
+    .sponsor-box h3 {
+      margin: 12px 0 6px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--sentinel-ink-black);
+    }
+    .sponsor-box p {
+      margin: 0;
+      font-size: 0.97rem;
+      line-height: 1.65;
+      color: var(--sentinel-ink-body);
+    }
+    .sponsor-disclosure {
+      margin-top: 12px !important;
+      padding-top: 10px;
+      border-top: 1px solid #dfd1b5;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px !important;
+      color: var(--sentinel-ink-subtle) !important;
+    }
+
+    /* About & Disclosures */
+    .about-section {
+      padding: 28px 0 24px;
+      border-top: 2px solid var(--sentinel-rule-strong);
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+    }
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+    .about-block h3 {
+      margin: 0 0 8px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-black);
+    }
+    .about-block p {
+      margin: 0;
+      font-size: 0.98rem;
+      line-height: 1.68;
+      color: var(--sentinel-ink-body);
+    }
+    .about-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.98rem;
+      line-height: 1.68;
+      color: var(--sentinel-ink-body);
+    }
+    .about-list li {
+      margin-bottom: 8px;
+    }
+    .about-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Footer */
+    .colophon {
+      padding-top: 24px;
+      text-align: center;
+    }
+    .submit-cta {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--sentinel-ink-black);
+    }
+    .colophon-note {
+      margin: 0 auto;
+      max-width: 560px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--sentinel-ink-subtle);
+    }
+
+    @media (max-width: 600px) {
+      .shell { padding: 14px 10px 36px; }
+      .sheet { padding: 26px 20px; }
+      .issue-banner { padding: 14px 16px; }
+      .sponsor-box { padding: 16px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <main class="sheet">
+
+      <!-- Edition Line -->
+      <div class="edition-strip">
+        <span>Independence, Missouri</span>
+        <span>Thursday Weekend Edition &middot; No. 1</span>
+      </div>
+
+      <!-- Masthead -->
+      <header class="masthead">
+        <div class="masthead-kicker">Named for the weekly that started in 1866</div>
+        <h1>THE INDEPENDENCE SENTINEL</h1>
+        <div class="masthead-sub">The Thursday short list of what is worth doing before Monday</div>
+      </header>
+
+      <!-- Promise (No signup form on initial cutover) -->
+      <section class="promise" aria-labelledby="promise-heading">
+        <h2 id="promise-heading">The Independence Sentinel is back in print. Sort of.</h2>
+        <p>
+          One email every Thursday morning: the eight or so things worth leaving the house for in Independence this weekend. Chosen by an editor with opinions. Free.
+        </p>
+        <nav class="promise-nav" aria-label="Page sections">
+          <a href="#sample-issue">Read Sample Issue No. 1</a>
+          <a href="#about">Who Writes &amp; Owns It</a>
+          <a href="mailto:events@independencesentinel.com">Submit an Event (Free)</a>
+        </nav>
+      </section>
+
+      <!-- Sample Issue No. 1 -->
+      <section id="sample-issue" class="sample-issue" aria-labelledby="issue-heading">
+        <div class="kicker-rule">Sample Issue</div>
+
+        <div class="issue-banner">
+          <div class="issue-meta">Thursday, December 17, 2026 &middot; Weekend edition &middot; No. 1</div>
+          <h2 id="issue-heading" class="issue-subject">Eight reasons to put on real pants this weekend</h2>
+          <p class="issue-preview">Santa, marionettes, a mansion that does not know when to stop, and donuts with dice.</p>
+        </div>
+
+        <div class="editor-note">
+          <p>Readers,</p>
+          <p>
+            This paper last went to press some time ago. The town carried on without it, which was rude but understandable. We are back with a narrower job: every Thursday, the short list of what is worth doing in Independence before Monday. I read the calendars so you do not have to.
+          </p>
+          <p>
+            Eight picks this week. Two of them are at the same hour on Saturday, so choose wisely.
+          </p>
+          <p class="sig">&mdash; The Sentinel</p>
+        </div>
+
+        <!-- FRIDAY -->
+        <div class="day-group">
+          <div class="kicker-rule">Friday</div>
+          <article class="pick">
+            <h3>Englewood 3rd Friday Artwalk</h3>
+            <div class="pick-meta">6 p.m. &middot; Englewood Arts District</div>
+            <p>
+              Galleries open late, live performances, and Santa holding court at the Englewood Theater. Bring a canned good and the sleigh ride is free, which is the best exchange rate you will see all month.
+            </p>
+          </article>
+        </div>
+
+        <!-- SATURDAY -->
+        <div class="day-group">
+          <div class="kicker-rule">Saturday</div>
+          <article class="pick">
+            <h3>Dungeons and Donuts Club</h3>
+            <div class="pick-meta">9 a.m. &middot; DeWitt Hall, George Owens Nature Park</div>
+            <p>
+              Role-playing games and pastry before noon. If you have a teenager who has not seen daylight since Thanksgiving, this is your opening.
+            </p>
+          </article>
+
+          <article class="pick">
+            <h3>Wreaths Across America</h3>
+            <div class="pick-meta">11 a.m. &middot; Woodlawn Cemetery</div>
+            <p>
+              Neighbors laying wreaths on the graves of local veterans. Quiet, short, and worth more than most things you will do in December.
+            </p>
+          </article>
+
+          <article class="pick">
+            <h3>Holiday on Strings: The Littlest Angel</h3>
+            <div class="pick-meta">11 a.m. &middot; Puppetry Arts Institute &middot; Tickets required</div>
+            <p>
+              A marionette show in a town that has its own puppetry institute, a fact too few residents brag about. Same hour as the wreath-laying, so split the household.
+            </p>
+          </article>
+
+          <article class="pick">
+            <h3>Native Animals of Independence</h3>
+            <div class="pick-meta">1 p.m. &middot; DeWitt Hall, George Owens Nature Park</div>
+            <p>
+              A parks program on what lives here besides us. Pair it with the Winter Trails walk below and you have an afternoon.
+            </p>
+          </article>
+        </div>
+
+        <!-- ALL WEEKEND -->
+        <div class="day-group">
+          <div class="kicker-rule">All Weekend</div>
+          <article class="pick">
+            <h3>A Victorian Fairytale Christmas at Vaile Mansion</h3>
+            <div class="pick-meta">Thu to Sat 10 a.m. to 4 p.m., Sun 1 to 4 p.m. &middot; Through December 30</div>
+            <p>
+              The Vaile was never a subtle house and Christmas does not calm it down. Take the out-of-town relatives. It does the talking for you.
+            </p>
+          </article>
+
+          <article class="pick">
+            <h3>Holiday Tours at the Bingham-Waggoner Estate</h3>
+            <div class="pick-meta">Thu to Sat 10 a.m. to 3 p.m., Sun 1 to 3 p.m. &middot; Through December 30</div>
+            <p>
+              The more restrained of our two decorated mansions. Do both in one day and settle the argument over which family had better taste.
+            </p>
+          </article>
+
+          <article class="pick">
+            <h3>Winter Trails</h3>
+            <div class="pick-meta">Thu to Sun &middot; George Owens Nature Park</div>
+            <p>
+              Decorated trails lined with reindeer built by the community, with all the range in craftsmanship that implies. Walk off the cookies.
+            </p>
+          </article>
+        </div>
+
+        <!-- SPONSOR -->
+        <aside class="sponsor-box" aria-label="Sponsor">
+          <div class="sponsor-top">
+            <span class="sponsor-label">Sponsor</span>
+            <span class="sponsor-addr">208 W Lexington, on the Square</span>
+          </div>
+          <h3>The Sentinel Room</h3>
+          <p>
+            Craft cocktails on the Independence Square. Stop in before or after your weekend plans on the Square.
+          </p>
+          <p class="sponsor-disclosure">
+            The Sentinel Room and this newsletter share an owner. Sponsors never choose the picks.
+          </p>
+        </aside>
+      </section>
+
+      <!-- About & Ownership Disclosures -->
+      <section id="about" class="about-section" aria-label="About The Independence Sentinel">
+        <div class="about-grid">
+          <div class="about-block">
+            <h3>What You Get</h3>
+            <ul class="about-list">
+              <li><strong>The short list.</strong> Eight to twelve picks, not eighty. If it made the list, someone checked the date.</li>
+              <li><strong>An opinion on each.</strong> One line on why it is worth your Friday night, or who should skip it.</li>
+              <li><strong>Five minutes.</strong> Read it with coffee Thursday, have a plan by lunch.</li>
+            </ul>
+          </div>
+
+          <div class="about-block">
+            <h3>Who Writes It</h3>
+            <p>
+              The picks are signed by The Sentinel, the house character of this publication, named for the weekly that covered Independence starting in 1866. He is a pen name, not a person. Real people in Independence check every listing before it goes out.
+            </p>
+          </div>
+
+          <div class="about-block">
+            <h3>Who Owns It</h3>
+            <p>
+              The Independence Sentinel is published by the owners of The Sentinel Room on the Square. Our own businesses appear only in spots marked &ldquo;Sponsor.&rdquo; Nobody pays to be a pick, including us.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="colophon">
+        <p class="submit-cta">
+          Running something this weekend? Tell us: <a href="mailto:events@independencesentinel.com">events@independencesentinel.com</a>. Listings are free.
+        </p>
+        <p class="colophon-note">
+          The Independence Sentinel is published in Independence, Missouri. The Sentinel is a pen name; every listing is checked by a person before it goes out. Times change, so confirm with the venue before you drive.
+        </p>
+      </footer>
+
+    </main>
+  </div>
+</body>
+</html>
