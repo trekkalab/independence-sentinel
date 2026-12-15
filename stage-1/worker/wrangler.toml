@@ -7,7 +7,6 @@ compatibility_date = "2026-12-01"
 POSTMARK_MESSAGE_STREAM = "broadcast"
 FROM_EMAIL = "The Sentinel <noreply@independencesentinel.com>"
 INBOUND_ALLOWED_RECIPIENT = "events@independencesentinel.com"
-EDITOR_ALERT_EMAIL = "travisgensler@gmail.com"
 VAPID_PUBLIC_KEY = "BCY7WVJn03t8G6M_JepeX4CLX6nZ1qMThBODDXSEtpx4TO9NH-XN3Srj2xHBNkd845G0SPzjCKAj9eaJJjffUWE"
 SITE_URL = "https://independencesentinel.com"
 

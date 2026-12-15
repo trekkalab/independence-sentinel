@@ -19,7 +19,6 @@ interface Env {
   POSTMARK_MESSAGE_STREAM: string
   FROM_EMAIL: string
   INBOUND_ALLOWED_RECIPIENT?: string
-  EDITOR_ALERT_EMAIL?: string
   VAPID_PUBLIC_KEY?: string
   VAPID_PRIVATE_KEY?: string
   SITE_URL: string
@@ -39,7 +38,6 @@ interface SendIssuePayload {
 }
 
 const POSTMARK_BATCH_URL = 'https://api.postmarkapp.com/email/batch'
-const POSTMARK_SINGLE_URL = 'https://api.postmarkapp.com/email'
 const POSTMARK_BATCH_SIZE = 500
 
 export default {
@@ -638,25 +636,16 @@ function htmlPage(title: string, message: string, status = 200): Response {
   })
 }
 
-function escHtml(s: string): string {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
 async function notifyEditorOfNewEvents(summary: GatherSummary, env: Env): Promise<void> {
   const count = summary.insertedCount
   const events = summary.insertedEvents || []
-  const editorUrl = `${(env.SITE_URL || 'https://independencesentinel.com').replace(/\/$/, '')}/editor`
   const noun = count === 1 ? 'event' : 'events'
   const firstTitles = events
     .slice(0, 3)
     .map((e) => e.title)
     .join(' · ')
 
-  // 1. Native Web Push alert to subscribed editor devices
+  // Single grouped native Web Push alert to subscribed editor devices (no email clutter)
   try {
     const pushRes = await sendPushToRole(env, 'editor', {
       title: `${count} new ${noun} in Editorial Desk`,
@@ -669,66 +658,5 @@ async function notifyEditorOfNewEvents(summary: GatherSummary, env: Env): Promis
     console.log('Editor push alert result:', JSON.stringify(pushRes))
   } catch (err) {
     console.error('Editor push alert failed:', err)
-  }
-
-  // 2. Postmark transactional email alert to EDITOR_ALERT_EMAIL
-  if (!env.POSTMARK_SERVER_TOKEN || !env.EDITOR_ALERT_EMAIL) return
-
-  const listItemsHtml = events
-    .slice(0, 20)
-    .map(
-      (ev) => `
-      <li style="margin:0 0 12px 0;padding:10px 12px;background:#fffdf8;border:1px solid #d6cab5;border-left:3px solid ${ev.ageRestricted ? '#6b1d26' : '#181512'};">
-        <div style="font-weight:700;font-size:15px;color:#181512;">${escHtml(ev.title)}${ev.ageRestricted ? ' <span style="background:#4a151b;color:#faf6ee;font-size:10px;padding:2px 6px;text-transform:uppercase;letter-spacing:0.1em;">21+</span>' : ''}</div>
-        <div style="font-size:13px;color:#5c554b;margin-top:3px;">${escHtml(ev.dateDisplay)} &middot; ${escHtml(ev.venue)} &middot; ${escHtml(ev.price)}</div>
-        <div style="font-size:12px;color:#785a24;margin-top:3px;">Source: ${escHtml(ev.source)}</div>
-      </li>`
-    )
-    .join('')
-
-  const listItemsText = events
-    .slice(0, 20)
-    .map(
-      (ev, i) =>
-        `${i + 1}. ${ev.title}${ev.ageRestricted ? ' [21+]' : ''}\n   ${ev.dateDisplay} · ${ev.venue} · ${ev.price}\n   Source: ${ev.source} (${ev.verifyUrl})`
-    )
-    .join('\n\n')
-
-  const htmlBody = `<!DOCTYPE html>
-<html lang="en"><body style="margin:0;padding:24px;background:#f4ede0;color:#181512;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-  <div style="max-width:580px;margin:0 auto;background:#fbf7ef;border:1px solid #d6cab5;border-top:4px solid #181512;padding:24px;">
-    <div style="font-size:11px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:#785a24;">The Independence Sentinel &middot; Editorial Desk</div>
-    <h1 style="margin:8px 0 12px;font-family:Georgia,serif;font-size:22px;color:#181512;">${count} new ${noun} gathered for review</h1>
-    <p style="margin:0 0 16px;font-size:14px;color:#38332c;line-height:1.55;">The daytime event gatherer scanned ${summary.sourcesScanned} local sources and queued ${count} new ${noun} in Scraped Drafts. Nothing has been published yet.</p>
-    <ul style="list-style:none;padding:0;margin:0 0 20px;">${listItemsHtml}</ul>
-    <a href="${editorUrl}" style="display:inline-block;background:#181512;color:#f4ede0;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;">Review in Editorial Desk &rarr;</a>
-  </div>
-</body></html>`
-
-  const textBody = `THE INDEPENDENCE SENTINEL — EDITORIAL DESK\n\n${count} new ${noun} gathered for review (nothing auto-published):\n\n${listItemsText}\n\nReview & approve: ${editorUrl}\n`
-
-  try {
-    const res = await fetch(POSTMARK_SINGLE_URL, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-Postmark-Server-Token': env.POSTMARK_SERVER_TOKEN,
-      },
-      body: JSON.stringify({
-        From: env.FROM_EMAIL,
-        To: env.EDITOR_ALERT_EMAIL,
-        Subject: `[Sentinel Desk] ${count} new ${noun} ready for review`,
-        HtmlBody: htmlBody,
-        TextBody: textBody,
-        MessageStream: 'outbound',
-        Tag: 'editor-new-events-alert',
-      }),
-    })
-    if (!res.ok) {
-      console.error('Postmark editor alert failed:', res.status, await res.text())
-    }
-  } catch (err) {
-    console.error('Postmark editor alert error:', err)
   }
 }
