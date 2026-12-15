@@ -178,26 +178,24 @@
       font-size: 14px;
     }
     .time-group {
-      display: inline-flex;
+      display: flex;
+      width: 100%;
       max-width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
       border: 1px solid var(--sentinel-rule-medium);
       background: var(--sentinel-paper-email);
     }
-    .time-group::-webkit-scrollbar { display: none; }
     .time-pill {
-      flex: 0 0 auto;
+      flex: 1 1 auto;
       border: none;
       border-right: 1px solid var(--sentinel-rule-soft);
       background: transparent;
       color: var(--sentinel-ink-primary);
-      padding: 8px 11px;
+      padding: 8px 6px;
+      text-align: center;
       font-family: var(--sentinel-font-sans);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
       cursor: pointer;
       white-space: nowrap;
@@ -560,6 +558,8 @@
     @media (min-width: 768px) {
       .shell { width: 90%; padding: 26px 0 56px; }
       .sheet { padding: 34px 40px; }
+      .time-group { display: inline-flex; width: auto; }
+      .time-pill { flex: 0 0 auto; padding: 8px 12px; font-size: 11.5px; letter-spacing: 0.06em; }
       .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
       .chips-scroll { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
     }
