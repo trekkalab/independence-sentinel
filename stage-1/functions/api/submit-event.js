@@ -15,6 +15,11 @@ import {
   detectPromptInjection,
   escapeHtml as esc,
 } from '../lib/sanitize.js'
+import {
+  normalizeUsPhone,
+  isTwilioConfigured,
+  verifyVerificationToken,
+} from '../lib/verify.js'
 
 export async function onRequestPost(context) {
   const { request, env } = context
@@ -40,17 +45,32 @@ export async function onRequestPost(context) {
     return respond(wantsJson, { ok: true, submissionId: 'accepted' }, 200, 'Received for approval', 'Thank you. Your submission has been received.')
   }
 
-  // Verify Cloudflare Turnstile (Steps 54, 125, 136)
-  const tsToken = String(body['cf-turnstile-response'] || '').trim()
-  const tsOk = await verifyTurnstile(tsToken, request, env)
-  if (!tsOk) {
-    return respond(
-      wantsJson,
-      { error: 'Please complete the human verification check and try again.' },
-      400,
-      'Verification required',
-      'Please go back, complete the verification check, and submit again.'
-    )
+  // Verify either the HMAC-signed 2-step verificationToken (which already passed Turnstile in /api/verify/send)
+  // or Turnstile directly when no verificationToken was sent yet.
+  const verificationToken = String(body.verificationToken || '').trim()
+  const verifiedPayload = verificationToken ? await verifyVerificationToken(verificationToken, env) : null
+
+  if (!verifiedPayload) {
+    const tsToken = String(body['cf-turnstile-response'] || '').trim()
+    const tsOk = await verifyTurnstile(tsToken, request, env)
+    if (!tsOk) {
+      return respond(
+        wantsJson,
+        { error: 'Please complete the human verification check and try again.' },
+        400,
+        'Verification required',
+        'Please go back, complete the verification check, and submit again.'
+      )
+    }
+    if (env.DB) {
+      return respond(
+        wantsJson,
+        { error: 'Please verify your email and mobile number with a 6-digit code before submitting.' },
+        400,
+        'Verification code required',
+        'Please enable JavaScript on /submit to complete the 6-digit email and phone verification step before your event enters our approval queue.'
+      )
+    }
   }
 
   // Run prompt-injection scan on RAW user fields before HTML/tag stripping
@@ -74,6 +94,7 @@ export async function onRequestPost(context) {
   const submitterName = sanitizeText(body.submitterName, 100)
   const submitterEmail = sanitizeText(body.submitterEmail, 160).toLowerCase()
   const submitterPhone = sanitizeText(body.submitterPhone, 24)
+  const phoneE164 = normalizeUsPhone(submitterPhone)
   const smsVerifyConsent =
     body.smsVerifyConsent === true ||
     body.smsVerifyConsent === 'true' ||
@@ -89,7 +110,7 @@ export async function onRequestPost(context) {
     )
   }
 
-  if (submitterPhone.replace(/\D/g, '').length < 10) {
+  if (!phoneE164) {
     return respond(
       wantsJson,
       { error: 'Please provide a valid 10-digit US mobile phone number.' },
@@ -107,6 +128,27 @@ export async function onRequestPost(context) {
       'SMS consent required',
       'Please go back and check the Event Submission Verification SMS consent box.'
     )
+  }
+
+  if (verifiedPayload) {
+    if (verifiedPayload.email !== submitterEmail || verifiedPayload.phone !== phoneE164) {
+      return respond(
+        wantsJson,
+        { error: 'Verification code does not match the email or phone number entered. Please verify again.' },
+        400,
+        'Verification mismatch',
+        'Please go back and re-verify your email and mobile phone number.'
+      )
+    }
+    if (isTwilioConfigured(env) && !verifiedPayload.smsVerified) {
+      return respond(
+        wantsJson,
+        { error: 'Please verify both your email and SMS 6-digit codes before submitting.' },
+        400,
+        'SMS verification required',
+        'Please complete both email and SMS code verification.'
+      )
+    }
   }
 
   const verifyUrl = validatePublicUrl(verifyUrlRaw, 500)

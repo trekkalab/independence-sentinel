@@ -8,6 +8,7 @@
   <link rel="canonical" href="https://independencesentinel.com/submit" />
   <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
   <link rel="stylesheet" href="/tokens.css" />
+  <script src="/clarity.js" defer></script>
   <link rel="stylesheet" href="/forms.css" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
@@ -326,9 +327,44 @@
             </div>
 
             <button id="submit-btn" type="submit" class="sentinel-btn">
-              Submit Event for Approval
+              Send 6-Digit Verification Codes
             </button>
           </form>
+
+          <!-- Step 2: Confirm 6-digit Email + SMS verification codes before queuing -->
+          <section id="verify-step" class="consent-card" hidden aria-label="Enter verification codes" style="margin-top:20px;">
+            <div class="consent-card-kicker">Step 2 of 2 &middot; Confirm Your Verification Codes</div>
+            <p id="verify-instructions" style="margin:0;font-family:var(--sentinel-font-sans);font-size:13.5px;color:var(--sentinel-ink-body);line-height:1.6;">
+              We sent a 6-digit verification code to your email address. Enter it below to place your event in our editorial approval queue.
+            </p>
+
+            <div class="form-row-2">
+              <div class="field-group">
+                <div class="field-float">
+                  <input id="emailCode" name="emailCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder=" " autocomplete="one-time-code" aria-describedby="emailCode-error" />
+                  <label for="emailCode">6-digit email code (required)</label>
+                </div>
+                <span id="emailCode-error" class="field-error" role="alert"></span>
+              </div>
+
+              <div id="sms-code-group" class="field-group" hidden>
+                <div class="field-float">
+                  <input id="smsCode" name="smsCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder=" " autocomplete="one-time-code" aria-describedby="smsCode-error" />
+                  <label for="smsCode">6-digit SMS code (required)</label>
+                </div>
+                <span id="smsCode-error" class="field-error" role="alert"></span>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+              <button id="verify-confirm-btn" type="button" class="sentinel-btn">
+                Verify &amp; Submit for Approval
+              </button>
+              <button id="verify-back-btn" type="button" class="text-btn">
+                Edit Event Details
+              </button>
+            </div>
+          </section>
         </div>
 
         <aside class="sidebar" aria-label="Verification guidelines">

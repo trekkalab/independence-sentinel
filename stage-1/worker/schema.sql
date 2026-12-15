@@ -101,3 +101,40 @@ CREATE TABLE IF NOT EXISTS event_submissions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_event_submissions_status ON event_submissions(status, submitted_at DESC);
+
+-- Community events board (open website calendar + curated Thursday newsletter picks)
+CREATE TABLE IF NOT EXISTS events (
+  id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  start_date TEXT NOT NULL,                    -- ISO date YYYY-MM-DD (used for sorting & deduping)
+  date_display TEXT NOT NULL,                  -- Human-readable time window, e.g. 'Fri, Dec 18 · 6 p.m.'
+  venue TEXT NOT NULL,
+  price TEXT NOT NULL DEFAULT 'Check venue',
+  category_slug TEXT NOT NULL DEFAULT 'community' CHECK (
+    category_slug IN ('arts-culture', 'food-markets', 'family', 'outdoors', 'community', 'music', 'history', 'schools')
+  ),
+  verify_url TEXT NOT NULL,
+  description TEXT,
+  sentinel_take TEXT,                          -- Editor's one-line opinion (used when featured in Thursday's newsletter)
+  source_type TEXT NOT NULL DEFAULT 'manual' CHECK (
+    source_type IN ('manual', 'submission', 'scraper')
+  ),
+  source_name TEXT,                            -- e.g. 'City of Independence', 'Englewood Arts', 'Community Submission'
+  dedupe_key TEXT UNIQUE,                      -- normalized_title|start_date for nightly scraper deduping
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (
+    status IN ('pending', 'approved', 'rejected', 'quarantined')
+  ),
+  publish_to_site INTEGER NOT NULL DEFAULT 0 CHECK (publish_to_site IN (0, 1)),
+  featured_in_newsletter INTEGER NOT NULL DEFAULT 0 CHECK (featured_in_newsletter IN (0, 1)),
+  ai_flags TEXT,                               -- JSON array of matched prompt-injection rule IDs
+  verified_by TEXT,
+  verified_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (status != 'approved' OR (verified_by IS NOT NULL AND verified_at IS NOT NULL))
+);
+
+CREATE INDEX IF NOT EXISTS idx_events_public ON events(status, publish_to_site, start_date ASC);
+CREATE INDEX IF NOT EXISTS idx_events_newsletter ON events(featured_in_newsletter, start_date ASC);
+CREATE INDEX IF NOT EXISTS idx_events_category ON events(category_slug, start_date ASC);

@@ -1,0 +1,563 @@
+/**
+ * The Independence Sentinel — Editorial Desk (/admin)
+ * Authenticated via Bearer ADMIN_API_KEY stored in sessionStorage.
+ */
+(function () {
+  'use strict'
+
+  var KEY_STORAGE = 'sentinel_admin_api_key_v1'
+  var CATEGORIES = [
+    ['arts-culture', 'Arts & Performances'],
+    ['food-markets', 'Dining, Coffee & Markets'],
+    ['family', 'Family & Kids'],
+    ['outdoors', 'Parks & Outdoors'],
+    ['community', 'Civic & Community'],
+    ['music', 'Live Music & Evenings'],
+    ['history', 'Historic Sites & Tours'],
+    ['schools', 'High School Events'],
+  ]
+
+  var loginView = document.getElementById('login-view')
+  var deskView = document.getElementById('desk-view')
+  var headerActions = document.getElementById('header-actions')
+  var keyInput = document.getElementById('admin-key-input')
+  var msgBox = document.getElementById('admin-msg')
+  var statsGrid = document.getElementById('stats-grid')
+  var tabContent = document.getElementById('tab-content')
+  var draftPanel = document.getElementById('draft-panel')
+  var draftOutput = document.getElementById('draft-output')
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'))
+
+  var state = { stats: null, submissions: [], events: [], inbound: [] }
+  var activeTab = 'submissions'
+
+  function getKey() {
+    return sessionStorage.getItem(KEY_STORAGE) || ''
+  }
+
+  function showMsg(text) {
+    if (!msgBox) return
+    msgBox.textContent = text
+    msgBox.hidden = !text
+  }
+
+  async function apiGet() {
+    var res = await fetch('/api/admin', {
+      headers: { Authorization: 'Bearer ' + getKey() },
+    })
+    if (res.status === 401) {
+      sessionStorage.removeItem(KEY_STORAGE)
+      loginView.hidden = false
+      deskView.hidden = true
+      headerActions.style.display = 'none'
+      showMsg('Invalid or expired Admin API key.')
+      return false
+    }
+    if (!res.ok) {
+      showMsg('Failed to load dashboard (' + res.status + ').')
+      return false
+    }
+    state = await res.json()
+    loginView.hidden = true
+    deskView.hidden = false
+    headerActions.style.display = 'flex'
+    renderStats()
+    renderTab()
+    return true
+  }
+
+  async function apiPost(payload) {
+    showMsg('Saving...')
+    var res = await fetch('/api/admin', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + getKey(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    })
+    var data = await res.json().catch(function () {
+      return {}
+    })
+    if (!res.ok) {
+      showMsg(data.error || 'Action failed (' + res.status + ').')
+      return null
+    }
+    return data
+  }
+
+  function renderStats() {
+    statsGrid.innerHTML = ''
+    var subs = (state.stats && state.stats.subscribers) || []
+    var activeSubs = 0
+    subs.forEach(function (r) {
+      if (r.status === 'active') activeSubs = r.count
+    })
+    var smsOptIns = (state.stats && state.stats.smsOptInCount) || 0
+    var pendingSubs = state.submissions.filter(function (s) {
+      return s.status === 'pending'
+    }).length
+    var scrapedDrafts = state.events.filter(function (e) {
+      return e.status === 'pending'
+    }).length
+    var quarantinedCount =
+      state.submissions.filter(function (s) {
+        return s.status === 'quarantined'
+      }).length +
+      state.events.filter(function (e) {
+        return e.status === 'quarantined'
+      }).length +
+      state.inbound.filter(function (i) {
+        return i.status === 'quarantined'
+      }).length
+    var newsletterCount = state.events.filter(function (e) {
+      return e.status === 'approved' && e.featured_in_newsletter === 1
+    }).length
+
+    var cards = [
+      [activeSubs + ' / 500', 'Active Subscribers'],
+      [String(smsOptIns), 'Weekly SMS Opt-Ins'],
+      [String(pendingSubs + scrapedDrafts), 'Awaiting Review'],
+      [String(quarantinedCount), 'Quarantined (Manual Only)'],
+      [String(newsletterCount), "Starred for Thursday's Issue"],
+    ]
+
+    cards.forEach(function (pair) {
+      var c = document.createElement('div')
+      c.className = 'stat-card'
+      var v = document.createElement('div')
+      v.className = 'stat-val'
+      v.textContent = pair[0]
+      var l = document.createElement('div')
+      l.className = 'stat-lbl'
+      l.textContent = pair[1]
+      c.appendChild(v)
+      c.appendChild(l)
+      statsGrid.appendChild(c)
+    })
+  }
+
+  function makeCategorySelect(selected) {
+    var sel = document.createElement('select')
+    sel.className = 'input'
+    CATEGORIES.forEach(function (pair) {
+      var opt = document.createElement('option')
+      opt.value = pair[0]
+      opt.textContent = pair[1]
+      if (pair[0] === selected) opt.selected = true
+      sel.appendChild(opt)
+    })
+    return sel
+  }
+
+  function renderSubmissionCard(sub) {
+    var card = document.createElement('div')
+    card.className = 'item-card' + (sub.status === 'quarantined' ? ' quarantined' : '')
+
+    var head = document.createElement('div')
+    head.className = 'item-head'
+    var h = document.createElement('h3')
+    h.className = 'item-title'
+    h.textContent = sub.event_name
+    head.appendChild(h)
+
+    var badge = document.createElement('span')
+    badge.className = 'badge' + (sub.status === 'quarantined' ? ' warn' : '')
+    badge.textContent = sub.status === 'quarantined' ? 'QUARANTINE · MANUAL ONLY' : sub.status
+    head.appendChild(badge)
+    card.appendChild(head)
+
+    if (sub.ai_flags) {
+      var warn = document.createElement('div')
+      warn.className = 'meta'
+      warn.style.color = '#92400e'
+      warn.textContent = 'AI Quarantine Rules Triggered: ' + sub.ai_flags
+      card.appendChild(warn)
+    }
+
+    var meta = document.createElement('div')
+    meta.className = 'meta'
+    meta.textContent =
+      sub.date_time +
+      ' · ' +
+      sub.venue +
+      ' · ' +
+      sub.price +
+      ' · Submitted by ' +
+      sub.submitter_name +
+      ' (' +
+      sub.submitter_email +
+      ')'
+    card.appendChild(meta)
+
+    if (sub.description) {
+      var p = document.createElement('p')
+      p.style.margin = '0'
+      p.textContent = sub.description
+      card.appendChild(p)
+    }
+
+    var linkWrap = document.createElement('div')
+    linkWrap.className = 'meta'
+    var a = document.createElement('a')
+    a.href = sub.verify_url
+    a.target = '_blank'
+    a.rel = 'noopener noreferrer'
+    a.textContent = 'Verify Primary Source: ' + sub.verify_url
+    linkWrap.appendChild(a)
+    card.appendChild(linkWrap)
+
+    var editRow = document.createElement('div')
+    editRow.className = 'edit-row'
+
+    var dateIn = document.createElement('input')
+    dateIn.type = 'date'
+    dateIn.className = 'input'
+    dateIn.value = new Date().toISOString().slice(0, 10)
+    editRow.appendChild(dateIn)
+
+    var catSel = makeCategorySelect('community')
+    editRow.appendChild(catSel)
+
+    var takeIn = document.createElement('input')
+    takeIn.type = 'text'
+    takeIn.className = 'input'
+    takeIn.placeholder = "Optional Sentinel's Take (1 line for newsletter)"
+    editRow.appendChild(takeIn)
+    card.appendChild(editRow)
+
+    var actions = document.createElement('div')
+    actions.className = 'actions'
+
+    var btnSite = document.createElement('button')
+    btnSite.type = 'button'
+    btnSite.className = 'btn'
+    btnSite.textContent = 'Approve for Website'
+    btnSite.addEventListener('click', async function () {
+      var r = await apiPost({
+        action: 'approve_submission',
+        submissionId: sub.id,
+        startDate: dateIn.value,
+        categorySlug: catSel.value,
+        sentinelTake: takeIn.value,
+        featuredInNewsletter: false,
+      })
+      if (r) {
+        showMsg('Approved "' + sub.event_name + '" for the website calendar.')
+        apiGet()
+      }
+    })
+    actions.appendChild(btnSite)
+
+    var btnStar = document.createElement('button')
+    btnStar.type = 'button'
+    btnStar.className = 'btn star-on'
+    btnStar.textContent = 'Approve + Star for Thursday'
+    btnStar.addEventListener('click', async function () {
+      var r = await apiPost({
+        action: 'approve_submission',
+        submissionId: sub.id,
+        startDate: dateIn.value,
+        categorySlug: catSel.value,
+        sentinelTake: takeIn.value,
+        featuredInNewsletter: true,
+      })
+      if (r) {
+        showMsg('Approved & starred "' + sub.event_name + '" for Thursday!')
+        apiGet()
+      }
+    })
+    actions.appendChild(btnStar)
+
+    var btnReject = document.createElement('button')
+    btnReject.type = 'button'
+    btnReject.className = 'btn danger'
+    btnReject.textContent = 'Reject'
+    btnReject.addEventListener('click', async function () {
+      var r = await apiPost({ action: 'reject_submission', submissionId: sub.id })
+      if (r) {
+        showMsg('Rejected submission.')
+        apiGet()
+      }
+    })
+    actions.appendChild(btnReject)
+
+    card.appendChild(actions)
+    return card
+  }
+
+  function renderEventCard(ev) {
+    var card = document.createElement('div')
+    card.className = 'item-card' + (ev.status === 'quarantined' ? ' quarantined' : '')
+
+    var head = document.createElement('div')
+    head.className = 'item-head'
+    var h = document.createElement('h3')
+    h.className = 'item-title'
+    h.textContent = ev.title
+    head.appendChild(h)
+
+    var badge = document.createElement('span')
+    badge.className = 'badge' + (ev.status === 'quarantined' ? ' warn' : '')
+    badge.textContent =
+      (ev.source_name || ev.source_type) +
+      ' · ' +
+      ev.status +
+      (ev.featured_in_newsletter ? ' · ★ THURSDAY' : '')
+    head.appendChild(badge)
+    card.appendChild(head)
+
+    var meta = document.createElement('div')
+    meta.className = 'meta'
+    meta.textContent = ev.start_date + ' (' + ev.date_display + ') · ' + ev.venue + ' · ' + ev.price
+    card.appendChild(meta)
+
+    if (ev.description) {
+      var d = document.createElement('p')
+      d.style.margin = '0'
+      d.textContent = ev.description
+      card.appendChild(d)
+    }
+
+    var linkWrap = document.createElement('div')
+    linkWrap.className = 'meta'
+    var a = document.createElement('a')
+    a.href = ev.verify_url
+    a.target = '_blank'
+    a.rel = 'noopener noreferrer'
+    a.textContent = 'Verify Link: ' + ev.verify_url
+    linkWrap.appendChild(a)
+    card.appendChild(linkWrap)
+
+    var editRow = document.createElement('div')
+    editRow.className = 'edit-row'
+    var catSel = makeCategorySelect(ev.category_slug)
+    editRow.appendChild(catSel)
+
+    var priceIn = document.createElement('input')
+    priceIn.type = 'text'
+    priceIn.className = 'input'
+    priceIn.value = ev.price || ''
+    priceIn.placeholder = 'Price / Admission'
+    editRow.appendChild(priceIn)
+
+    var takeIn = document.createElement('input')
+    takeIn.type = 'text'
+    takeIn.className = 'input'
+    takeIn.value = ev.sentinel_take || ''
+    takeIn.placeholder = "The Sentinel's one-line take..."
+    editRow.appendChild(takeIn)
+    card.appendChild(editRow)
+
+    var actions = document.createElement('div')
+    actions.className = 'actions'
+
+    if (ev.status !== 'approved') {
+      var btnApp = document.createElement('button')
+      btnApp.type = 'button'
+      btnApp.className = 'btn'
+      btnApp.textContent = 'Approve for Website'
+      btnApp.addEventListener('click', async function () {
+        var r = await apiPost({
+          action: 'update_event',
+          id: ev.id,
+          status: 'approved',
+          publishToSite: true,
+          categorySlug: catSel.value,
+          price: priceIn.value,
+          sentinelTake: takeIn.value,
+        })
+        if (r) {
+          showMsg('Published "' + ev.title + '" to /events.')
+          apiGet()
+        }
+      })
+      actions.appendChild(btnApp)
+    } else {
+      var btnSave = document.createElement('button')
+      btnSave.type = 'button'
+      btnSave.className = 'btn secondary'
+      btnSave.textContent = 'Save Edits'
+      btnSave.addEventListener('click', async function () {
+        var r = await apiPost({
+          action: 'update_event',
+          id: ev.id,
+          categorySlug: catSel.value,
+          price: priceIn.value,
+          sentinelTake: takeIn.value,
+        })
+        if (r) {
+          showMsg('Saved "' + ev.title + '".')
+          apiGet()
+        }
+      })
+      actions.appendChild(btnSave)
+    }
+
+    var btnStar = document.createElement('button')
+    btnStar.type = 'button'
+    btnStar.className = 'btn ' + (ev.featured_in_newsletter ? 'star-on' : 'secondary')
+    btnStar.textContent = ev.featured_in_newsletter ? '★ In Thursday Edition' : '☆ Star for Thursday'
+    btnStar.addEventListener('click', async function () {
+      var nextFeatured = !ev.featured_in_newsletter
+      var r = await apiPost({
+        action: 'update_event',
+        id: ev.id,
+        status: 'approved',
+        publishToSite: true,
+        featuredInNewsletter: nextFeatured,
+        categorySlug: catSel.value,
+        price: priceIn.value,
+        sentinelTake: takeIn.value,
+      })
+      if (r) {
+        showMsg(nextFeatured ? 'Starred for Thursday!' : 'Removed from Thursday picks.')
+        apiGet()
+      }
+    })
+    actions.appendChild(btnStar)
+
+    var btnRej = document.createElement('button')
+    btnRej.type = 'button'
+    btnRej.className = 'btn danger'
+    btnRej.textContent = 'Reject / Hide'
+    btnRej.addEventListener('click', async function () {
+      var r = await apiPost({ action: 'update_event', id: ev.id, status: 'rejected' })
+      if (r) {
+        showMsg('Rejected "' + ev.title + '".')
+        apiGet()
+      }
+    })
+    actions.appendChild(btnRej)
+
+    card.appendChild(actions)
+    return card
+  }
+
+  function renderTab() {
+    tabContent.innerHTML = ''
+    var items = []
+
+    if (activeTab === 'submissions') {
+      items = state.submissions.filter(function (s) {
+        return s.status === 'pending'
+      })
+      items.forEach(function (s) {
+        tabContent.appendChild(renderSubmissionCard(s))
+      })
+    } else if (activeTab === 'drafts') {
+      items = state.events.filter(function (e) {
+        return e.status === 'pending'
+      })
+      items.forEach(function (e) {
+        tabContent.appendChild(renderEventCard(e))
+      })
+    } else if (activeTab === 'quarantined') {
+      var qSubs = state.submissions.filter(function (s) {
+        return s.status === 'quarantined'
+      })
+      var qEvs = state.events.filter(function (e) {
+        return e.status === 'quarantined'
+      })
+      items = qSubs.concat(qEvs)
+      qSubs.forEach(function (s) {
+        tabContent.appendChild(renderSubmissionCard(s))
+      })
+      qEvs.forEach(function (e) {
+        tabContent.appendChild(renderEventCard(e))
+      })
+    } else if (activeTab === 'published') {
+      items = state.events.filter(function (e) {
+        return e.status === 'approved' && e.publish_to_site === 1
+      })
+      items.forEach(function (e) {
+        tabContent.appendChild(renderEventCard(e))
+      })
+    } else if (activeTab === 'newsletter') {
+      items = state.events.filter(function (e) {
+        return e.status === 'approved' && e.featured_in_newsletter === 1
+      })
+      items.forEach(function (e) {
+        tabContent.appendChild(renderEventCard(e))
+      })
+    }
+
+    if (items.length === 0) {
+      var empty = document.createElement('p')
+      empty.className = 'meta'
+      empty.textContent = 'Nothing in this queue right now.'
+      tabContent.appendChild(empty)
+    }
+  }
+
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeTab = btn.getAttribute('data-tab')
+      tabs.forEach(function (b) {
+        b.classList.toggle('is-active', b === btn)
+      })
+      renderTab()
+    })
+  })
+
+  document.getElementById('btn-login').addEventListener('click', function () {
+    var k = (keyInput.value || '').trim()
+    if (!k) return
+    sessionStorage.setItem(KEY_STORAGE, k)
+    showMsg('')
+    apiGet()
+  })
+
+  document.getElementById('btn-logout').addEventListener('click', function () {
+    sessionStorage.removeItem(KEY_STORAGE)
+    loginView.hidden = false
+    deskView.hidden = true
+    headerActions.style.display = 'none'
+    keyInput.value = ''
+    showMsg('Signed out.')
+  })
+
+  document.getElementById('btn-refresh').addEventListener('click', function () {
+    showMsg('Refreshing...')
+    apiGet().then(function (ok) {
+      if (ok) showMsg('')
+    })
+  })
+
+  document.getElementById('btn-gather').addEventListener('click', async function () {
+    showMsg('Running Independence event gatherer across local feeds...')
+    var r = await apiPost({ action: 'trigger_gather' })
+    if (r && r.result) {
+      showMsg(
+        'Gatherer finished: scanned ' +
+          (r.result.sourcesScanned || 0) +
+          ' sources, added ' +
+          (r.result.insertedCount || 0) +
+          ' new draft(s).'
+      )
+      apiGet()
+    }
+  })
+
+  document.getElementById('btn-draft').addEventListener('click', function () {
+    var picks = state.events.filter(function (e) {
+      return e.status === 'approved' && e.featured_in_newsletter === 1
+    })
+    var lines = ['THE INDEPENDENCE SENTINEL — THURSDAY EDITION DRAFT', '']
+    picks.forEach(function (p, i) {
+      lines.push(i + 1 + '. ' + p.title)
+      lines.push('   ' + p.date_display + ' · ' + p.venue + ' · ' + p.price)
+      lines.push('   ' + (p.sentinel_take || p.description || '[Write Sentinel opinion here]'))
+      lines.push('   Link: ' + p.verify_url)
+      lines.push('')
+    })
+    draftOutput.value = lines.join('\n')
+    draftPanel.hidden = false
+  })
+
+  document.getElementById('btn-close-draft').addEventListener('click', function () {
+    draftPanel.hidden = true
+  })
+
+  if (getKey()) apiGet()
+})()

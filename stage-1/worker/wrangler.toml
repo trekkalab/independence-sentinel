@@ -15,7 +15,12 @@ binding = "DB"
 database_name = "independence-sentinel-stage1"
 database_id = "959ab397-0466-47e1-9a3e-1ae20784fc9f"
 
+# Nightly event gatherer at 3:00 AM CST (09:00 UTC)
+[triggers]
+crons = ["0 9 * * *"]
+
 # Required secrets (set via `wrangler secret put <NAME>`):
 # - POSTMARK_SERVER_TOKEN     (IndependenceSentinel Postmark Server API Token)
 # - ADMIN_API_KEY             (protects /api/admin/* endpoints)
 # - POSTMARK_WEBHOOK_SECRET   (protects /api/webhooks/postmark* endpoints)
+# - ANTHROPIC_API_KEY         (zero-tool event extraction for nightly gatherer)

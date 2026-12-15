@@ -124,67 +124,181 @@
       };
 
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Submitting...';
+      submitBtn.textContent = 'Sending verification codes...';
 
       try {
-        var res = await fetch('/api/submit-event', {
+        var sendRes = await fetch('/api/verify/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({
+            submitterEmail: payload.submitterEmail,
+            submitterPhone: payload.submitterPhone,
+            smsVerifyConsent: payload.smsVerifyConsent,
+            website: payload.website,
+            'cf-turnstile-response': turnstileToken,
+          }),
         });
-        var body = await res.json().catch(function () { return {}; });
-        if (!res.ok) {
-          showBanner(statusBox, 'error', body.error || 'Could not submit right now. Please try again.');
+        var sendData = await sendRes.json().catch(function () { return {}; });
+        if (!sendRes.ok) {
+          showBanner(statusBox, 'error', sendData.error || 'Could not send verification codes right now. Please try again.');
           if (window.turnstile) window.turnstile.reset();
           return;
         }
 
+        // Store pending submission & challenge IDs for Step 2 confirmation
+        eventForm._pendingSubmission = {
+          payload: payload,
+          emailChallengeId: sendData.emailChallengeId,
+          smsChallengeId: sendData.smsChallengeId || '',
+          smsRequired: Boolean(sendData.smsRequired),
+        };
+
+        var verifyStep = document.getElementById('verify-step');
+        var smsCodeGroup = document.getElementById('sms-code-group');
+        var verifyInstructions = document.getElementById('verify-instructions');
+        var emailCodeInput = document.getElementById('emailCode');
+        var smsCodeInput = document.getElementById('smsCode');
+
+        if (emailCodeInput) emailCodeInput.value = '';
+        if (smsCodeInput) smsCodeInput.value = '';
+        if (smsCodeGroup) smsCodeGroup.hidden = !sendData.smsRequired;
+        if (verifyInstructions) {
+          verifyInstructions.textContent = sendData.smsRequired
+            ? 'We sent a 6-digit code to ' + payload.submitterEmail + ' and a 6-digit SMS code to ' + payload.submitterPhone + '. Enter both codes below to place your event in our approval queue.'
+            : 'We sent a 6-digit verification code to ' + payload.submitterEmail + '. Enter it below to place your event in our approval queue.';
+        }
+
         eventForm.style.display = 'none';
-        statusBox.className = 'status-banner success';
-        statusBox.innerHTML = '';
-
-        var heading = document.createElement('p');
-        heading.style.cssText = 'font-family:var(--sentinel-font-serif);font-size:1.25rem;font-weight:800;margin:0 0 6px;';
-        heading.textContent = 'Received for approval.';
-        statusBox.appendChild(heading);
-
-        var copy = document.createElement('p');
-        copy.style.margin = '0';
-        copy.textContent =
-          'We received "' +
-          payload.eventName +
-          '" and its verification link. A real person in Independence will check the details before Thursday\'s edition.';
-        statusBox.appendChild(copy);
-
-        var actions = document.createElement('div');
-        actions.style.cssText = 'margin-top:14px;display:flex;flex-wrap:wrap;gap:16px;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;';
-
-        var again = document.createElement('button');
-        again.type = 'button';
-        again.className = 'text-btn';
-        again.textContent = 'Submit another event';
-        again.addEventListener('click', function () {
-          eventForm.reset();
-          eventForm.style.display = 'grid';
-          statusBox.className = 'status-banner';
-          statusBox.textContent = '';
-          if (window.turnstile) window.turnstile.reset();
-        });
-
-        var home = document.createElement('a');
-        home.href = '/';
-        home.textContent = 'Back to Sample Issue No. 1';
-
-        actions.appendChild(again);
-        actions.appendChild(home);
-        statusBox.appendChild(actions);
+        if (verifyStep) verifyStep.hidden = false;
+        showBanner(statusBox, 'success', 'Verification code(s) sent. Check your inbox' + (sendData.smsRequired ? ' and text messages.' : '.'));
+        if (emailCodeInput) emailCodeInput.focus();
       } catch (_err) {
-        showBanner(statusBox, 'error', 'Network error while submitting. Please try again.');
+        showBanner(statusBox, 'error', 'Network error while sending verification codes. Please try again.');
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Submit Event for Approval';
+        submitBtn.textContent = 'Send 6-Digit Verification Codes';
       }
     });
+
+    var verifyConfirmBtn = document.getElementById('verify-confirm-btn');
+    var verifyBackBtn = document.getElementById('verify-back-btn');
+    var verifyStepEl = document.getElementById('verify-step');
+
+    if (verifyBackBtn) {
+      verifyBackBtn.addEventListener('click', function () {
+        if (verifyStepEl) verifyStepEl.hidden = true;
+        eventForm.style.display = 'grid';
+        statusBox.className = 'status-banner';
+        statusBox.textContent = '';
+        if (window.turnstile) window.turnstile.reset();
+      });
+    }
+
+    if (verifyConfirmBtn) {
+      verifyConfirmBtn.addEventListener('click', async function () {
+        var pending = eventForm._pendingSubmission;
+        if (!pending) return;
+
+        var emailCodeInput = document.getElementById('emailCode');
+        var smsCodeInput = document.getElementById('smsCode');
+        var emailCode = ((emailCodeInput && emailCodeInput.value) || '').replace(/\D/g, '');
+        var smsCode = ((smsCodeInput && smsCodeInput.value) || '').replace(/\D/g, '');
+
+        setFieldError(emailCodeInput, document.getElementById('emailCode-error'), emailCode.length === 6 ? '' : 'Enter the 6-digit code from your email.');
+        if (pending.smsRequired) {
+          setFieldError(smsCodeInput, document.getElementById('smsCode-error'), smsCode.length === 6 ? '' : 'Enter the 6-digit code texted to your phone.');
+        }
+
+        if (emailCode.length !== 6 || (pending.smsRequired && smsCode.length !== 6)) {
+          showBanner(statusBox, 'error', 'Please enter the 6-digit verification code(s) to continue.');
+          return;
+        }
+
+        verifyConfirmBtn.disabled = true;
+        verifyConfirmBtn.textContent = 'Verifying & submitting...';
+
+        try {
+          var confRes = await fetch('/api/verify/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              submitterEmail: pending.payload.submitterEmail,
+              submitterPhone: pending.payload.submitterPhone,
+              emailChallengeId: pending.emailChallengeId,
+              emailCode: emailCode,
+              smsChallengeId: pending.smsChallengeId,
+              smsCode: smsCode,
+            }),
+          });
+          var confData = await confRes.json().catch(function () { return {}; });
+          if (!confRes.ok || !confData.verificationToken) {
+            showBanner(statusBox, 'error', confData.error || 'Could not verify code. Please check and try again.');
+            return;
+          }
+
+          var submitPayload = Object.assign({}, pending.payload, {
+            verificationToken: confData.verificationToken,
+          });
+
+          var res = await fetch('/api/submit-event', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(submitPayload),
+          });
+          var body = await res.json().catch(function () { return {}; });
+          if (!res.ok) {
+            showBanner(statusBox, 'error', body.error || 'Could not submit right now. Please try again.');
+            return;
+          }
+
+          if (verifyStepEl) verifyStepEl.hidden = true;
+          statusBox.className = 'status-banner success';
+          statusBox.innerHTML = '';
+
+          var heading = document.createElement('p');
+          heading.style.cssText = 'font-family:var(--sentinel-font-serif);font-size:1.25rem;font-weight:800;margin:0 0 6px;';
+          heading.textContent = 'Verified & received for approval.';
+          statusBox.appendChild(heading);
+
+          var copy = document.createElement('p');
+          copy.style.margin = '0';
+          copy.textContent =
+            'We verified your contact info and received "' +
+            pending.payload.eventName +
+            '" with its verification link. A real person in Independence will review it for the events calendar and Thursday\'s edition.';
+          statusBox.appendChild(copy);
+
+          var actions = document.createElement('div');
+          actions.style.cssText = 'margin-top:14px;display:flex;flex-wrap:wrap;gap:16px;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;';
+
+          var again = document.createElement('button');
+          again.type = 'button';
+          again.className = 'text-btn';
+          again.textContent = 'Submit another event';
+          again.addEventListener('click', function () {
+            eventForm.reset();
+            eventForm._pendingSubmission = null;
+            eventForm.style.display = 'grid';
+            statusBox.className = 'status-banner';
+            statusBox.textContent = '';
+            if (window.turnstile) window.turnstile.reset();
+          });
+
+          var calLink = document.createElement('a');
+          calLink.href = '/events';
+          calLink.textContent = 'Browse Events Calendar';
+
+          actions.appendChild(again);
+          actions.appendChild(calLink);
+          statusBox.appendChild(actions);
+        } catch (_err) {
+          showBanner(statusBox, 'error', 'Network error while verifying. Please try again.');
+        } finally {
+          verifyConfirmBtn.disabled = false;
+          verifyConfirmBtn.textContent = 'Verify & Submit for Approval';
+        }
+      });
+    }
   }
 
   /* -----------------------------------------------------------------------

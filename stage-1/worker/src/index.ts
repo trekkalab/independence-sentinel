@@ -10,6 +10,8 @@
  *   GET      /api/admin/submissions           List inbound event tips & replies received via Postmark Inbound
  */
 
+import { runEventGatherer } from './gatherer'
+
 interface Env {
   DB: D1Database
   POSTMARK_SERVER_TOKEN: string
@@ -19,6 +21,7 @@ interface Env {
   SITE_URL: string
   ADMIN_API_KEY: string
   POSTMARK_WEBHOOK_SECRET?: string
+  ANTHROPIC_API_KEY?: string
 }
 
 interface SendIssuePayload {
@@ -71,11 +74,27 @@ export default {
         return handleListSubmissions(url, env)
       }
 
+      if (url.pathname === '/api/admin/gather-events' && request.method === 'POST') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const summary = await runEventGatherer(env.DB, env.ANTHROPIC_API_KEY)
+        return json({ ok: true, ...summary })
+      }
+
       return json({ error: 'Not found' }, 404)
     } catch (err) {
       console.error('Worker error:', err)
       return json({ error: 'Internal server error' }, 500)
     }
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(
+      runEventGatherer(env.DB, env.ANTHROPIC_API_KEY)
+        .then((summary) => console.log('Nightly gatherer complete:', JSON.stringify(summary)))
+        .catch((err) => console.error('Nightly gatherer failed:', err))
+    )
   },
 }
 

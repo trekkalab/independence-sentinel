@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Independence, MO Events Calendar — The Independence Sentinel</title>
+  <meta name="description" content="Browse verified upcoming events in Independence, Missouri — arts, family outings, parks, historic tours, and live music — or submit your own free community event." />
+  <meta property="og:title" content="Independence, MO Events Calendar — The Independence Sentinel" />
+  <meta property="og:description" content="Hand-verified community events in Independence, Missouri. Submit your local event for free." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://independencesentinel.com/events" />
+  <link rel="canonical" href="https://independencesentinel.com/events" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <script src="/clarity.js" defer></script>
+
+  <!-- Google 2026 Event Guidelines: CollectionPage + BreadcrumbList (single-event Event JSON-LD reserved for leaf pages) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": "https://independencesentinel.com/events#webpage",
+        "url": "https://independencesentinel.com/events",
+        "name": "Independence, MO Events Calendar — The Independence Sentinel",
+        "description": "Verified upcoming community events in Independence, Missouri.",
+        "inLanguage": "en-US",
+        "isPartOf": { "@id": "https://independencesentinel.com/#website" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://independencesentinel.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Events Calendar", "item": "https://independencesentinel.com/events" }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--sentinel-paper-canvas);
+      background-image: radial-gradient(rgba(28, 26, 23, 0.035) 1px, transparent 0);
+      background-size: 20px 20px;
+      color: var(--sentinel-ink-primary);
+      font-family: var(--sentinel-font-serif);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--sentinel-brass-deep); text-decoration: underline; text-underline-offset: 3px; }
+    a:hover { color: var(--sentinel-ink-black); }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--sentinel-brass); outline-offset: 2px; }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      padding: 10px 16px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 100;
+    }
+    .skip-link:focus { left: 12px; top: 12px; }
+
+    .shell { width: 100%; margin: 0 auto; padding: 14px 10px 44px; }
+    .sheet {
+      width: 100%;
+      background-color: var(--sentinel-paper-email);
+      border: 1px solid var(--sentinel-rule-soft);
+      box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09);
+      padding: 24px 18px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--sentinel-rule-soft);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--sentinel-ink-muted); }
+    .top-bar a { text-decoration: none; color: var(--sentinel-brass-deep); }
+    .top-bar a:hover { color: var(--sentinel-ink-black); }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+
+    .header {
+      padding: 24px 0 20px;
+      border-bottom: 3px double var(--sentinel-rule-strong);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px 24px;
+    }
+    .header-kicker {
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass-deep);
+    }
+    .header h1 {
+      margin: 8px 0 0;
+      font-size: clamp(1.85rem, 4.5vw, 2.9rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--sentinel-ink-black);
+    }
+    .header p {
+      margin: 10px 0 0;
+      max-width: 64ch;
+      font-size: 1.02rem;
+      color: var(--sentinel-ink-body);
+    }
+    .cta-btn {
+      display: inline-block;
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      text-decoration: none;
+      padding: 13px 20px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .cta-btn:hover { background: var(--sentinel-brass-deep); color: var(--sentinel-paper-warm); }
+
+    .filters {
+      margin-top: 22px;
+      padding: 16px 18px;
+      background: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-rule-soft);
+      display: grid;
+      gap: 14px;
+    }
+    .filter-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .search-input {
+      flex: 1 1 240px;
+      max-width: 420px;
+      padding: 10px 14px;
+      border: 1.5px solid var(--sentinel-rule-medium);
+      background: #ffffff;
+      color: var(--sentinel-ink-black);
+      font-family: var(--sentinel-font-sans);
+      font-size: 14px;
+    }
+    .featured-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--sentinel-ink-primary);
+      cursor: pointer;
+    }
+    .featured-check input { width: 18px; height: 18px; accent-color: var(--sentinel-ink-black); }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cat-chip {
+      border: 1px solid var(--sentinel-rule-medium);
+      background: var(--sentinel-paper-email);
+      color: var(--sentinel-ink-primary);
+      padding: 7px 12px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    .cat-chip.is-active, .cat-chip:hover {
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      border-color: var(--sentinel-ink-black);
+    }
+
+    .results-bar {
+      margin: 18px 0 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-muted);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .event-card {
+      display: flex;
+      flex-direction: column;
+      background: #fffdf8;
+      border: 1px solid var(--sentinel-rule-soft);
+      border-top: 3px solid var(--sentinel-ink-black);
+      box-shadow: 0 4px 14px rgba(24, 21, 18, 0.04);
+    }
+    .event-card.is-featured { border-top-color: var(--sentinel-brass); }
+    .card-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px 10px;
+      padding: 10px 16px;
+      background: var(--sentinel-paper-warm);
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+      font-family: var(--sentinel-font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .card-time { color: var(--sentinel-ink-black); letter-spacing: 0.04em; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .card-pick {
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      padding: 2px 7px;
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .card-cat {
+      background: var(--sentinel-paper-sponsor);
+      color: var(--sentinel-brass-deep);
+      padding: 2px 7px;
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .card-body { padding: 16px 18px; flex: 1; }
+    .card-title {
+      margin: 0;
+      font-size: 1.24rem;
+      font-weight: 800;
+      line-height: 1.22;
+      color: var(--sentinel-ink-black);
+    }
+    .card-venue {
+      margin-top: 5px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sentinel-ink-muted);
+    }
+    .card-take {
+      margin: 12px 0 0;
+      padding-left: 12px;
+      border-left: 2.5px solid var(--sentinel-brass);
+      font-size: 0.96rem;
+      line-height: 1.62;
+      color: var(--sentinel-ink-body);
+    }
+    .card-take-label {
+      display: block;
+      font-family: var(--sentinel-font-sans);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass-deep);
+      margin-bottom: 2px;
+    }
+    .card-desc {
+      margin: 12px 0 0;
+      font-size: 0.96rem;
+      line-height: 1.62;
+      color: var(--sentinel-ink-body);
+    }
+    .card-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-top: 1px dashed var(--sentinel-rule-soft);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sentinel-ink-muted);
+    }
+    .card-foot a { text-transform: uppercase; letter-spacing: 0.1em; font-size: 11.5px; }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      background: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-rule-soft);
+      font-family: var(--sentinel-font-sans);
+      color: var(--sentinel-ink-body);
+    }
+
+    .colophon {
+      margin-top: 34px;
+      padding-top: 20px;
+      border-top: 1px solid var(--sentinel-rule-hairline);
+      text-align: center;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--sentinel-ink-muted);
+    }
+
+    @media (min-width: 768px) {
+      .shell { width: 90%; padding: 28px 0 56px; }
+      .sheet { padding: 36px 40px; }
+      .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    }
+    @media (min-width: 1024px) {
+      .shell { width: 80%; padding: 36px 0 68px; }
+      .sheet { padding: 46px 56px; }
+      .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to events</a>
+
+  <div class="shell">
+    <main id="main-content" class="sheet">
+      <div class="top-bar">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Events Calendar</span>
+        </nav>
+        <div class="top-actions">
+          <a href="/join">Subscribe Free</a>
+          <a href="/preferences">Event Preferences</a>
+        </div>
+      </div>
+
+      <header class="header">
+        <div>
+          <div class="header-kicker">Independence, Missouri &middot; Community Calendar</div>
+          <h1>What&rsquo;s Happening in Independence</h1>
+          <p>
+            <strong>The Independence Sentinel Events Board</strong> lists verified local happenings across Independence, Missouri. Every Thursday, our editor hand-picks 8 to 12 favorites for the email edition &mdash; and anyone can post a local event to this calendar for free.
+          </p>
+        </div>
+        <a class="cta-btn" href="/submit">+ Submit an Event (Free)</a>
+      </header>
+
+      <section class="filters" aria-label="Filter events">
+        <div class="filter-top">
+          <input id="events-search" class="search-input" type="search" placeholder="Search events, venues, or parks..." aria-label="Search events" />
+          <label class="featured-check" for="featured-only">
+            <input id="featured-only" type="checkbox" />
+            <span>Thursday&rsquo;s Newsletter Picks only</span>
+          </label>
+        </div>
+        <div class="chips" role="group" aria-label="Filter by category">
+          <button type="button" class="cat-chip is-active" data-category="" aria-pressed="true">All Categories</button>
+          <button type="button" class="cat-chip" data-category="arts-culture" aria-pressed="false">Arts &amp; Performances</button>
+          <button type="button" class="cat-chip" data-category="food-markets" aria-pressed="false">Dining, Coffee &amp; Markets</button>
+          <button type="button" class="cat-chip" data-category="family" aria-pressed="false">Family &amp; Kids</button>
+          <button type="button" class="cat-chip" data-category="outdoors" aria-pressed="false">Parks &amp; Outdoors</button>
+          <button type="button" class="cat-chip" data-category="community" aria-pressed="false">Civic &amp; Community</button>
+          <button type="button" class="cat-chip" data-category="music" aria-pressed="false">Live Music &amp; Evenings</button>
+          <button type="button" class="cat-chip" data-category="history" aria-pressed="false">Historic Sites &amp; Tours</button>
+          <button type="button" class="cat-chip" data-category="schools" aria-pressed="false">High School Events</button>
+        </div>
+      </section>
+
+      <div class="results-bar">
+        <span id="events-count">Loading verified events...</span>
+        <span>Every listing verified by a local editor</span>
+      </div>
+
+      <section id="events-grid" class="cards-grid" aria-live="polite"></section>
+
+      <div id="events-empty" class="empty-state" hidden>
+        <p style="margin:0 0 12px;font-weight:700;">No events match that filter yet.</p>
+        <p style="margin:0;">Know about something happening in Independence? <a href="/submit">Submit it for approval</a> &mdash; listings are free.</p>
+      </div>
+
+      <footer class="colophon">
+        <p style="margin:0 0 12px;">
+          Want the short list of the 8&ndash;12 best weekend picks every Thursday? <a href="/join">Subscribe free</a>.
+        </p>
+        <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">
+          <a href="/">Home</a>
+          <a href="/join">Subscribe Free</a>
+          <a href="/submit">Submit an Event</a>
+          <a href="/preferences">Event Preferences</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/sms-terms">SMS Terms</a>
+        </nav>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/events.js" defer></script>
+</body>
+</html>

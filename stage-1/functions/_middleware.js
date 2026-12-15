@@ -18,7 +18,7 @@ export async function onRequest(context) {
 
   headers.set(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.clarity.ms https://scripts.clarity.ms; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.clarity.ms https://c.bing.com; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com https://*.clarity.ms https://c.bing.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
   )
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload')
   headers.set('X-Content-Type-Options', 'nosniff')
@@ -26,7 +26,12 @@ export async function onRequest(context) {
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
 
-  if (url.pathname.startsWith('/api/') || url.hostname.endsWith('.pages.dev')) {
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/admin') ||
+    url.pathname.startsWith('/unsubscribe') ||
+    url.hostname.endsWith('.pages.dev')
+  ) {
     headers.set('X-Robots-Tag', 'noindex, nofollow')
   } else {
     headers.delete('X-Robots-Tag')
