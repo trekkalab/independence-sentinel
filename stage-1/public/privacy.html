@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy &amp; Editorial Standards — The Independence Sentinel</title>
-  <meta name="description" content="Privacy policy, ownership disclosure, and editorial verification standards for The Independence Sentinel in Independence, Missouri." />
+  <title>Privacy Policy — The Independence Sentinel</title>
+  <meta name="description" content="Privacy Policy for The Independence Sentinel in Independence, Missouri, including newsletter, event submission, and SMS verification privacy practices." />
   <link rel="canonical" href="https://independencesentinel.com/privacy" />
   <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
   <link rel="stylesheet" href="/tokens.css" />
@@ -17,7 +17,7 @@
         "@type": "WebPage",
         "@id": "https://independencesentinel.com/privacy",
         "url": "https://independencesentinel.com/privacy",
-        "name": "Privacy & Editorial Standards — The Independence Sentinel",
+        "name": "Privacy Policy — The Independence Sentinel",
         "dateModified": "2026-12-15",
         "isPartOf": { "@id": "https://independencesentinel.com/#website" }
       },
@@ -25,7 +25,7 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://independencesentinel.com/" },
-          { "@type": "ListItem", "position": 2, "name": "Privacy & Editorial Standards", "item": "https://independencesentinel.com/privacy" }
+          { "@type": "ListItem", "position": 2, "name": "Privacy Policy", "item": "https://independencesentinel.com/privacy" }
         ]
       }
     ]
@@ -43,13 +43,28 @@
       color: var(--sentinel-ink-primary);
       font-family: var(--sentinel-font-serif);
       line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
     }
     a { color: var(--sentinel-brass-deep); text-decoration: underline; text-underline-offset: 3px; }
     a:hover { color: var(--sentinel-ink-black); }
+    a:focus-visible { outline: 3px solid var(--sentinel-brass); outline-offset: 2px; }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      padding: 10px 16px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .skip-link:focus { left: 12px; top: 12px; }
+
     .shell { width: 100%; margin: 0 auto; padding: 14px 10px 40px; }
     .sheet {
       width: 100%;
       background-color: var(--sentinel-paper-email);
+      background-image: linear-gradient(180deg, #fcf9f2 0%, #faf6ee 100%);
       border: 1px solid var(--sentinel-rule-soft);
       box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09);
       padding: 24px 18px;
@@ -69,13 +84,50 @@
       color: var(--sentinel-ink-muted);
     }
     .top-bar a { text-decoration: none; color: var(--sentinel-brass-deep); }
+    .top-bar a:hover { color: var(--sentinel-ink-black); }
+
     .header { padding: 22px 0 20px; border-bottom: 3px double var(--sentinel-rule-strong); }
-    .header h1 { margin: 8px 0 0; font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 900; color: var(--sentinel-ink-black); }
     .kicker { font-family: var(--sentinel-font-sans); font-size: 12px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sentinel-brass-deep); }
-    .body-copy { max-width: 72ch; margin-top: 24px; }
-    .body-copy h2 { margin: 26px 0 8px; font-size: 1.25rem; color: var(--sentinel-ink-black); }
+    .header h1 { margin: 8px 0 0; font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 900; color: var(--sentinel-ink-black); line-height: 1.12; }
+    .header p { margin: 10px 0 0; max-width: 68ch; font-size: 1rem; color: var(--sentinel-ink-body); }
+
+    .body-copy { max-width: 74ch; margin-top: 24px; }
+    .body-copy h2 { margin: 28px 0 8px; font-size: 1.25rem; color: var(--sentinel-ink-black); }
     .body-copy p { margin: 0 0 12px; color: var(--sentinel-ink-body); }
-    .updated { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--sentinel-rule-hairline); font-family: var(--sentinel-font-sans); font-size: 12px; color: var(--sentinel-ink-muted); }
+    .body-copy ul { margin: 0 0 14px; padding-left: 20px; color: var(--sentinel-ink-body); }
+    .body-copy li { margin-bottom: 6px; }
+
+    .callout {
+      margin: 18px 0;
+      padding: 16px 20px;
+      background: var(--sentinel-paper-sponsor);
+      border: 1px solid var(--sentinel-rule-medium);
+      border-left: 3px solid var(--sentinel-brass);
+      font-size: 0.97rem;
+      color: var(--sentinel-ink-black);
+    }
+
+    .legal-footer {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--sentinel-rule-hairline);
+      text-align: center;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      line-height: 1.75;
+      color: var(--sentinel-ink-muted);
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 16px;
+      margin-bottom: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
     @media (min-width: 768px) {
       .shell { width: 90%; padding: 28px 0 52px; }
       .sheet { padding: 36px 40px; }
@@ -87,46 +139,80 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to privacy policy</a>
+
   <div class="shell">
-    <main class="sheet">
+    <main id="main-content" class="sheet">
       <div class="top-bar">
         <nav aria-label="Breadcrumb">
-          <a href="/">Home</a> / <span aria-current="page">Privacy &amp; Editorial Standards</span>
+          <a href="/">Home</a> / <span aria-current="page">Privacy Policy</span>
         </nav>
         <a href="/submit">Submit an Event</a>
       </div>
 
       <header class="header">
         <div class="kicker">Independence, Missouri</div>
-        <h1>Privacy &amp; Editorial Standards</h1>
+        <h1>Privacy Policy</h1>
+        <p>
+          <strong>The Independence Sentinel</strong> collects only the information needed to deliver Thursday&rsquo;s weekend edition, honor your event preferences, and verify reader-submitted listings.
+        </p>
       </header>
 
       <div class="body-copy">
-        <h2>What Information Does The Independence Sentinel Collect?</h2>
+        <h2>1. Information We Collect</h2>
+        <p>We collect information only when you voluntarily provide it on our site:</p>
+        <ul>
+          <li><strong>Newsletter &amp; Reader Preferences (<a href="/preferences">/preferences</a>):</strong> Your email address and the event categories you choose to receive or turn off.</li>
+          <li><strong>Event Submissions (<a href="/submit">/submit</a>):</strong> Event name, date/time, venue, admission, public verification link, optional description, your name, email address, and mobile phone number used strictly for one-time submission verification.</li>
+          <li><strong>Security &amp; Bot Protection:</strong> Form submissions are protected by <strong>Cloudflare Turnstile</strong> to prevent automated spam.</li>
+          <li><strong>Email Engagement:</strong> Emails delivered via <strong>Postmark</strong> may record basic delivery, open, click, bounce, and unsubscribe events so we can maintain list hygiene and deliverability.</li>
+        </ul>
+
+        <h2>2. Mobile &amp; SMS Privacy (No Third-Party Sharing)</h2>
+        <div class="callout">
+          <strong>Mobile information commitment:</strong> No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Information sharing to subcontractors in support services, such as message delivery or customer support (including Twilio for one-time SMS verification codes and Postmark for email delivery), is permitted. All other use case categories exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties.
+        </div>
         <p>
-          <strong>The Independence Sentinel</strong> collects only what you intentionally submit: your email address and selected event categories on the <a href="/preferences">Reader Preferences</a> page, or event details and your contact email on the <a href="/submit">Event Submission</a> page.
-        </p>
-        <p>
-          We use <strong>Cloudflare Turnstile</strong> on forms to prevent automated spam and <strong>Postmark</strong> to deliver emails. Event submitter emails are used only if an editor needs to confirm a time, venue, or admission detail; they are never published or added to the newsletter list.
+          Mobile phone numbers submitted on <a href="/submit">/submit</a> are used solely to deliver one-time verification codes so a real person can confirm their event submission before it enters our editorial queue. See our <a href="/sms-terms">SMS Terms</a> for full details, including opt-out instructions (reply <strong>STOP</strong> at any time).
         </p>
 
-        <h2>Do We Sell or Share the Subscriber List?</h2>
+        <h2>3. How We Use Information</h2>
+        <ul>
+          <li>To send the weekly Thursday edition matching your selected event categories.</li>
+          <li>To verify the identity of event submitters via email and SMS codes and follow up if an editor needs to confirm a time, venue, or price.</li>
+          <li>To process one-click unsubscribes and maintain suppression lists so opted-out addresses are not emailed again.</li>
+        </ul>
         <p>
-          <strong>The Independence Sentinel</strong> never sells, rents, or shares subscriber addresses with third parties. Every Thursday edition includes a one-click unsubscribe link and a link to <a href="/preferences">Reader Preferences</a>.
+          Event submitter email addresses and phone numbers are never published publicly and are never added to our newsletter mailing list without separate opt-in consent.
         </p>
 
-        <h2>Who Writes and Owns The Independence Sentinel?</h2>
+        <h2>4. No Sale or Sharing of the Subscriber List</h2>
         <p>
-          <strong>The Sentinel</strong> is a house pen name, named for the weekly newspaper that covered Independence starting in 1866. Real people in Independence check every listing against a primary public source before publication.
+          <strong>The Independence Sentinel</strong> never sells, rents, or shares subscriber email addresses or mobile numbers with advertisers, sponsors, or third parties for marketing purposes.
         </p>
+
+        <h2>5. Ownership &amp; Editorial Disclosure</h2>
         <p>
-          <strong>The Independence Sentinel</strong> is published by the owners of <strong>The Sentinel Room</strong> (208 W Lexington Ave, Independence, MO 64050). Our own businesses appear only in spots clearly marked &ldquo;Sponsor.&rdquo; Nobody pays to be an editorial pick, including us.
+          <strong>The Independence Sentinel</strong> is published in Independence, Missouri by the owners of <strong>The Sentinel Room</strong> (208 W Lexington Ave, Independence, MO 64050). Our own businesses appear only in clearly labeled &ldquo;Sponsor&rdquo; spots. Nobody pays to be an editorial pick, including us.
+        </p>
+
+        <h2>6. Your Choices &amp; Contact</h2>
+        <p>
+          You may update your categories or unsubscribe anytime via <a href="/preferences">/preferences</a> or the one-click unsubscribe link in every email. For SMS, reply <strong>STOP</strong> to opt out or <strong>HELP</strong> for assistance. To request deletion of your data, write to The Independence Sentinel, 208 W Lexington Ave, Independence, MO 64050.
         </p>
       </div>
 
-      <div class="updated">
-        Last updated: <time datetime="2026-12-15">December 15, 2026</time> &middot; <a href="/">Back to Home</a>
-      </div>
+      <footer class="legal-footer">
+        <nav class="footer-links" aria-label="Legal and site navigation">
+          <a href="/">Home</a>
+          <a href="/submit">Submit an Event</a>
+          <a href="/preferences">Event Preferences</a>
+          <a href="/privacy" aria-current="page">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/sms-terms">SMS Terms</a>
+        </nav>
+        <div>Last updated: <time datetime="2026-12-15">December 15, 2026</time> &middot; The Independence Sentinel &middot; Independence, Missouri</div>
+      </footer>
     </main>
   </div>
 </body>

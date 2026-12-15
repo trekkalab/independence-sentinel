@@ -24,4 +24,16 @@
     <changefreq>quarterly</changefreq>
     <priority>0.4</priority>
   </url>
+  <url>
+    <loc>https://independencesentinel.com/terms</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>quarterly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://independencesentinel.com/sms-terms</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>quarterly</changefreq>
+    <priority>0.4</priority>
+  </url>
 </urlset>
