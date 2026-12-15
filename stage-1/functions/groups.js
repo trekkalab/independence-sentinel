@@ -45,7 +45,7 @@ function renderComingSoonHtml() {
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215f" />
+  <link rel="stylesheet" href="/site.css?v=20261215g" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body { margin:0; background:var(--sentinel-paper-canvas); color:var(--sentinel-ink-primary); font-family:var(--sentinel-font-serif); line-height:1.65; }
@@ -64,7 +64,6 @@ function renderComingSoonHtml() {
       <div class="site-nav-links">
         <a href="/events">Events</a>
         <a href="/submit">Submit Event</a>
-        <a href="/preferences">Preferences</a>
         <a class="site-nav-cta" href="/join">Subscribe Free</a>
       </div>
     </div>
@@ -201,7 +200,7 @@ export async function onRequestGet({ request, env }) {
   <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215f" />
+  <link rel="stylesheet" href="/site.css?v=20261215g" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -261,7 +260,6 @@ export async function onRequestGet({ request, env }) {
       <div class="site-nav-links">
         <a href="/events">Events</a>
         <a href="/submit">Submit Event</a>
-        <a href="/preferences">Preferences</a>
         <a class="site-nav-cta" href="/join">Subscribe Free</a>
       </div>
     </div>

@@ -97,7 +97,7 @@ export async function onRequestGet({ params, env }) {
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215f" />
+  <link rel="stylesheet" href="/site.css?v=20261215g" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -114,7 +114,6 @@ export async function onRequestGet({ params, env }) {
       <div class="site-nav-links">
         <a href="/events">Events</a>
         <a href="/issues" aria-current="page">Past Editions</a>
-        <a href="/preferences">Preferences</a>
         <a class="site-nav-cta" href="/join">Subscribe Free</a>
       </div>
     </div>

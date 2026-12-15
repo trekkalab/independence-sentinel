@@ -105,7 +105,7 @@ export async function onRequestGet({ env }) {
   <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215f" />
+  <link rel="stylesheet" href="/site.css?v=20261215g" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -147,7 +147,6 @@ export async function onRequestGet({ env }) {
       <div class="site-nav-links">
         <a href="/events">Events</a>
         <a href="/submit">Submit Event</a>
-        <a href="/preferences">Preferences</a>
         <a class="site-nav-cta" href="/join">Subscribe Free</a>
       </div>
     </div>

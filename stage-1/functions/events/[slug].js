@@ -241,7 +241,7 @@ function renderEventHtml(ev, related) {
   <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215f" />
+  <link rel="stylesheet" href="/site.css?v=20261215g" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -321,7 +321,6 @@ function renderEventHtml(ev, related) {
       <div class="site-nav-links">
         <a href="/events" aria-current="page">Events</a>
         <a href="/submit">Submit Event</a>
-        <a href="/preferences">Preferences</a>
         <a class="site-nav-cta" href="/join">Subscribe Free</a>
       </div>
     </div>
@@ -427,7 +426,7 @@ function renderAgeGatePage(ev) {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215f" />
+  <link rel="stylesheet" href="/site.css?v=20261215g" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -477,7 +476,7 @@ function renderNotFound() {
   <meta name="robots" content="noindex" />
   <title>Event Not Found — The Independence Sentinel</title>
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215f" />
+  <link rel="stylesheet" href="/site.css?v=20261215g" />
   <script src="/clarity.js" defer></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
@@ -494,7 +493,6 @@ function renderNotFound() {
       <div class="site-nav-links">
         <a href="/events">Events</a>
         <a href="/submit">Submit Event</a>
-        <a href="/preferences">Preferences</a>
         <a class="site-nav-cta" href="/join">Subscribe Free</a>
       </div>
     </div>
