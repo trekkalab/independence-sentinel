@@ -13,9 +13,9 @@ const STATIC_URLS = [
   { loc: '/join', changefreq: 'monthly', priority: '0.8' },
   { loc: '/submit', changefreq: 'monthly', priority: '0.7' },
   { loc: '/preferences', changefreq: 'monthly', priority: '0.6' },
-  { loc: '/privacy', changefreq: 'quarterly', priority: '0.4' },
-  { loc: '/terms', changefreq: 'quarterly', priority: '0.4' },
-  { loc: '/sms-terms', changefreq: 'quarterly', priority: '0.4' },
+  { loc: '/privacy', changefreq: 'yearly', priority: '0.4' },
+  { loc: '/terms', changefreq: 'yearly', priority: '0.4' },
+  { loc: '/sms-terms', changefreq: 'yearly', priority: '0.4' },
 ]
 
 export async function onRequestGet({ env }) {
