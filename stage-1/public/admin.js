@@ -150,6 +150,44 @@
     return sel
   }
 
+  function wrapField(labelText, control) {
+    var col = document.createElement('div')
+    col.className = 'field-col'
+    var lbl = document.createElement('label')
+    lbl.className = 'field-lbl'
+    lbl.textContent = labelText
+    col.appendChild(lbl)
+    col.appendChild(control)
+    return col
+  }
+
+  function makeDraftTakeButton(getContext, takeInput) {
+    var btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'btn secondary'
+    btn.textContent = "Draft Sentinel's Take"
+    btn.addEventListener('click', async function () {
+      btn.disabled = true
+      var prev = btn.textContent
+      btn.textContent = 'Drafting...'
+      try {
+        var ctx = getContext()
+        var r = await apiPost(Object.assign({ action: 'draft_take' }, ctx))
+        if (r && r.take) {
+          takeInput.value = r.take
+          takeInput.focus()
+          showMsg("Drafted Sentinel's Take — review or edit it before approving/saving.")
+        } else {
+          showMsg((r && r.error) || "Could not draft a Sentinel's Take right now.")
+        }
+      } finally {
+        btn.disabled = false
+        btn.textContent = prev
+      }
+    })
+    return btn
+  }
+
   function renderSubmissionCard(sub) {
     var card = document.createElement('div')
     card.className = 'item-card' + (sub.status === 'quarantined' ? ' quarantined' : '')
@@ -214,20 +252,35 @@
     dateIn.type = 'date'
     dateIn.className = 'input'
     dateIn.value = new Date().toISOString().slice(0, 10)
-    editRow.appendChild(dateIn)
+    editRow.appendChild(wrapField('Event Start Date', dateIn))
 
     var catSel = makeCategorySelect('community')
-    editRow.appendChild(catSel)
+    editRow.appendChild(wrapField('Category', catSel))
 
     var takeIn = document.createElement('input')
     takeIn.type = 'text'
     takeIn.className = 'input'
-    takeIn.placeholder = "Optional Sentinel's Take (1 line for newsletter)"
-    editRow.appendChild(takeIn)
+    takeIn.placeholder = "1-2 sentences in The Sentinel's voice..."
+    editRow.appendChild(wrapField("The Sentinel's Take (Optional · Thursday Picks)", takeIn))
     card.appendChild(editRow)
 
     var actions = document.createElement('div')
     actions.className = 'actions'
+
+    if (sub.status !== 'quarantined') {
+      actions.appendChild(
+        makeDraftTakeButton(function () {
+          return {
+            title: sub.event_name,
+            dateDisplay: sub.date_time,
+            venue: sub.venue,
+            price: sub.price,
+            categorySlug: catSel.value,
+            description: sub.description || '',
+          }
+        }, takeIn)
+      )
+    }
 
     var btnSite = document.createElement('button')
     btnSite.type = 'button'
@@ -332,25 +385,40 @@
     var editRow = document.createElement('div')
     editRow.className = 'edit-row'
     var catSel = makeCategorySelect(ev.category_slug)
-    editRow.appendChild(catSel)
+    editRow.appendChild(wrapField('Category', catSel))
 
     var priceIn = document.createElement('input')
     priceIn.type = 'text'
     priceIn.className = 'input'
     priceIn.value = ev.price || ''
-    priceIn.placeholder = 'Price / Admission'
-    editRow.appendChild(priceIn)
+    priceIn.placeholder = 'Free, $10, Tickets required...'
+    editRow.appendChild(wrapField('Price / Admission', priceIn))
 
     var takeIn = document.createElement('input')
     takeIn.type = 'text'
     takeIn.className = 'input'
     takeIn.value = ev.sentinel_take || ''
-    takeIn.placeholder = "The Sentinel's one-line take..."
-    editRow.appendChild(takeIn)
+    takeIn.placeholder = "1-2 sentences in The Sentinel's voice..."
+    editRow.appendChild(wrapField("The Sentinel's Take (Optional · Thursday Picks)", takeIn))
     card.appendChild(editRow)
 
     var actions = document.createElement('div')
     actions.className = 'actions'
+
+    if (ev.status !== 'quarantined') {
+      actions.appendChild(
+        makeDraftTakeButton(function () {
+          return {
+            title: ev.title,
+            dateDisplay: ev.date_display,
+            venue: ev.venue,
+            price: priceIn.value || ev.price,
+            categorySlug: catSel.value,
+            description: ev.description || '',
+          }
+        }, takeIn)
+      )
+    }
 
     if (ev.status !== 'approved') {
       var btnApp = document.createElement('button')

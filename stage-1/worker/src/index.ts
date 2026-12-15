@@ -10,7 +10,7 @@
  *   GET      /api/admin/submissions           List inbound event tips & replies received via Postmark Inbound
  */
 
-import { runEventGatherer } from './gatherer'
+import { runEventGatherer, draftSentinelTake } from './gatherer'
 
 interface Env {
   DB: D1Database
@@ -84,6 +84,25 @@ export default {
           anthropicApiKey: env.ANTHROPIC_API_KEY,
         })
         return json({ ok: true, ...summary })
+      }
+
+      if (url.pathname === '/api/admin/draft-take' && request.method === 'POST') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const payload = (await request.json()) as Record<string, any>
+        const take = await draftSentinelTake(
+          {
+            title: String(payload.title || ''),
+            dateDisplay: String(payload.dateDisplay || ''),
+            venue: String(payload.venue || ''),
+            price: String(payload.price || ''),
+            categorySlug: String(payload.categorySlug || ''),
+            description: String(payload.description || ''),
+          },
+          { geminiApiKey: env.GEMINI_API_KEY }
+        )
+        return json({ ok: true, take })
       }
 
       return json({ error: 'Not found' }, 404)

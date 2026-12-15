@@ -336,6 +336,28 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: res.ok, workerStatus: res.status, result: data }, res.ok ? 200 : 502)
     }
 
+    if (action === 'draft_take') {
+      const workerUrl =
+        env.WORKER_URL || 'https://independence-sentinel-mailer.1-travis-personal-projects.workers.dev'
+      const res = await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/draft-take`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.ADMIN_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: sanitizeText(body.title, 140),
+          dateDisplay: sanitizeText(body.dateDisplay, 120),
+          venue: sanitizeText(body.venue, 160),
+          price: sanitizeText(body.price, 80),
+          categorySlug: sanitizeText(body.categorySlug, 40),
+          description: sanitizeText(body.description, 450),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      return json({ ok: res.ok, take: data.take || '', error: data.error }, res.ok ? 200 : 502)
+    }
+
     return json({ error: `Unknown action: ${action}` }, 400)
   } catch (err) {
     console.error('POST /api/admin error:', err)
