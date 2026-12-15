@@ -1,14 +1,11 @@
 /**
- * The Independence Sentinel — 21+ Age Verification Gate (DISCUS / FTC / WCAG 2.1 AA / Step 126)
+ * The Independence Sentinel — 21+ Age Verification Gate
  *
- * Best practices enforced:
- * - Blocking popup modal BEFORE any 21+ event details page loads (both on /events clicks
- *   and on direct visits to /events/<slug> via server-side cookie check).
- * - Neutral Date of Birth entry (MM / DD / YYYY) with exact 21st-birthday calculation.
- * - Optional "Remember me on this device (30 days)" checkbox, unchecked by default
- *   (session-only cookie when unchecked, 30-day first-party cookie when checked).
- * - Explicit under-21 denial handling without exposing event content.
- * - Full keyboard focus trapping, scroll lock, and screen-reader dialog semantics.
+ * Blocking centered popup modal shown BEFORE a 21+ event details page loads:
+ * - Intercepts clicks on 21+ event cards on /events before navigating.
+ * - Blocks direct visits to /events/<slug> server-side until the user clicks "Yes".
+ * - Sets first-party cookie (sentinel_age_21=1) so readers aren't prompted repeatedly.
+ * - Full keyboard focus trapping, scroll lock, and ARIA dialog semantics.
  */
 (function () {
   'use strict'
@@ -31,60 +28,16 @@
     }
   }
 
-  function setVerified(rememberDevice) {
+  function setVerified() {
     var secureAttr = window.location.protocol === 'https:' ? '; Secure' : ''
-    var maxAgeAttr = rememberDevice ? '; Max-Age=' + THIRTY_DAYS_SEC : ''
-    document.cookie = COOKIE_NAME + '=1; Path=/; SameSite=Lax' + secureAttr + maxAgeAttr
+    document.cookie =
+      COOKIE_NAME + '=1; Path=/; SameSite=Lax; Max-Age=' + THIRTY_DAYS_SEC + secureAttr
     try {
       sessionStorage.setItem(STORAGE_KEY, '1')
     } catch (_e) {}
     if (typeof window.sentinelTrack === 'function') {
-      window.sentinelTrack('age_21_verified', {
-        gate: '21_plus_dob',
-        remember: Boolean(rememberDevice),
-      })
+      window.sentinelTrack('age_21_verified', { gate: '21_plus_yes_no' })
     }
-  }
-
-  function validateDob(monthStr, dayStr, yearStr) {
-    var m = parseInt(monthStr, 10)
-    var d = parseInt(dayStr, 10)
-    var y = parseInt(yearStr, 10)
-    var now = new Date()
-    var currentYear = now.getFullYear()
-
-    if (!monthStr || !dayStr || !yearStr || yearStr.length < 4 || isNaN(m) || isNaN(d) || isNaN(y)) {
-      return { ok: false, reason: 'invalid', message: 'Please enter your full birth month, day, and 4-digit year.' }
-    }
-    if (m < 1 || m > 12 || d < 1 || d > 31 || y < 1900 || y > currentYear) {
-      return { ok: false, reason: 'invalid', message: 'Please enter a valid date of birth (MM / DD / YYYY).' }
-    }
-
-    // Verify real calendar date (e.g. reject Feb 30)
-    var dob = new Date(y, m - 1, d)
-    if (dob.getFullYear() !== y || dob.getMonth() !== m - 1 || dob.getDate() !== d) {
-      return { ok: false, reason: 'invalid', message: 'That calendar date does not exist. Please check your date of birth.' }
-    }
-    if (dob > now) {
-      return { ok: false, reason: 'invalid', message: 'Birth date cannot be in the future.' }
-    }
-
-    // Exact 21st birthday check
-    var age = currentYear - y
-    var monthDiff = now.getMonth() - (m - 1)
-    if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < d)) {
-      age -= 1
-    }
-
-    if (age < 21) {
-      return {
-        ok: false,
-        reason: 'underage',
-        message: 'Sorry — you must be 21 or older to view alcohol-related events in Missouri.',
-      }
-    }
-
-    return { ok: true }
   }
 
   function unlockCardsInPlace() {
@@ -99,7 +52,7 @@
   function getFocusable(container) {
     return Array.prototype.slice.call(
       container.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
       )
     )
   }
@@ -109,32 +62,15 @@
     if (!modal) return
 
     var isBlockingGatePage = modal.getAttribute('data-gate-mode') === 'page'
-    var form = document.getElementById('age-gate-form')
-    var monthInput = document.getElementById('age-dob-month')
-    var dayInput = document.getElementById('age-dob-day')
-    var yearInput = document.getElementById('age-dob-year')
-    var rememberInput = document.getElementById('age-remember')
-    var errorEl = document.getElementById('age-gate-error')
+    var confirmBtn = document.getElementById('age-gate-confirm')
     var cancelBtn = document.getElementById('age-gate-cancel')
-    var submitBtn = document.getElementById('age-gate-confirm')
-
-    function setError(msg) {
-      if (!errorEl) return
-      errorEl.textContent = msg || ''
-      errorEl.hidden = !msg
-    }
 
     function openModal(pendingHref, triggerEl) {
       lastTriggerEl = triggerEl || document.activeElement || null
       modal.setAttribute('data-pending-href', pendingHref || '')
-      setError('')
       modal.hidden = false
       document.body.classList.add('age-gate-open')
-      if (monthInput) {
-        monthInput.focus()
-      } else if (submitBtn) {
-        submitBtn.focus()
-      }
+      if (confirmBtn) confirmBtn.focus()
     }
 
     function closeModal() {
@@ -142,7 +78,6 @@
       modal.setAttribute('data-pending-href', '')
       modal.hidden = true
       document.body.classList.remove('age-gate-open')
-      setError('')
       if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
         lastTriggerEl.focus()
       }
@@ -154,68 +89,29 @@
       closeModal: closeModal,
     }
 
-    // If user already verified via sessionStorage on a direct gate page, sync cookie and reload
     if (isBlockingGatePage) {
       if (isVerified()) {
-        if (!hasVerifiedCookie()) {
-          setVerified(false)
-        }
+        if (!hasVerifiedCookie()) setVerified()
         window.location.reload()
         return
       }
       document.body.classList.add('age-gate-open')
       modal.hidden = false
-      if (monthInput) monthInput.focus()
+      if (confirmBtn) confirmBtn.focus()
     } else if (isVerified()) {
       modal.hidden = true
       unlockCardsInPlace()
     }
 
-    // Numeric-only filtering + smooth auto-advance MM -> DD -> YYYY
-    function bindSegment(input, maxLen, nextEl) {
-      if (!input) return
-      input.addEventListener('input', function () {
-        var digits = input.value.replace(/\D/g, '').slice(0, maxLen)
-        if (input.value !== digits) input.value = digits
-        setError('')
-        if (digits.length === maxLen && nextEl) {
-          nextEl.focus()
-        }
-      })
-    }
-    bindSegment(monthInput, 2, dayInput)
-    bindSegment(dayInput, 2, yearInput)
-    bindSegment(yearInput, 4, null)
-
-    if (form) {
-      form.addEventListener('submit', function (e) {
-        e.preventDefault()
-        var m = monthInput ? monthInput.value.trim() : ''
-        var d = dayInput ? dayInput.value.trim() : ''
-        var y = yearInput ? yearInput.value.trim() : ''
-        var check = validateDob(m, d, y)
-
-        if (!check.ok) {
-          setError(check.message)
-          if (check.reason === 'underage' && typeof window.sentinelTrack === 'function') {
-            window.sentinelTrack('age_21_denied', { gate: '21_plus_dob' })
-          }
-          if (monthInput && check.reason === 'invalid') monthInput.focus()
-          return
-        }
-
-        var remember = Boolean(rememberInput && rememberInput.checked)
-        setVerified(remember)
-
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', function () {
+        setVerified()
         if (isBlockingGatePage) {
-          if (submitBtn) {
-            submitBtn.disabled = true
-            submitBtn.textContent = 'Loading Event Details...'
-          }
+          confirmBtn.disabled = true
+          confirmBtn.textContent = 'Loading Event...'
           window.location.reload()
           return
         }
-
         var pendingHref = modal.getAttribute('data-pending-href') || ''
         closeModal()
         unlockCardsInPlace()
@@ -226,21 +122,24 @@
       })
     }
 
-    if (cancelBtn && !isBlockingGatePage) {
+    if (cancelBtn) {
       cancelBtn.addEventListener('click', function (e) {
-        e.preventDefault()
-        closeModal()
+        if (typeof window.sentinelTrack === 'function') {
+          window.sentinelTrack('age_21_denied', { gate: '21_plus_yes_no' })
+        }
+        if (!isBlockingGatePage) {
+          e.preventDefault()
+          closeModal()
+        }
       })
     }
 
-    // Close on backdrop click only when on /events list page (never on blocking gate page)
     if (!isBlockingGatePage) {
       modal.addEventListener('click', function (e) {
         if (e.target === modal) closeModal()
       })
     }
 
-    // Keyboard accessibility: focus trap + Escape (on /events only)
     document.addEventListener('keydown', function (e) {
       if (modal.hidden) return
       if (e.key === 'Escape' && !isBlockingGatePage) {
