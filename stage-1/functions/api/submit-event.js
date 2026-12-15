@@ -4,9 +4,17 @@
  * Trekka Summit Steps 54, 125, 136:
  * - Works with BOTH JSON (JS-enhanced) and HTML form POST (no-JS progressive enhancement)
  * - Verifies Cloudflare Turnstile when TURNSTILE_SECRET_KEY is configured
- * - Validates mandatory public http/https verification link
+ * - Sanitizes all untrusted inputs (HTML, zero-width, bidi, Unicode tags) & blocks SSRF URLs
+ * - Flags prompt-injection attempts as QUARANTINE / MANUAL ONLY (skipped by future Stage 2 AI)
  * - Emails structured approval request via Postmark (outbound stream) + optional D1 insert
  */
+
+import {
+  sanitizeText,
+  validatePublicUrl,
+  detectPromptInjection,
+  escapeHtml as esc,
+} from '../lib/sanitize.js'
 
 export async function onRequestPost(context) {
   const { request, env } = context
@@ -45,15 +53,27 @@ export async function onRequestPost(context) {
     )
   }
 
-  const eventName = clean(body.eventName, 140)
-  const dateTime = clean(body.dateTime, 120)
-  const price = clean(body.price, 80)
-  const venue = clean(body.venue, 160)
-  const verifyUrlRaw = clean(body.verifyUrl, 500)
-  const description = clean(body.description, 500)
-  const submitterName = clean(body.submitterName, 100)
-  const submitterEmail = clean(body.submitterEmail, 160).toLowerCase()
-  const submitterPhone = clean(body.submitterPhone, 24)
+  // Run prompt-injection scan on RAW user fields before HTML/tag stripping
+  // so hidden <system> tags, bidi overrides, and Unicode tag smuggling are caught.
+  const aiSafety = detectPromptInjection({
+    eventName: body.eventName,
+    dateTime: body.dateTime,
+    price: body.price,
+    venue: body.venue,
+    verifyUrl: body.verifyUrl,
+    description: body.description,
+    submitterName: body.submitterName,
+  })
+
+  const eventName = sanitizeText(body.eventName, 140)
+  const dateTime = sanitizeText(body.dateTime, 120)
+  const price = sanitizeText(body.price, 80)
+  const venue = sanitizeText(body.venue, 160)
+  const verifyUrlRaw = sanitizeText(body.verifyUrl, 500)
+  const description = sanitizeText(body.description, 500, { allowNewlines: true })
+  const submitterName = sanitizeText(body.submitterName, 100)
+  const submitterEmail = sanitizeText(body.submitterEmail, 160).toLowerCase()
+  const submitterPhone = sanitizeText(body.submitterPhone, 24)
   const smsVerifyConsent =
     body.smsVerifyConsent === true ||
     body.smsVerifyConsent === 'true' ||
@@ -89,7 +109,7 @@ export async function onRequestPost(context) {
     )
   }
 
-  const verifyUrl = validatePublicUrl(verifyUrlRaw)
+  const verifyUrl = validatePublicUrl(verifyUrlRaw, 500)
   if (!verifyUrl) {
     return respond(
       wantsJson,
@@ -112,13 +132,15 @@ export async function onRequestPost(context) {
 
   const submissionId = crypto.randomUUID()
   const submittedAt = new Date().toISOString()
+  const status = aiSafety.flagged ? 'quarantined' : 'pending'
+  const aiFlagsJson = aiSafety.flagged ? JSON.stringify(aiSafety.reasons) : null
 
   if (env.DB) {
     try {
       await env.DB.prepare(
         `INSERT INTO event_submissions
-           (id, event_name, date_time, venue, price, verify_url, description, submitter_name, submitter_email, status, submitted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
+           (id, event_name, date_time, venue, price, verify_url, description, submitter_name, submitter_email, status, ai_flags, submitted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
         .bind(
           submissionId,
@@ -130,6 +152,8 @@ export async function onRequestPost(context) {
           description,
           submitterName,
           submitterEmail,
+          status,
+          aiFlagsJson,
           submittedAt
         )
         .run()
@@ -159,11 +183,15 @@ export async function onRequestPost(context) {
     submitterEmail,
     submitterPhone,
     submittedAt,
+    aiSafety,
   })
 
   const textBody = [
-    `NEW EVENT SUBMISSION FOR APPROVAL`,
+    aiSafety.flagged
+      ? `QUARANTINE / MANUAL ONLY (SKIP AI) — Flagged rules: ${aiSafety.reasons.join(', ')}`
+      : `NEW EVENT SUBMISSION FOR APPROVAL`,
     `Submission ID: ${submissionId}`,
+    `Queue Status: ${status}`,
     ``,
     `Event: ${eventName}`,
     `Date & Time: ${dateTime}`,
@@ -178,6 +206,8 @@ export async function onRequestPost(context) {
     .filter(Boolean)
     .join('\n')
 
+  const subjectPrefix = aiSafety.flagged ? '[QUARANTINE · MANUAL ONLY]' : '[Event Approval]'
+
   const pmRes = await fetch('https://api.postmarkapp.com/email', {
     method: 'POST',
     headers: {
@@ -189,10 +219,10 @@ export async function onRequestPost(context) {
       From: fromEmail,
       To: approvalEmail,
       ReplyTo: submitterEmail,
-      Subject: `[Event Approval] ${eventName} (${dateTime})`,
+      Subject: `${subjectPrefix} ${eventName} (${dateTime})`,
       HtmlBody: htmlBody,
       TextBody: textBody,
-      Tag: 'event-submission',
+      Tag: aiSafety.flagged ? 'event-submission-quarantined' : 'event-submission',
       MessageStream: 'outbound',
     }),
   })
@@ -235,39 +265,22 @@ async function verifyTurnstile(token, request, env) {
   }
 }
 
-function clean(value, maxLen) {
-  return String(value ?? '').trim().slice(0, maxLen)
-}
-
-function validatePublicUrl(raw) {
-  try {
-    const u = new URL(raw)
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
-    const host = u.hostname.toLowerCase()
-    if (!host.includes('.') || host === 'localhost' || host.endsWith('.local')) return null
-    return u.toString()
-  } catch {
-    return null
-  }
-}
-
-function esc(str) {
-  return String(str)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-}
-
 function buildApprovalEmailHtml(s) {
+  const quarantineBanner =
+    s.aiSafety && s.aiSafety.flagged
+      ? `<div style="margin:0 0 18px;padding:12px 14px;background:#fef3c7;border:1px solid #b45309;color:#78350f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:1.5;">
+          <strong>QUARANTINE &middot; MANUAL REVIEW ONLY (AI SKIPPED):</strong> Suspicious prompt-injection pattern(s) detected: <code>${esc(s.aiSafety.reasons.join(', '))}</code>. Do not pass this submission to an automated AI pipeline.
+        </div>`
+      : ''
+
   return `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:24px 12px;background:#e9dfcd;color:#181512;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#faf6ee;border:1px solid #d6cab5;">
     <tr><td style="padding:32px 28px;">
+      ${quarantineBanner}
       <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#8b6b2e;">
-        Event Submission &middot; Pending Verification
+        Event Submission &middot; ${s.aiSafety && s.aiSafety.flagged ? 'Quarantined (Manual Only)' : 'Pending Verification'}
       </div>
       <h1 style="font-family:Georgia,serif;font-size:24px;margin:8px 0 18px;color:#181512;">
         ${esc(s.eventName)}

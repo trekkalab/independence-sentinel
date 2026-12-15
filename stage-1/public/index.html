@@ -431,10 +431,11 @@
 
     /* Sponsor Firewall Box */
     .sponsor-box {
-      margin: 6px 0 30px;
+      margin: 26px 0 8px;
       padding: 20px 22px;
       background: var(--sentinel-paper-sponsor);
       border: 1px solid var(--sentinel-rule-medium);
+      border-left: 4px solid var(--sentinel-brass);
     }
     .sponsor-top {
       display: flex;
@@ -459,26 +460,41 @@
     }
     .sponsor-box h3 {
       margin: 12px 0 6px;
-      font-size: 1.2rem;
-      font-weight: 700;
+      font-size: 1.25rem;
+      font-weight: 800;
       color: var(--sentinel-ink-black);
     }
     .sponsor-box p {
       margin: 0;
-      font-size: 0.97rem;
+      font-size: 0.98rem;
       line-height: 1.65;
       color: var(--sentinel-ink-body);
     }
     .sponsor-links {
-      margin-top: 10px;
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
       font-family: var(--sentinel-font-sans);
-      font-size: 12.5px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
     }
+    .sponsor-cta {
+      display: inline-block;
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      text-decoration: none;
+      padding: 10px 16px;
+    }
+    .sponsor-cta:hover {
+      background: var(--sentinel-brass-deep);
+      color: var(--sentinel-paper-warm);
+    }
     .sponsor-disclosure {
-      margin-top: 12px !important;
+      margin-top: 14px !important;
       padding-top: 10px;
       border-top: 1px solid #dfd1b5;
       font-family: var(--sentinel-font-sans);
@@ -555,7 +571,6 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 20px;
       }
-      .sponsor-box { padding: 22px 26px; }
     }
 
     /* Desktop (>= 1024px) — 80% viewport width broadsheet */
@@ -861,23 +876,25 @@
           </div>
         </div>
 
-        <!-- SPONSOR (Step 95: Google Maps directions link) -->
-        <aside class="sponsor-box" aria-label="Sponsor">
+        <!-- Sponsor Firewall: Three Trails Lofts -->
+        <aside id="sponsor" class="sponsor-box" aria-label="Sponsor: Three Trails Lofts">
           <div class="sponsor-top">
             <span class="sponsor-label">Sponsor</span>
-            <span class="sponsor-addr">208 W Lexington Ave, Independence, MO 64050 &middot; on the Square</span>
+            <span class="sponsor-addr">208 &frac12; W Lexington Ave &middot; On Historic Independence Square</span>
           </div>
-          <h3>The Sentinel Room</h3>
+          <h3>Three Trails Lofts &mdash; Stay Right on Independence Square</h3>
           <p>
-            <strong>The Sentinel Room</strong> is a craft cocktail bar on the historic Independence Square. Stop in before or after your weekend plans on the Square.
+            Hosting out-of-town family or planning a weekend in Independence? Stay in a fully furnished historic loft steps from 20+ restaurants, local shops, and the Truman Library. <strong>Book direct at threetrailslofts.com</strong> to skip Airbnb and VRBO platform fees and save 10&ndash;15%.
           </p>
           <div class="sponsor-links">
-            <a href="https://www.google.com/maps/search/?api=1&amp;query=The+Sentinel+Room+208+W+Lexington+Ave+Independence+MO+64050" target="_blank" rel="noopener noreferrer">Get directions to The Sentinel Room &rarr;</a>
+            <a class="sponsor-cta" href="https://threetrailslofts.com" target="_blank" rel="noopener sponsored">Book Direct at Three Trails Lofts &rarr;</a>
+            <a href="https://maps.google.com/?q=208+1/2+W+Lexington+Ave,+Independence,+MO+64050" target="_blank" rel="noopener">Get Directions &rarr;</a>
           </div>
           <p class="sponsor-disclosure">
-            The Sentinel Room and this newsletter share an owner. Sponsors never choose the picks.
+            Three Trails Lofts and The Independence Sentinel share an owner. Our own businesses appear only in spots clearly marked &ldquo;Sponsor.&rdquo; Sponsors never choose the picks.
           </p>
         </aside>
+
       </section>
 
       <!-- About & Disclosures (Steps 7, 9, 17, 28, 91: Question headings + "is" statements) -->
@@ -905,7 +922,7 @@
           <div class="about-block">
             <h2>Who Owns The Independence Sentinel?</h2>
             <p>
-              <strong>The Independence Sentinel</strong> is published by the owners of <strong>The Sentinel Room</strong> on the Square. Our own businesses appear only in spots marked &ldquo;Sponsor.&rdquo; Nobody pays to be a pick, including us.
+              <strong>The Independence Sentinel</strong> is locally published in <strong>Independence, Missouri</strong> by the owners of <a href="https://threetrailslofts.com" target="_blank" rel="noopener">Three Trails Lofts</a> on the Square. Our own businesses appear only in spots clearly marked &ldquo;Sponsor.&rdquo; Nobody pays to be an editorial pick, including us.
             </p>
           </div>
         </div>

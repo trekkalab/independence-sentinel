@@ -25,7 +25,7 @@
   /* Brass / Antique Gold Accent */
   --sentinel-brass: #8b6b2e;            /* Section kickers, links, sponsor label, quotes */
   --sentinel-brass-deep: #5f4718;       /* High-contrast brass text on gold tint */
-  --sentinel-brass-bright: #c8a45d;     /* Accent on dark / Bar Noir print stock */
+  --sentinel-brass-bright: #c8a45d;     /* Accent on dark print stock */
 
   /* Hairline & Rule Borders */
   --sentinel-rule-strong: #181512;      /* 3px/4px masthead & double-rule dividers */
@@ -33,7 +33,7 @@
   --sentinel-rule-soft: #d6cab5;        /* Section dividers & card borders */
   --sentinel-rule-hairline: #dfd4c0;    /* Subtle between-item dividers */
 
-  /* Bar Noir Print Stock (Optional dark table card / coaster variant) */
+  /* Dark Print Stock (Optional dark card variant) */
   --sentinel-noir-bg: #181512;
   --sentinel-noir-surface: #211d18;
   --sentinel-noir-ink: #f4ecdd;

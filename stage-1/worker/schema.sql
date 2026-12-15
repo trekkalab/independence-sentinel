@@ -57,7 +57,8 @@ CREATE TABLE IF NOT EXISTS inbound_submissions (
   subject TEXT,
   text_body TEXT,
   stripped_reply TEXT,
-  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'reviewed', 'archived', 'spam')),
+  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'reviewed', 'archived', 'spam', 'quarantined')),
+  ai_flags TEXT,                               -- JSON array of matched prompt-injection rule IDs (skip AI when non-null)
   raw_json TEXT,
   received_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -74,7 +75,8 @@ CREATE TABLE IF NOT EXISTS event_submissions (
   description TEXT,
   submitter_name TEXT NOT NULL,
   submitter_email TEXT NOT NULL COLLATE NOCASE,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'quarantined')),
+  ai_flags TEXT,                               -- JSON array of matched prompt-injection rule IDs (skip AI when non-null)
   reviewed_by TEXT,
   reviewed_at TEXT,
   submitted_at TEXT NOT NULL DEFAULT (datetime('now'))
