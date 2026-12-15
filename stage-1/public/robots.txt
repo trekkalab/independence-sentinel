@@ -2,25 +2,37 @@
 User-agent: Googlebot
 Allow: /
 Disallow: /api/
+Disallow: /editor
+Disallow: /admin
 
 User-agent: Bingbot
 Allow: /
 Disallow: /api/
+Disallow: /editor
+Disallow: /admin
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /api/
+Disallow: /editor
+Disallow: /admin
 
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /api/
+Disallow: /editor
+Disallow: /admin
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /api/
+Disallow: /editor
+Disallow: /admin
 
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /editor
+Disallow: /admin
 
 Sitemap: https://independencesentinel.com/sitemap.xml

@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Editorial Desk (/admin)
+ * The Independence Sentinel — Editorial Desk (/editor)
  * Authenticated via 30-day HttpOnly signed session cookie (__Host-sentinel_admin).
  */
 (function () {
@@ -44,24 +44,31 @@
   }
 
   async function apiGet(silentIfUnauth) {
-    var res = await fetch('/api/admin', {
-      credentials: 'same-origin',
-    })
-    if (res.status === 401) {
-      showLoggedOut(silentIfUnauth ? '' : 'Your session expired. Please sign in again.')
+    try {
+      var res = await fetch('/api/admin', {
+        credentials: 'same-origin',
+      })
+      if (res.status === 401) {
+        showLoggedOut(silentIfUnauth ? '' : 'Your session expired. Please sign in again.')
+        return false
+      }
+      if (!res.ok) {
+        if (deskView.hidden) showLoggedOut('Failed to load dashboard (' + res.status + ').')
+        else showMsg('Failed to load dashboard (' + res.status + ').')
+        return false
+      }
+      state = await res.json()
+      loginView.hidden = true
+      deskView.hidden = false
+      headerActions.style.display = 'flex'
+      renderStats()
+      renderTab()
+      return true
+    } catch (_err) {
+      if (deskView.hidden) showLoggedOut('Unable to reach server. Please try again.')
+      else showMsg('Unable to reach server. Please try again.')
       return false
     }
-    if (!res.ok) {
-      showMsg('Failed to load dashboard (' + res.status + ').')
-      return false
-    }
-    state = await res.json()
-    loginView.hidden = true
-    deskView.hidden = false
-    headerActions.style.display = 'flex'
-    renderStats()
-    renderTab()
-    return true
   }
 
   async function apiPost(payload) {
@@ -699,7 +706,7 @@
     var intro = document.createElement('p')
     intro.style.margin = '0'
     intro.textContent =
-      'Microsoft Clarity is live on all public pages (including individual /events/<slug> pages) and excluded from /admin. Custom smart events and scroll depth milestones are already wired up.'
+      'Microsoft Clarity is live on all public pages (including individual /events/<slug> pages) and excluded from /editor. Custom smart events and scroll depth milestones are already wired up.'
     card.appendChild(intro)
 
     var actions = document.createElement('div')
@@ -780,7 +787,7 @@
         return {}
       })
       if (!res.ok) {
-        showMsg(data.error || 'Invalid Admin API key.')
+        showMsg(data.error || 'Invalid Editor Key.')
         return
       }
       keyInput.value = ''

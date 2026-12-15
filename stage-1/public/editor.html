@@ -66,6 +66,7 @@
     .btn.danger { background: #991b1b; border-color: #991b1b; color: #fff; }
     .btn.star-on { background: var(--sentinel-brass-deep); border-color: var(--sentinel-brass-deep); color: #fff; }
 
+    [hidden] { display: none !important; }
     .login-box {
       max-width: 440px;
       margin: 40px auto;
@@ -172,10 +173,10 @@
 
       <div id="admin-msg" class="status-msg" hidden></div>
 
-      <form id="login-view" class="login-box" novalidate>
-        <div class="kicker">Admin Authentication</div>
-        <p style="margin:0;font-size:14px;">Enter your Sentinel Admin API key once. You&rsquo;ll stay signed in on this browser for <strong>30 days</strong> via a secure HttpOnly session cookie.</p>
-        <input id="admin-key-input" class="input" type="password" placeholder="Admin API Key" autocomplete="current-password" required />
+      <form id="login-view" class="login-box" hidden novalidate>
+        <div class="kicker">Editor Authentication</div>
+        <p style="margin:0;font-size:14px;">Enter your Sentinel Editor Key once. You&rsquo;ll stay signed in on this browser for <strong>30 days</strong> via a secure HttpOnly session cookie.</p>
+        <input id="admin-key-input" class="input" type="password" placeholder="Editor Key" autocomplete="current-password" required />
         <button id="btn-login" class="btn" type="submit">Unlock Editorial Desk</button>
       </form>
 
@@ -203,6 +204,6 @@
       </section>
     </main>
   </div>
-  <script src="/admin.js" defer></script>
+  <script src="/editor.js" defer></script>
 </body>
 </html>

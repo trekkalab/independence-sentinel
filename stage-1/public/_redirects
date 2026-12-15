@@ -1,5 +1,6 @@
 # Trekka Summit Step 125 & Step 38: Canonical host redirect (www -> apex) + legacy WP 301s
 https://www.independencesentinel.com/* https://independencesentinel.com/:splat 301
+/admin /editor 301
 
 # Legacy WordPress paths -> homepage (301 permanent)
 /wp-login.php / 301

@@ -126,7 +126,7 @@ export async function onRequestPost({ request, env }) {
   if (action === 'login') {
     const ok = await verifyAdminApiKey(body.apiKey, env)
     if (!ok) {
-      return json({ error: 'Invalid Admin API key.' }, 401)
+      return json({ error: 'Invalid Editor Key.' }, 401)
     }
     const token = await createAdminSessionToken(env)
     return new Response(JSON.stringify({ ok: true, expiresInDays: 30 }), {

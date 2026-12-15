@@ -29,6 +29,7 @@ export async function onRequest(context) {
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/admin') ||
+    url.pathname.startsWith('/editor') ||
     url.pathname.startsWith('/unsubscribe') ||
     url.hostname.endsWith('.pages.dev')
   ) {
