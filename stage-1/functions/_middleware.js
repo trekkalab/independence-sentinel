@@ -37,9 +37,51 @@ export async function onRequest(context) {
     headers.delete('X-Robots-Tag')
   }
 
-  return new Response(response.body, {
+  let finalResponse = new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
   })
+
+  // Render today's live Independence, MO (America/Chicago) date into the masthead on the edge
+  // (zero JS flash, CLS = 0, always fresh in served HTML for crawlers & readers)
+  const contentType = (headers.get('Content-Type') || '').toLowerCase()
+  if (
+    (url.pathname === '/' || url.pathname === '/index.html') &&
+    contentType.includes('text/html') &&
+    typeof HTMLRewriter !== 'undefined'
+  ) {
+    const now = new Date()
+    const displayDate = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago',
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(now)
+    const isoParts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Chicago',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now)
+
+    headers.set('Cache-Control', 'public, max-age=300')
+    finalResponse = new HTMLRewriter()
+      .on('#masthead-date', {
+        element(el) {
+          el.setAttribute('datetime', isoParts)
+          el.setInnerContent(displayDate)
+        },
+      })
+      .transform(
+        new Response(finalResponse.body, {
+          status: finalResponse.status,
+          statusText: finalResponse.statusText,
+          headers,
+        })
+      )
+  }
+
+  return finalResponse
 }
