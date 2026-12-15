@@ -167,12 +167,12 @@
 
       <div id="admin-msg" class="status-msg" hidden></div>
 
-      <section id="login-view" class="login-box">
+      <form id="login-view" class="login-box" novalidate>
         <div class="kicker">Admin Authentication</div>
-        <p style="margin:0;font-size:14px;">Enter your Sentinel Admin API key to manage community submissions, scraped drafts, and Thursday newsletter picks.</p>
-        <input id="admin-key-input" class="input" type="password" placeholder="Admin API Key" autocomplete="current-password" />
-        <button id="btn-login" class="btn" type="button">Unlock Editorial Desk</button>
-      </section>
+        <p style="margin:0;font-size:14px;">Enter your Sentinel Admin API key once. You&rsquo;ll stay signed in on this browser for <strong>30 days</strong> via a secure HttpOnly session cookie.</p>
+        <input id="admin-key-input" class="input" type="password" placeholder="Admin API Key" autocomplete="current-password" required />
+        <button id="btn-login" class="btn" type="submit">Unlock Editorial Desk</button>
+      </form>
 
       <section id="desk-view" hidden>
         <div id="stats-grid" class="stats-grid"></div>

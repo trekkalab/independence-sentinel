@@ -1,11 +1,10 @@
 /**
  * The Independence Sentinel — Editorial Desk (/admin)
- * Authenticated via Bearer ADMIN_API_KEY stored in sessionStorage.
+ * Authenticated via 30-day HttpOnly signed session cookie (__Host-sentinel_admin).
  */
 (function () {
   'use strict'
 
-  var KEY_STORAGE = 'sentinel_admin_api_key_v1'
   var CATEGORIES = [
     ['arts-culture', 'Arts & Performances'],
     ['food-markets', 'Dining, Coffee & Markets'],
@@ -31,26 +30,25 @@
   var state = { stats: null, submissions: [], events: [], inbound: [] }
   var activeTab = 'submissions'
 
-  function getKey() {
-    return sessionStorage.getItem(KEY_STORAGE) || ''
-  }
-
   function showMsg(text) {
     if (!msgBox) return
     msgBox.textContent = text
     msgBox.hidden = !text
   }
 
-  async function apiGet() {
+  function showLoggedOut(message) {
+    loginView.hidden = false
+    deskView.hidden = true
+    headerActions.style.display = 'none'
+    if (message) showMsg(message)
+  }
+
+  async function apiGet(silentIfUnauth) {
     var res = await fetch('/api/admin', {
-      headers: { Authorization: 'Bearer ' + getKey() },
+      credentials: 'same-origin',
     })
     if (res.status === 401) {
-      sessionStorage.removeItem(KEY_STORAGE)
-      loginView.hidden = false
-      deskView.hidden = true
-      headerActions.style.display = 'none'
-      showMsg('Invalid or expired Admin API key.')
+      showLoggedOut(silentIfUnauth ? '' : 'Your session expired. Please sign in again.')
       return false
     }
     if (!res.ok) {
@@ -70,12 +68,16 @@
     showMsg('Saving...')
     var res = await fetch('/api/admin', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
-        Authorization: 'Bearer ' + getKey(),
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
     })
+    if (res.status === 401) {
+      showLoggedOut('Your session expired. Please sign in again.')
+      return null
+    }
     var data = await res.json().catch(function () {
       return {}
     })
@@ -568,26 +570,47 @@
     })
   })
 
-  document.getElementById('btn-login').addEventListener('click', function () {
+  loginView.addEventListener('submit', async function (e) {
+    e.preventDefault()
     var k = (keyInput.value || '').trim()
     if (!k) return
-    sessionStorage.setItem(KEY_STORAGE, k)
-    showMsg('')
-    apiGet()
+    showMsg('Signing in...')
+    try {
+      var res = await fetch('/api/admin', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', apiKey: k }),
+      })
+      var data = await res.json().catch(function () {
+        return {}
+      })
+      if (!res.ok) {
+        showMsg(data.error || 'Invalid Admin API key.')
+        return
+      }
+      keyInput.value = ''
+      showMsg('Signed in for 30 days.')
+      await apiGet(false)
+    } catch (_err) {
+      showMsg('Network error while signing in. Please try again.')
+    }
   })
 
-  document.getElementById('btn-logout').addEventListener('click', function () {
-    sessionStorage.removeItem(KEY_STORAGE)
-    loginView.hidden = false
-    deskView.hidden = true
-    headerActions.style.display = 'none'
+  document.getElementById('btn-logout').addEventListener('click', async function () {
+    await fetch('/api/admin', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'logout' }),
+    }).catch(function () {})
     keyInput.value = ''
-    showMsg('Signed out.')
+    showLoggedOut('Signed out.')
   })
 
   document.getElementById('btn-refresh').addEventListener('click', function () {
     showMsg('Refreshing...')
-    apiGet().then(function (ok) {
+    apiGet(false).then(function (ok) {
       if (ok) showMsg('')
     })
   })
@@ -603,7 +626,7 @@
           (r.result.insertedCount || 0) +
           ' new draft(s).'
       )
-      apiGet()
+      apiGet(false)
     }
   })
 
@@ -627,5 +650,6 @@
     draftPanel.hidden = true
   })
 
-  if (getKey()) apiGet()
+  // Auto-resume existing 30-day HttpOnly session cookie if present
+  apiGet(true)
 })()

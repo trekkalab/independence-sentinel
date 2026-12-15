@@ -9,6 +9,13 @@
  */
 
 import { sanitizeText, validatePublicUrl } from '../lib/sanitize.js'
+import {
+  verifyAdminApiKey,
+  createAdminSessionToken,
+  isAdminRequestAuthorized,
+  buildSessionCookieHeader,
+  buildClearSessionCookieHeader,
+} from '../lib/admin-auth.js'
 
 const VALID_CATEGORIES = new Set([
   'arts-culture',
@@ -21,29 +28,8 @@ const VALID_CATEGORIES = new Set([
   'schools',
 ])
 
-async function isAuthorized(request, env) {
-  const expected = String(env.ADMIN_API_KEY || '').trim()
-  if (!expected) return false
-  const auth = request.headers.get('Authorization') || ''
-  if (!auth.startsWith('Bearer ')) return false
-  const provided = auth.slice(7).trim()
-  if (provided.length !== expected.length) return false
-
-  // Constant-time comparison via SHA-256 digest
-  const enc = new TextEncoder()
-  const [a, b] = await Promise.all([
-    crypto.subtle.digest('SHA-256', enc.encode(provided)),
-    crypto.subtle.digest('SHA-256', enc.encode(expected)),
-  ])
-  const va = new Uint8Array(a)
-  const vb = new Uint8Array(b)
-  let diff = 0
-  for (let i = 0; i < va.length; i++) diff |= va[i] ^ vb[i]
-  return diff === 0
-}
-
 export async function onRequestGet({ request, env }) {
-  if (!(await isAuthorized(request, env))) {
+  if (!(await isAdminRequestAuthorized(request, env))) {
     return json({ error: 'Unauthorized' }, 401)
   }
   if (!env.DB) {
@@ -119,13 +105,6 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!(await isAuthorized(request, env))) {
-    return json({ error: 'Unauthorized' }, 401)
-  }
-  if (!env.DB) {
-    return json({ error: 'D1 database is not bound.' }, 503)
-  }
-
   let body
   try {
     body = await request.json()
@@ -134,6 +113,43 @@ export async function onRequestPost({ request, env }) {
   }
 
   const action = String(body.action || '')
+
+  // Session login: exchange ADMIN_API_KEY once for a 30-day HttpOnly signed cookie
+  if (action === 'login') {
+    const ok = await verifyAdminApiKey(body.apiKey, env)
+    if (!ok) {
+      return json({ error: 'Invalid Admin API key.' }, 401)
+    }
+    const token = await createAdminSessionToken(env)
+    return new Response(JSON.stringify({ ok: true, expiresInDays: 30 }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Set-Cookie': buildSessionCookieHeader(token),
+        'Cache-Control': 'no-store',
+      },
+    })
+  }
+
+  // Session logout: clear HttpOnly cookie immediately
+  if (action === 'logout') {
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Set-Cookie': buildClearSessionCookieHeader(),
+        'Cache-Control': 'no-store',
+      },
+    })
+  }
+
+  if (!(await isAdminRequestAuthorized(request, env))) {
+    return json({ error: 'Unauthorized' }, 401)
+  }
+  if (!env.DB) {
+    return json({ error: 'D1 database is not bound.' }, 503)
+  }
+
   const reviewer = sanitizeText(body.reviewer || 'Travis', 60) || 'Editor'
   const now = new Date().toISOString()
 
