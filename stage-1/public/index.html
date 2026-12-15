@@ -34,18 +34,19 @@
       color: var(--sentinel-ink-black);
     }
 
+    /* Mobile-first shell (full width on phones -> 90% tablet -> 80% desktop) */
     .shell {
-      max-width: 740px;
+      width: 100%;
       margin: 0 auto;
-      padding: 28px 16px 56px;
+      padding: 14px 10px 40px;
     }
-
     .sheet {
+      width: 100%;
       background-color: var(--sentinel-paper-email);
       background-image: linear-gradient(180deg, #fcf9f2 0%, #faf6ee 100%);
       border: 1px solid var(--sentinel-rule-soft);
       box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09);
-      padding: 40px 44px;
+      padding: 24px 18px;
     }
 
     /* Masthead */
@@ -54,7 +55,7 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px 12px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--sentinel-rule-soft);
       font-family: var(--sentinel-font-sans);
@@ -66,28 +67,28 @@
     }
     .masthead {
       text-align: center;
-      padding: 26px 0 22px;
+      padding: 22px 0 18px;
       border-bottom: 3px double var(--sentinel-rule-strong);
     }
     .masthead-kicker {
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.24em;
+      letter-spacing: 0.22em;
       text-transform: uppercase;
       color: var(--sentinel-brass);
     }
     .masthead h1 {
       margin: 10px 0 0;
-      font-size: clamp(2.1rem, 6vw, 3.25rem);
+      font-size: clamp(2rem, 5.5vw, 3.75rem);
       font-weight: 900;
       letter-spacing: -0.02em;
-      line-height: 1.04;
+      line-height: 1.03;
       color: var(--sentinel-ink-black);
     }
     .masthead-sub {
-      margin: 12px auto 0;
-      max-width: 560px;
+      margin: 10px auto 0;
+      max-width: 640px;
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
       font-weight: 600;
@@ -98,28 +99,29 @@
 
     /* Promise Intro */
     .promise {
-      padding: 30px 0 28px;
+      padding: 24px 0 22px;
       border-bottom: 1px solid var(--sentinel-rule-hairline);
     }
     .promise h2 {
       margin: 0;
-      font-size: clamp(1.55rem, 3.8vw, 2.05rem);
+      font-size: clamp(1.5rem, 3.4vw, 2.2rem);
       font-weight: 800;
-      line-height: 1.22;
+      line-height: 1.2;
       letter-spacing: -0.015em;
       color: var(--sentinel-ink-black);
     }
     .promise p {
-      margin: 14px 0 0;
-      font-size: 1.08rem;
+      margin: 12px 0 0;
+      max-width: 68ch;
+      font-size: 1.06rem;
       line-height: 1.7;
       color: var(--sentinel-ink-body);
     }
     .promise-nav {
-      margin-top: 20px;
+      margin-top: 18px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px 20px;
+      gap: 10px 22px;
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
       font-weight: 700;
@@ -149,14 +151,21 @@
 
     /* Sample Issue No. 1 */
     .sample-issue {
-      padding: 30px 0 12px;
+      padding: 26px 0 12px;
+    }
+    .issue-lead-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      padding-bottom: 24px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
     }
     .issue-banner {
       background: var(--sentinel-paper-warm);
       border: 1px solid var(--sentinel-rule-soft);
       border-top: 3px solid var(--sentinel-ink-black);
-      padding: 18px 22px;
-      margin-bottom: 24px;
+      padding: 18px 20px;
     }
     .issue-meta {
       font-family: var(--sentinel-font-sans);
@@ -167,23 +176,20 @@
       color: var(--sentinel-ink-muted);
     }
     .issue-subject {
-      margin: 6px 0 0;
-      font-size: 1.35rem;
+      margin: 8px 0 0;
+      font-size: clamp(1.3rem, 2.5vw, 1.65rem);
       font-weight: 800;
       color: var(--sentinel-ink-black);
-      line-height: 1.25;
+      line-height: 1.22;
     }
     .issue-preview {
-      margin: 6px 0 0;
+      margin: 8px 0 0;
       font-size: 0.96rem;
       font-style: italic;
       color: var(--sentinel-ink-subtle);
     }
 
     .editor-note {
-      padding-bottom: 24px;
-      margin-bottom: 24px;
-      border-bottom: 1px solid var(--sentinel-rule-hairline);
       font-size: 1.02rem;
       line-height: 1.72;
       color: var(--sentinel-ink-body);
@@ -199,23 +205,30 @@
     }
 
     .day-group {
-      padding: 6px 0 22px;
+      padding: 6px 0 26px;
+    }
+    .picks-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
     }
     .pick {
-      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
     }
     .pick:last-child {
-      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
     }
     .pick h3 {
       margin: 0;
       font-size: 1.18rem;
       font-weight: 700;
-      line-height: 1.32;
+      line-height: 1.3;
       color: var(--sentinel-ink-black);
     }
     .pick-meta {
-      margin: 4px 0 7px;
+      margin: 5px 0 8px;
       font-family: var(--sentinel-font-sans);
       font-size: 12.5px;
       font-weight: 600;
@@ -231,8 +244,8 @@
 
     /* Sponsor Firewall Box */
     .sponsor-box {
-      margin: 12px 0 30px;
-      padding: 20px 24px;
+      margin: 10px 0 30px;
+      padding: 18px 20px;
       background: var(--sentinel-paper-sponsor);
       border: 1px solid var(--sentinel-rule-medium);
     }
@@ -280,7 +293,7 @@
 
     /* About & Disclosures */
     .about-section {
-      padding: 28px 0 24px;
+      padding: 26px 0 24px;
       border-top: 2px solid var(--sentinel-rule-strong);
       border-bottom: 1px solid var(--sentinel-rule-hairline);
     }
@@ -300,14 +313,14 @@
     }
     .about-block p {
       margin: 0;
-      font-size: 0.98rem;
+      font-size: 0.97rem;
       line-height: 1.68;
       color: var(--sentinel-ink-body);
     }
     .about-list {
       margin: 0;
       padding-left: 18px;
-      font-size: 0.98rem;
+      font-size: 0.97rem;
       line-height: 1.68;
       color: var(--sentinel-ink-body);
     }
@@ -331,18 +344,58 @@
     }
     .colophon-note {
       margin: 0 auto;
-      max-width: 560px;
+      max-width: 68ch;
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
       line-height: 1.65;
       color: var(--sentinel-ink-subtle);
     }
 
-    @media (max-width: 600px) {
-      .shell { padding: 14px 10px 36px; }
-      .sheet { padding: 26px 20px; }
-      .issue-banner { padding: 14px 16px; }
-      .sponsor-box { padding: 16px 18px; }
+    /* Tablet (>= 768px) */
+    @media (min-width: 768px) {
+      .shell {
+        width: 90%;
+        padding: 28px 0 52px;
+      }
+      .sheet {
+        padding: 36px 40px;
+      }
+      .picks-grid.cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px 32px;
+      }
+      .picks-grid.cols-2 .pick,
+      .picks-grid.cols-3 .pick {
+        padding-bottom: 0;
+        border-bottom: none;
+      }
+      .sponsor-box {
+        padding: 22px 26px;
+      }
+    }
+
+    /* Desktop (>= 1024px) — 80% viewport width broadsheet */
+    @media (min-width: 1024px) {
+      .shell {
+        width: 80%;
+        padding: 36px 0 64px;
+      }
+      .sheet {
+        padding: 46px 56px;
+      }
+      .issue-lead-grid {
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+        gap: 32px;
+        align-items: start;
+      }
+      .picks-grid.cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px 32px;
+      }
+      .about-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 28px 36px;
+      }
     }
   </style>
 </head>
@@ -381,97 +434,105 @@
       <section id="sample-issue" class="sample-issue" aria-labelledby="issue-heading">
         <div class="kicker-rule">Sample Issue</div>
 
-        <div class="issue-banner">
-          <div class="issue-meta">Thursday, December 17, 2026 &middot; Weekend edition &middot; No. 1</div>
-          <h2 id="issue-heading" class="issue-subject">Eight reasons to put on real pants this weekend</h2>
-          <p class="issue-preview">Santa, marionettes, a mansion that does not know when to stop, and donuts with dice.</p>
-        </div>
+        <div class="issue-lead-grid">
+          <div class="issue-banner">
+            <div class="issue-meta">Thursday, December 17, 2026 &middot; Weekend edition &middot; No. 1</div>
+            <h2 id="issue-heading" class="issue-subject">Eight reasons to put on real pants this weekend</h2>
+            <p class="issue-preview">Santa, marionettes, a mansion that does not know when to stop, and donuts with dice.</p>
+          </div>
 
-        <div class="editor-note">
-          <p>Readers,</p>
-          <p>
-            This paper last went to press some time ago. The town carried on without it, which was rude but understandable. We are back with a narrower job: every Thursday, the short list of what is worth doing in Independence before Monday. I read the calendars so you do not have to.
-          </p>
-          <p>
-            Eight picks this week. Two of them are at the same hour on Saturday, so choose wisely.
-          </p>
-          <p class="sig">&mdash; The Sentinel</p>
+          <div class="editor-note">
+            <p>Readers,</p>
+            <p>
+              This paper last went to press some time ago. The town carried on without it, which was rude but understandable. We are back with a narrower job: every Thursday, the short list of what is worth doing in Independence before Monday. I read the calendars so you do not have to.
+            </p>
+            <p>
+              Eight picks this week. Two of them are at the same hour on Saturday, so choose wisely.
+            </p>
+            <p class="sig">&mdash; The Sentinel</p>
+          </div>
         </div>
 
         <!-- FRIDAY -->
         <div class="day-group">
           <div class="kicker-rule">Friday</div>
-          <article class="pick">
-            <h3>Englewood 3rd Friday Artwalk</h3>
-            <div class="pick-meta">6 p.m. &middot; Englewood Arts District</div>
-            <p>
-              Galleries open late, live performances, and Santa holding court at the Englewood Theater. Bring a canned good and the sleigh ride is free, which is the best exchange rate you will see all month.
-            </p>
-          </article>
+          <div class="picks-grid">
+            <article class="pick">
+              <h3>Englewood 3rd Friday Artwalk</h3>
+              <div class="pick-meta">6 p.m. &middot; Englewood Arts District</div>
+              <p>
+                Galleries open late, live performances, and Santa holding court at the Englewood Theater. Bring a canned good and the sleigh ride is free, which is the best exchange rate you will see all month.
+              </p>
+            </article>
+          </div>
         </div>
 
         <!-- SATURDAY -->
         <div class="day-group">
           <div class="kicker-rule">Saturday</div>
-          <article class="pick">
-            <h3>Dungeons and Donuts Club</h3>
-            <div class="pick-meta">9 a.m. &middot; DeWitt Hall, George Owens Nature Park</div>
-            <p>
-              Role-playing games and pastry before noon. If you have a teenager who has not seen daylight since Thanksgiving, this is your opening.
-            </p>
-          </article>
+          <div class="picks-grid cols-2">
+            <article class="pick">
+              <h3>Dungeons and Donuts Club</h3>
+              <div class="pick-meta">9 a.m. &middot; DeWitt Hall, George Owens Nature Park</div>
+              <p>
+                Role-playing games and pastry before noon. If you have a teenager who has not seen daylight since Thanksgiving, this is your opening.
+              </p>
+            </article>
 
-          <article class="pick">
-            <h3>Wreaths Across America</h3>
-            <div class="pick-meta">11 a.m. &middot; Woodlawn Cemetery</div>
-            <p>
-              Neighbors laying wreaths on the graves of local veterans. Quiet, short, and worth more than most things you will do in December.
-            </p>
-          </article>
+            <article class="pick">
+              <h3>Wreaths Across America</h3>
+              <div class="pick-meta">11 a.m. &middot; Woodlawn Cemetery</div>
+              <p>
+                Neighbors laying wreaths on the graves of local veterans. Quiet, short, and worth more than most things you will do in December.
+              </p>
+            </article>
 
-          <article class="pick">
-            <h3>Holiday on Strings: The Littlest Angel</h3>
-            <div class="pick-meta">11 a.m. &middot; Puppetry Arts Institute &middot; Tickets required</div>
-            <p>
-              A marionette show in a town that has its own puppetry institute, a fact too few residents brag about. Same hour as the wreath-laying, so split the household.
-            </p>
-          </article>
+            <article class="pick">
+              <h3>Holiday on Strings: The Littlest Angel</h3>
+              <div class="pick-meta">11 a.m. &middot; Puppetry Arts Institute &middot; Tickets required</div>
+              <p>
+                A marionette show in a town that has its own puppetry institute, a fact too few residents brag about. Same hour as the wreath-laying, so split the household.
+              </p>
+            </article>
 
-          <article class="pick">
-            <h3>Native Animals of Independence</h3>
-            <div class="pick-meta">1 p.m. &middot; DeWitt Hall, George Owens Nature Park</div>
-            <p>
-              A parks program on what lives here besides us. Pair it with the Winter Trails walk below and you have an afternoon.
-            </p>
-          </article>
+            <article class="pick">
+              <h3>Native Animals of Independence</h3>
+              <div class="pick-meta">1 p.m. &middot; DeWitt Hall, George Owens Nature Park</div>
+              <p>
+                A parks program on what lives here besides us. Pair it with the Winter Trails walk below and you have an afternoon.
+              </p>
+            </article>
+          </div>
         </div>
 
         <!-- ALL WEEKEND -->
         <div class="day-group">
           <div class="kicker-rule">All Weekend</div>
-          <article class="pick">
-            <h3>A Victorian Fairytale Christmas at Vaile Mansion</h3>
-            <div class="pick-meta">Thu to Sat 10 a.m. to 4 p.m., Sun 1 to 4 p.m. &middot; Through December 30</div>
-            <p>
-              The Vaile was never a subtle house and Christmas does not calm it down. Take the out-of-town relatives. It does the talking for you.
-            </p>
-          </article>
+          <div class="picks-grid cols-2 cols-3">
+            <article class="pick">
+              <h3>A Victorian Fairytale Christmas at Vaile Mansion</h3>
+              <div class="pick-meta">Thu to Sat 10 a.m. to 4 p.m., Sun 1 to 4 p.m. &middot; Through December 30</div>
+              <p>
+                The Vaile was never a subtle house and Christmas does not calm it down. Take the out-of-town relatives. It does the talking for you.
+              </p>
+            </article>
 
-          <article class="pick">
-            <h3>Holiday Tours at the Bingham-Waggoner Estate</h3>
-            <div class="pick-meta">Thu to Sat 10 a.m. to 3 p.m., Sun 1 to 3 p.m. &middot; Through December 30</div>
-            <p>
-              The more restrained of our two decorated mansions. Do both in one day and settle the argument over which family had better taste.
-            </p>
-          </article>
+            <article class="pick">
+              <h3>Holiday Tours at the Bingham-Waggoner Estate</h3>
+              <div class="pick-meta">Thu to Sat 10 a.m. to 3 p.m., Sun 1 to 3 p.m. &middot; Through December 30</div>
+              <p>
+                The more restrained of our two decorated mansions. Do both in one day and settle the argument over which family had better taste.
+              </p>
+            </article>
 
-          <article class="pick">
-            <h3>Winter Trails</h3>
-            <div class="pick-meta">Thu to Sun &middot; George Owens Nature Park</div>
-            <p>
-              Decorated trails lined with reindeer built by the community, with all the range in craftsmanship that implies. Walk off the cookies.
-            </p>
-          </article>
+            <article class="pick">
+              <h3>Winter Trails</h3>
+              <div class="pick-meta">Thu to Sun &middot; George Owens Nature Park</div>
+              <p>
+                Decorated trails lined with reindeer built by the community, with all the range in craftsmanship that implies. Walk off the cookies.
+              </p>
+            </article>
+          </div>
         </div>
 
         <!-- SPONSOR -->

@@ -27,17 +27,19 @@
     }
     a:hover { color: var(--sentinel-ink-black); }
 
+    /* Mobile-first shell -> 90% tablet -> 80% desktop */
     .shell {
-      max-width: 680px;
+      width: 100%;
       margin: 0 auto;
-      padding: 28px 16px 56px;
+      padding: 14px 10px 40px;
     }
     .sheet {
+      width: 100%;
       background-color: var(--sentinel-paper-email);
       background-image: linear-gradient(180deg, #fcf9f2 0%, #faf6ee 100%);
       border: 1px solid var(--sentinel-rule-soft);
       box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09);
-      padding: 36px 42px;
+      padding: 24px 18px;
     }
     .top-bar {
       display: flex;
@@ -61,7 +63,7 @@
     .top-bar a:hover { color: var(--sentinel-ink-black); }
 
     .header {
-      padding: 24px 0 22px;
+      padding: 22px 0 20px;
       border-bottom: 3px double var(--sentinel-rule-strong);
     }
     .header-kicker {
@@ -74,14 +76,15 @@
     }
     .header h1 {
       margin: 8px 0 0;
-      font-size: clamp(1.75rem, 4.5vw, 2.35rem);
+      font-size: clamp(1.7rem, 4vw, 2.5rem);
       font-weight: 900;
       letter-spacing: -0.02em;
-      line-height: 1.12;
+      line-height: 1.1;
       color: var(--sentinel-ink-black);
     }
     .header p {
       margin: 10px 0 0;
+      max-width: 66ch;
       font-size: 1rem;
       color: var(--sentinel-ink-body);
     }
@@ -95,6 +98,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      max-width: 480px;
     }
     .field label.text-label {
       font-family: var(--sentinel-font-sans);
@@ -139,7 +143,7 @@
     }
     .toolbar-actions {
       display: flex;
-      gap: 14px;
+      gap: 16px;
     }
     .text-btn {
       background: none;
@@ -157,10 +161,11 @@
     }
     .text-btn:hover { color: var(--sentinel-ink-black); }
 
-    /* Category Toggle List */
+    /* Category Toggle Grid (1-col mobile -> 2-col tablet/desktop) */
     .cat-list {
       display: grid;
-      gap: 10px;
+      grid-template-columns: 1fr;
+      gap: 12px;
     }
     .cat-row {
       display: flex;
@@ -181,9 +186,7 @@
       background: var(--sentinel-paper-warm);
       opacity: 0.78;
     }
-    .cat-info {
-      min-width: 0;
-    }
+    .cat-info { min-width: 0; }
     .cat-title {
       font-family: var(--sentinel-font-serif);
       font-size: 1.05rem;
@@ -244,7 +247,13 @@
       box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.35);
     }
 
-    /* Pause / Unsubscribe box */
+    /* Bottom Action Row */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: center;
+    }
     .pause-box {
       padding: 14px 16px;
       border: 1px dashed var(--sentinel-rule-medium);
@@ -266,7 +275,7 @@
 
     .save-btn {
       width: 100%;
-      padding: 14px 20px;
+      padding: 15px 24px;
       background-color: var(--sentinel-ink-primary);
       color: var(--sentinel-paper-warm);
       border: 1px solid var(--sentinel-ink-black);
@@ -289,6 +298,7 @@
 
     .status-box {
       display: none;
+      margin-top: 18px;
       padding: 14px 16px;
       border: 1px solid var(--sentinel-rule-medium);
       font-family: var(--sentinel-font-sans);
@@ -309,7 +319,7 @@
     }
 
     .policy {
-      margin-top: 20px;
+      margin-top: 22px;
       padding-top: 16px;
       border-top: 1px solid var(--sentinel-rule-hairline);
       font-family: var(--sentinel-font-sans);
@@ -318,10 +328,34 @@
       color: var(--sentinel-ink-subtle);
     }
 
-    @media (max-width: 600px) {
-      .shell { padding: 14px 10px 36px; }
-      .sheet { padding: 24px 18px; }
-      .cat-row { padding: 12px 13px; }
+    /* Tablet (>= 768px) */
+    @media (min-width: 768px) {
+      .shell {
+        width: 90%;
+        padding: 28px 0 52px;
+      }
+      .sheet {
+        padding: 36px 40px;
+      }
+      .cat-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 18px;
+      }
+    }
+
+    /* Desktop (>= 1024px) — 80% viewport width */
+    @media (min-width: 1024px) {
+      .shell {
+        width: 80%;
+        padding: 36px 0 64px;
+      }
+      .sheet {
+        padding: 46px 56px;
+      }
+      .bottom-row {
+        grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.6fr);
+        gap: 20px;
+      }
     }
   </style>
 </head>
@@ -330,7 +364,7 @@
     <main class="sheet">
       <div class="top-bar">
         <a href="/">&larr; The Independence Sentinel</a>
-        <span>Reader Preferences</span>
+        <a href="/submit">Submit an Event</a>
       </div>
 
       <header class="header">
@@ -363,23 +397,25 @@
             </div>
           </div>
 
-          <div id="cat-list" class="cat-list" style="margin-top:12px;"></div>
+          <div id="cat-list" class="cat-list" style="margin-top:14px;"></div>
         </div>
 
-        <label class="pause-box" for="unsubscribe-toggle">
-          <div class="cat-info">
-            <div class="cat-title" style="font-size:0.98rem;">Unsubscribe from all Thursday emails</div>
-            <div class="cat-desc">Turn this on to stop receiving The Independence Sentinel altogether.</div>
-          </div>
-          <span class="switch">
-            <input id="unsubscribe-toggle" type="checkbox" onchange="onUnsubToggle()" />
-            <span class="slider"></span>
-          </span>
-        </label>
+        <div class="bottom-row">
+          <label class="pause-box" for="unsubscribe-toggle">
+            <div class="cat-info">
+              <div class="cat-title" style="font-size:0.98rem;">Unsubscribe from all Thursday emails</div>
+              <div class="cat-desc">Turn this on to stop receiving The Independence Sentinel altogether.</div>
+            </div>
+            <span class="switch">
+              <input id="unsubscribe-toggle" type="checkbox" onchange="onUnsubToggle()" />
+              <span class="slider"></span>
+            </span>
+          </label>
 
-        <button id="save-btn" type="submit" class="save-btn">
-          Save Preferences
-        </button>
+          <button id="save-btn" type="submit" class="save-btn">
+            Save Preferences
+          </button>
+        </div>
       </form>
 
       <div class="policy">

@@ -27,17 +27,19 @@
     }
     a:hover { color: var(--sentinel-ink-black); }
 
+    /* Mobile-first shell -> 90% tablet -> 80% desktop */
     .shell {
-      max-width: 680px;
+      width: 100%;
       margin: 0 auto;
-      padding: 28px 16px 56px;
+      padding: 14px 10px 40px;
     }
     .sheet {
+      width: 100%;
       background-color: var(--sentinel-paper-email);
       background-image: linear-gradient(180deg, #fcf9f2 0%, #faf6ee 100%);
       border: 1px solid var(--sentinel-rule-soft);
       box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09);
-      padding: 36px 42px;
+      padding: 24px 18px;
     }
     .top-bar {
       display: flex;
@@ -61,7 +63,7 @@
     .top-bar a:hover { color: var(--sentinel-ink-black); }
 
     .header {
-      padding: 24px 0 22px;
+      padding: 22px 0 20px;
       border-bottom: 3px double var(--sentinel-rule-strong);
     }
     .header-kicker {
@@ -74,26 +76,34 @@
     }
     .header h1 {
       margin: 8px 0 0;
-      font-size: clamp(1.75rem, 4.5vw, 2.35rem);
+      font-size: clamp(1.7rem, 4vw, 2.5rem);
       font-weight: 900;
       letter-spacing: -0.02em;
-      line-height: 1.12;
+      line-height: 1.1;
       color: var(--sentinel-ink-black);
     }
     .header p {
       margin: 10px 0 0;
+      max-width: 66ch;
       font-size: 1rem;
       color: var(--sentinel-ink-body);
     }
 
-    form {
-      margin-top: 26px;
+    /* Mobile-first content grid (stacked on phone, 2-col on desktop) */
+    .content-grid {
+      margin-top: 24px;
       display: grid;
-      gap: 20px;
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    form {
+      display: grid;
+      gap: 18px;
     }
     .row-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 16px;
     }
     .field {
@@ -109,9 +119,8 @@
       text-transform: uppercase;
       color: var(--sentinel-ink-heading);
     }
-    .req {
-      color: var(--sentinel-brass);
-    }
+    .req { color: var(--sentinel-brass); }
+
     input[type="text"],
     input[type="url"],
     input[type="email"],
@@ -134,7 +143,7 @@
     }
     textarea {
       resize: vertical;
-      min-height: 92px;
+      min-height: 96px;
     }
     .hint {
       font-family: var(--sentinel-font-sans);
@@ -180,6 +189,7 @@
 
     .status-box {
       display: none;
+      margin-bottom: 18px;
       padding: 16px 18px;
       border: 1px solid var(--sentinel-rule-medium);
       font-family: var(--sentinel-font-sans);
@@ -225,20 +235,71 @@
       cursor: pointer;
     }
 
-    .policy {
-      margin-top: 20px;
-      padding-top: 16px;
+    /* Editorial sidebar (below form on mobile, right rail on desktop) */
+    .sidebar {
+      background: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-rule-soft);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: fit-content;
+    }
+    .sidebar h2 {
+      margin: 0;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass);
+    }
+    .sidebar ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: var(--sentinel-ink-body);
+    }
+    .sidebar li { margin-bottom: 8px; }
+    .sidebar li:last-child { margin-bottom: 0; }
+    .sidebar-foot {
+      padding-top: 14px;
       border-top: 1px solid var(--sentinel-rule-hairline);
       font-family: var(--sentinel-font-sans);
       font-size: 12.5px;
-      line-height: 1.6;
+      line-height: 1.55;
       color: var(--sentinel-ink-subtle);
     }
 
-    @media (max-width: 600px) {
-      .shell { padding: 14px 10px 36px; }
-      .sheet { padding: 24px 18px; }
-      .row-2 { grid-template-columns: 1fr; }
+    /* Tablet (>= 768px) */
+    @media (min-width: 768px) {
+      .shell {
+        width: 90%;
+        padding: 28px 0 52px;
+      }
+      .sheet {
+        padding: 36px 40px;
+      }
+      .row-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Desktop (>= 1024px) — 80% viewport width */
+    @media (min-width: 1024px) {
+      .shell {
+        width: 80%;
+        padding: 36px 0 64px;
+      }
+      .sheet {
+        padding: 46px 56px;
+      }
+      .content-grid {
+        grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
+        gap: 40px;
+        align-items: start;
+      }
     }
   </style>
 </head>
@@ -247,7 +308,7 @@
     <main class="sheet">
       <div class="top-bar">
         <a href="/">&larr; The Independence Sentinel</a>
-        <span>Listings Are Free</span>
+        <a href="/preferences">Event Preferences</a>
       </div>
 
       <header class="header">
@@ -258,72 +319,84 @@
         </p>
       </header>
 
-      <div id="status-box" class="status-box" role="status" aria-live="polite"></div>
+      <div class="content-grid">
+        <div>
+          <div id="status-box" class="status-box" role="status" aria-live="polite"></div>
 
-      <form id="event-form" novalidate>
-        <!-- Honeypot anti-spam trap -->
-        <div class="hp" aria-hidden="true">
-          <label for="website">Website</label>
-          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          <form id="event-form" novalidate>
+            <div class="hp" aria-hidden="true">
+              <label for="website">Website</label>
+              <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <div class="field">
+              <label for="eventName">Event name <span class="req">*</span></label>
+              <input id="eventName" name="eventName" type="text" required maxlength="140" placeholder="e.g., Englewood 3rd Friday Artwalk" />
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="dateTime">Date &amp; time <span class="req">*</span></label>
+                <input id="dateTime" name="dateTime" type="text" required maxlength="120" placeholder="e.g., Sat, Dec 19 · 6 to 9 p.m." />
+              </div>
+              <div class="field">
+                <label for="price">Price or admission <span class="req">*</span></label>
+                <input id="price" name="price" type="text" required maxlength="80" placeholder="e.g., Free, $10, or Tickets required" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="venue">Venue &amp; location <span class="req">*</span></label>
+              <input id="venue" name="venue" type="text" required maxlength="160" placeholder="e.g., DeWitt Hall, George Owens Nature Park" />
+            </div>
+
+            <div class="field">
+              <label for="verifyUrl">Verification link <span class="req">*</span></label>
+              <input id="verifyUrl" name="verifyUrl" type="url" required maxlength="500" placeholder="https://..." />
+              <span class="hint">
+                Required. Link to a public venue page, city calendar, ticketing page, or Facebook event so an editor can confirm the date, time, and details.
+              </span>
+            </div>
+
+            <div class="field">
+              <label for="description">What is it? (optional)</label>
+              <textarea id="description" name="description" maxlength="500" placeholder="One or two sentences on what is happening and who would enjoy it."></textarea>
+            </div>
+
+            <hr class="divider" />
+
+            <div class="row-2">
+              <div class="field">
+                <label for="submitterName">Your name <span class="req">*</span></label>
+                <input id="submitterName" name="submitterName" type="text" required maxlength="100" placeholder="Organizer or reader name" />
+              </div>
+              <div class="field">
+                <label for="submitterEmail">Your email <span class="req">*</span></label>
+                <input id="submitterEmail" name="submitterEmail" type="email" required maxlength="160" placeholder="you@example.com" />
+              </div>
+            </div>
+            <span class="hint" style="margin-top:-10px;">
+              Only used if an editor needs to double-check a time or price. Never published, sold, or added to the newsletter list.
+            </span>
+
+            <button id="submit-btn" type="submit" class="submit-btn">
+              Submit Event for Approval
+            </button>
+          </form>
         </div>
 
-        <div class="field">
-          <label for="eventName">Event name <span class="req">*</span></label>
-          <input id="eventName" name="eventName" type="text" required maxlength="140" placeholder="e.g., Englewood 3rd Friday Artwalk" />
-        </div>
-
-        <div class="row-2">
-          <div class="field">
-            <label for="dateTime">Date &amp; time <span class="req">*</span></label>
-            <input id="dateTime" name="dateTime" type="text" required maxlength="120" placeholder="e.g., Sat, Dec 19 · 6 to 9 p.m." />
+        <aside class="sidebar" aria-label="Verification guidelines">
+          <h2>How verification works</h2>
+          <ul>
+            <li><strong>Listings are free.</strong> Nobody pays to be an editorial pick, including our own businesses.</li>
+            <li><strong>Primary source required.</strong> Include a venue page, ticketing link, city calendar entry, or public event page showing the date and time.</li>
+            <li><strong>Short list only.</strong> Thursday&rsquo;s edition carries eight to twelve picks, so submitting does not guarantee a spot.</li>
+            <li><strong>Human check.</strong> A real person in Independence reviews every listing before it goes to press.</li>
+          </ul>
+          <div class="sidebar-foot">
+            Want to control which types of weekend events you hear about? <a href="/preferences">Update your event preferences</a>.
           </div>
-          <div class="field">
-            <label for="price">Price or admission <span class="req">*</span></label>
-            <input id="price" name="price" type="text" required maxlength="80" placeholder="e.g., Free, $10, or Tickets required" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="venue">Venue &amp; location <span class="req">*</span></label>
-          <input id="venue" name="venue" type="text" required maxlength="160" placeholder="e.g., DeWitt Hall, George Owens Nature Park" />
-        </div>
-
-        <div class="field">
-          <label for="verifyUrl">Verification link <span class="req">*</span></label>
-          <input id="verifyUrl" name="verifyUrl" type="url" required maxlength="500" placeholder="https://..." />
-          <span class="hint">
-            Required. Link to a public venue page, city calendar, ticketing page, or Facebook event so an editor can confirm the date, time, and details.
-          </span>
-        </div>
-
-        <div class="field">
-          <label for="description">What is it? (optional)</label>
-          <textarea id="description" name="description" maxlength="500" placeholder="One or two sentences on what is happening and who would enjoy it."></textarea>
-        </div>
-
-        <hr class="divider" />
-
-        <div class="row-2">
-          <div class="field">
-            <label for="submitterName">Your name <span class="req">*</span></label>
-            <input id="submitterName" name="submitterName" type="text" required maxlength="100" placeholder="Organizer or reader name" />
-          </div>
-          <div class="field">
-            <label for="submitterEmail">Your email <span class="req">*</span></label>
-            <input id="submitterEmail" name="submitterEmail" type="email" required maxlength="160" placeholder="you@example.com" />
-          </div>
-        </div>
-        <span class="hint" style="margin-top:-12px;">
-          Only used if an editor needs to double-check a time or price. Never published, sold, or added to the newsletter list.
-        </span>
-
-        <button id="submit-btn" type="submit" class="submit-btn">
-          Submit Event for Approval
-        </button>
-      </form>
-
-      <div class="policy">
-        <strong>Editorial note:</strong> Listings are free and nobody pays to be a pick. Thursday's edition holds eight to twelve picks, so submitting does not guarantee inclusion, and every approved listing is verified by a person first.
+        </aside>
       </div>
     </main>
   </div>
@@ -339,7 +412,7 @@
       statusBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    function showSuccess(eventName, verifyUrl) {
+    function showSuccess(eventName) {
       form.style.display = 'none';
       statusBox.className = 'status-box success';
       statusBox.innerHTML = '';
@@ -418,7 +491,7 @@
           showError(body.error || 'Could not submit right now. Please try again in a moment.');
           return;
         }
-        showSuccess(data.eventName, data.verifyUrl);
+        showSuccess(data.eventName);
       } catch {
         showError('Network error while submitting. Please check your connection and try again.');
       } finally {
