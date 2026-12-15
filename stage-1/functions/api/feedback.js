@@ -9,6 +9,13 @@
  */
 
 import { sanitizeText } from '../lib/sanitize.js'
+import {
+  getClientIpHash,
+  checkRateLimit,
+  isSameOriginRequest,
+  hmacSignShort,
+  hmacVerifyShort,
+} from '../lib/security.js'
 
 const VALID_RATINGS = new Set(['spot_on', 'good', 'too_quiet'])
 const RATING_LABELS = {
@@ -33,7 +40,7 @@ async function sha256Hex(input) {
     .join('')
 }
 
-function renderFeedbackPage({ issueSlug, rating, voterHash, commentSaved, errorMsg }) {
+function renderFeedbackPage({ issueSlug, rating, voterHash, voterSig, commentSaved, errorMsg }) {
   const label = RATING_LABELS[rating] || 'Recorded'
   return `<!DOCTYPE html>
 <html lang="en">
@@ -89,6 +96,7 @@ function renderFeedbackPage({ issueSlug, rating, voterHash, commentSaved, errorM
               <input type="hidden" name="issue" value="${esc(issueSlug)}" />
               <input type="hidden" name="rating" value="${esc(rating)}" />
               <input type="hidden" name="voterHash" value="${esc(voterHash)}" />
+              <input type="hidden" name="voterSig" value="${esc(voterSig || '')}" />
               <label for="fb-comment" style="display:block;font-family:var(--sentinel-font-sans);font-size:12px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--sentinel-ink-muted);">
                 Optional: Want more of a certain event type or city?
               </label>
@@ -118,6 +126,7 @@ export async function onRequestGet({ request, env }) {
         issueSlug,
         rating: 'good',
         voterHash: '',
+        voterSig: '',
         commentSaved: false,
         errorMsg: 'Please choose Spot On, Good, or Too Quiet from Thursday’s email.',
       }),
@@ -129,6 +138,8 @@ export async function onRequestGet({ request, env }) {
   const ua = request.headers.get('User-Agent') || ''
   const identityKey = rawToken && rawToken !== 'test-preview-token' ? `tok:${rawToken}` : `ip:${ip}:${ua.slice(0, 60)}`
   const voterHash = (await sha256Hex(identityKey)).slice(0, 32)
+  const hmacSecret = String(env.ADMIN_API_KEY || 'sentinel-feedback-dev')
+  const voterSig = await hmacSignShort(hmacSecret, `${issueSlug}|${voterHash}`)
 
   let citiesJson = null
   let categoriesJson = null
@@ -165,7 +176,7 @@ export async function onRequestGet({ request, env }) {
   }
 
   return new Response(
-    renderFeedbackPage({ issueSlug, rating, voterHash, commentSaved: false }),
+    renderFeedbackPage({ issueSlug, rating, voterHash, voterSig, commentSaved: false }),
     {
       status: 200,
       headers: {
@@ -178,9 +189,20 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (!isSameOriginRequest(request)) {
+    return new Response('Cross-origin feedback submission blocked.', { status: 403 })
+  }
+
+  const ipHash = await getClientIpHash(request)
+  const rl = await checkRateLimit(env, 'feedback_post', ipHash, { maxHits: 30, windowSeconds: 900 })
+  if (!rl.allowed) {
+    return new Response('Too many feedback notes submitted. Please try again later.', { status: 429 })
+  }
+
   let issueSlug = 'issue-001'
   let rating = 'good'
   let voterHash = ''
+  let voterSig = ''
   let comment = ''
 
   try {
@@ -189,9 +211,26 @@ export async function onRequestPost({ request, env }) {
     const rawRating = String(fd.get('rating') || 'good').toLowerCase()
     rating = VALID_RATINGS.has(rawRating) ? rawRating : 'good'
     voterHash = sanitizeText(fd.get('voterHash') || '', 64)
+    voterSig = sanitizeText(fd.get('voterSig') || '', 64)
     comment = sanitizeText(fd.get('comment') || '', 320)
   } catch {
     return new Response('Invalid form submission.', { status: 400 })
+  }
+
+  const hmacSecret = String(env.ADMIN_API_KEY || 'sentinel-feedback-dev')
+  const sigValid = voterHash && voterSig && (await hmacVerifyShort(hmacSecret, `${issueSlug}|${voterHash}`, voterSig))
+  if (!sigValid) {
+    return new Response(
+      renderFeedbackPage({
+        issueSlug,
+        rating,
+        voterHash: '',
+        voterSig: '',
+        commentSaved: false,
+        errorMsg: 'Your feedback session expired or could not be verified. Please click your rating link from Thursday’s email again.',
+      }),
+      { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+    )
   }
 
   if (env.DB && voterHash && comment) {
@@ -209,7 +248,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   return new Response(
-    renderFeedbackPage({ issueSlug, rating, voterHash, commentSaved: true }),
+    renderFeedbackPage({ issueSlug, rating, voterHash, voterSig, commentSaved: true }),
     {
       status: 200,
       headers: {

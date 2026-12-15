@@ -13,6 +13,7 @@
  */
 
 import { validatePublicUrl } from './sanitize.js'
+import { safeFetchPublicUrl } from './security.js'
 
 const SKIP_IMAGE_RE =
   /(?:^|[/_.-])(logo|icon|favicon|sprite|spinner|loading|placeholder|avatar|emoji|pixel|spacer|badge|blank|transparent|btn|button)(?:[/_.-]|$)|\.svg(?:\?|$)|\.gif(?:\?|$)|^data:/i
@@ -36,14 +37,16 @@ export async function extractEventImageFromUrl(sourceUrl) {
   if (!safeUrl) return null
 
   try {
-    const res = await fetch(safeUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; IndependenceSentinelBot/1.0; +https://independencesentinel.com)',
-        Accept: 'text/html,application/xhtml+xml,application/json',
+    const res = await safeFetchPublicUrl(
+      safeUrl,
+      {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; IndependenceSentinelBot/1.0; +https://independencesentinel.com)',
+          Accept: 'text/html,application/xhtml+xml,application/json',
+        },
       },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(6000),
-    })
+      { maxHops: 3, timeoutMs: 6000 }
+    )
     if (!res.ok) return null
 
     const ct = (res.headers.get('content-type') || '').toLowerCase()

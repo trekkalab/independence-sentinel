@@ -53,6 +53,7 @@
       })
       if (!res.ok) {
         showBox(msgEl, 'error', data.error || 'Could not process your request. Please check your details.')
+        if (window.turnstile) window.turnstile.reset()
         submitBtn.disabled = false
         submitBtn.textContent = origText
         return
@@ -67,6 +68,7 @@
         data.message || 'Saved! Our editorial desk will follow up with your invoice link shortly.'
       )
       form.reset()
+      if (window.turnstile) window.turnstile.reset()
     } catch (_err) {
       showBox(msgEl, 'error', 'Network error contacting checkout. Please try again.')
     } finally {
@@ -96,6 +98,7 @@
           offerCopy: fd.get('offerCopy'),
           isAlcoholBusiness: fd.get('isAlcoholBusiness') === 'on',
           companyWebsiteTrap: fd.get('companyWebsiteTrap'),
+          'cf-turnstile-response': fd.get('cf-turnstile-response') || '',
         },
         btn
       )
@@ -126,6 +129,7 @@
           purchaserPhone: fd.get('purchaserPhone'),
           ageRestricted: fd.get('ageRestricted') === 'on',
           companyWebsiteTrap: fd.get('companyWebsiteTrap'),
+          'cf-turnstile-response': fd.get('cf-turnstile-response') || '',
         },
         btn
       )

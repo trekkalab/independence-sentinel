@@ -25,7 +25,7 @@ function fromBase64Url(b64url) {
 export async function verifyAdminApiKey(provided, env) {
   const expected = String(env.ADMIN_API_KEY || '').trim()
   const candidate = String(provided || '').trim()
-  if (!expected || !candidate || candidate.length !== expected.length) return false
+  if (!expected || !candidate) return false
 
   const enc = new TextEncoder()
   const [a, b] = await Promise.all([

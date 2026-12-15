@@ -7,6 +7,12 @@
  * - Persists to D1 when bound + sends Postmark sync record
  */
 
+import {
+  getClientIpHash,
+  checkRateLimit,
+  verifyTurnstileStrict,
+} from '../lib/security.js'
+
 const VALID_CATEGORIES = [
   'arts-culture',
   'food-markets',
@@ -159,9 +165,9 @@ export async function onRequestPost(context) {
     return respond(wantsJson, { ok: true }, 200, 'Preferences saved', 'Your preferences have been updated.')
   }
 
-  // Verify Cloudflare Turnstile (Steps 54, 125, 136)
+  // Verify Cloudflare Turnstile (fail-closed in production)
   const tsToken = String(body['cf-turnstile-response'] || '').trim()
-  const tsOk = await verifyTurnstile(tsToken, request, env)
+  const tsOk = await verifyTurnstileStrict(tsToken, request, env)
   if (!tsOk) {
     return respond(
       wantsJson,
@@ -240,13 +246,87 @@ export async function onRequestPost(context) {
   if (env.DB) {
     try {
       const nextStatus = unsubscribed ? 'unsubscribed' : 'active'
-      const existing = token
-        ? await env.DB.prepare(`SELECT id FROM subscribers WHERE unsubscribe_token = ? LIMIT 1`)
+      const byToken = token
+        ? await env.DB.prepare(
+            `SELECT id, email, unsubscribe_token FROM subscribers WHERE unsubscribe_token = ? LIMIT 1`
+          )
             .bind(token)
             .first()
-        : await env.DB.prepare(`SELECT id FROM subscribers WHERE email = ? LIMIT 1`)
-            .bind(email)
-            .first()
+        : null
+      const byEmail = await env.DB.prepare(
+        `SELECT id, email, unsubscribe_token FROM subscribers WHERE email = ? LIMIT 1`
+      )
+        .bind(email)
+        .first()
+
+      // Security fix: never allow unauthenticated email-only takeover/unsubscribe of an existing subscriber.
+      // If the subscriber exists and the caller did not supply their valid unsubscribe_token,
+      // send a private 1-click Manage Preferences magic link to their inbox instead of mutating D1.
+      const tokenMatchesExisting = Boolean(
+        byToken && (!byEmail || byToken.id === byEmail.id)
+      )
+
+      if (byEmail && !tokenMatchesExisting) {
+        const ipHash = await getClientIpHash(request)
+        const rl = await checkRateLimit(env, 'prefs_magic', ipHash, { maxHits: 4, windowSeconds: 900 })
+        if (!rl.allowed) {
+          return respond(
+            wantsJson,
+            { error: 'Too many preference link requests. Please check your inbox or wait a few minutes.' },
+            429,
+            'Too many requests',
+            'Please wait a few minutes before requesting another preferences link.'
+          )
+        }
+
+        if (env.POSTMARK_SERVER_TOKEN && byEmail.unsubscribe_token) {
+          const fromEmail = env.FROM_EMAIL || 'The Sentinel <noreply@independencesentinel.com>'
+          const magicUrl = `https://independencesentinel.com/preferences?email=${encodeURIComponent(
+            byEmail.email
+          )}&token=${encodeURIComponent(byEmail.unsubscribe_token)}`
+          await fetch('https://api.postmarkapp.com/email', {
+            method: 'POST',
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+              'X-Postmark-Server-Token': env.POSTMARK_SERVER_TOKEN,
+            },
+            body: JSON.stringify({
+              From: fromEmail,
+              To: byEmail.email,
+              Subject: 'Your private Independence Sentinel preferences link',
+              TextBody: [
+                `Someone requested to update preferences for ${byEmail.email} on The Independence Sentinel.`,
+                ``,
+                `Open your private 1-click preferences link to update your first name, cities, categories, SMS, or unsubscribe:`,
+                magicUrl,
+                ``,
+                `If you did not request this, you can safely ignore this email — no changes were made.`,
+              ].join('\n'),
+              Tag: 'preferences-magic-link',
+              MessageStream: 'outbound',
+              Headers: [{ Name: 'X-Auto-Response-Suppress', Value: 'OOF, AutoReply' }],
+            }),
+          }).catch((err) => console.error('Preferences magic link email error:', err))
+        }
+
+        return respond(
+          wantsJson,
+          {
+            ok: true,
+            magicLinkSent: true,
+            message:
+              'For your security, we emailed a private 1-click preferences link to ' +
+              email +
+              '. Open that link from your inbox to save your changes.',
+          },
+          200,
+          'Check your inbox',
+          `For your security, we emailed a private 1-click preferences link to ${email}. Open that link to update your preferences.`
+        )
+      }
+
+      const existing = tokenMatchesExisting ? byToken : null
 
       if (existing) {
         await env.DB.prepare(

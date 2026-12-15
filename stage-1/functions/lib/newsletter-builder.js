@@ -149,7 +149,7 @@ export async function buildNewsletterIssue({
 
   const resolvedSubject =
     subject.trim() ||
-    `This weekend in Independence: ${events.length} hand-checked picks (${dateLabel})`
+    `This weekend in Independence: ${events.length} verified local picks (${dateLabel})`
   const resolvedPreview =
     previewText.trim() ||
     (events.length > 0
@@ -163,7 +163,7 @@ export async function buildNewsletterIssue({
     ? rawIntro.includes('{{GREETING}}')
       ? rawIntro
       : `{{GREETING}}\n\n${rawIntro}`
-    : `{{GREETING}}\n\nHere is your short list of what is worth leaving the house for between now and Monday — focused on Independence, with standout picks from across Eastern Jackson County. Every listing was checked by a person before it went out.`
+    : `{{GREETING}}\n\nHere is your short list of what is worth leaving the house for between now and Monday — focused on Independence, with standout picks from across Eastern Jackson County. Our mission — just like The Sentinel Room — is to bring people back together for in-person experiences so we can reconnect like humans in the real world. Every listing is verified against official local sources.`
 
   const activeSponsor = sponsor
     ? {

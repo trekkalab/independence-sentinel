@@ -36,16 +36,57 @@ export async function onRequestPost({ request, env, waitUntil }) {
   }
 
   try {
+    // Replay idempotency: skip already-processed Stripe event IDs
+    const stripeEventId = String(event.id || '').trim().slice(0, 120)
+    if (stripeEventId) {
+      const inserted = await env.DB.prepare(
+        `INSERT OR IGNORE INTO stripe_webhook_events (event_id, event_type) VALUES (?, ?)`
+      )
+        .bind(stripeEventId, String(event.type || '').slice(0, 80))
+        .run()
+        .catch(() => null)
+      if (inserted && inserted.meta && inserted.meta.changes === 0) {
+        return json({ ok: true, duplicate: true, eventId: stripeEventId })
+      }
+    }
+
     if (event.type === 'checkout.session.completed') {
       const session = event.data && event.data.object
       if (!session) return json({ ok: true, ignored: true })
 
+      // Never fulfill unpaid or async-pending checkout sessions
+      if (session.payment_status !== 'paid') {
+        return json({ ok: true, ignored: true, reason: 'payment_not_paid' })
+      }
+
       const meta = session.metadata || {}
       const orderType = String(meta.order_type || '')
       const orderId = String(meta.order_id || '')
+      const sessionId = String(session.id || '')
       const paymentIntentId = String(session.payment_intent || '')
 
       if (orderType === 'issue_sponsorship' && orderId) {
+        const existing = await env.DB.prepare(
+          `SELECT id, business_name, issue_date, amount_cents, stripe_checkout_session_id, status
+             FROM issue_sponsorships
+            WHERE id = ?
+            LIMIT 1`
+        )
+          .bind(orderId)
+          .first()
+
+        if (!existing) return json({ ok: true, ignored: true })
+        if (
+          existing.stripe_checkout_session_id &&
+          sessionId &&
+          existing.stripe_checkout_session_id !== sessionId
+        ) {
+          return json({ error: 'Checkout session mismatch.' }, 400)
+        }
+        if (existing.status === 'paid') {
+          return json({ ok: true, alreadyPaid: true, orderId })
+        }
+
         await env.DB.prepare(
           `UPDATE issue_sponsorships
               SET status = 'paid',
@@ -56,21 +97,13 @@ export async function onRequestPost({ request, env, waitUntil }) {
           .bind(paymentIntentId || null, orderId)
           .run()
 
-        const row = await env.DB.prepare(
-          `SELECT business_name, issue_date, amount_cents FROM issue_sponsorships WHERE id = ? LIMIT 1`
+        queueEditorPush(
+          waitUntil,
+          env,
+          'Paid Issue Sponsor Booked!',
+          `${existing.business_name} booked ${existing.issue_date} ($${((existing.amount_cents || 0) / 100).toFixed(0)}).`,
+          '/editor'
         )
-          .bind(orderId)
-          .first()
-
-        if (row) {
-          queueEditorPush(
-            waitUntil,
-            env,
-            'Paid Issue Sponsor Booked!',
-            `${row.business_name} booked ${row.issue_date} ($${((row.amount_cents || 0) / 100).toFixed(0)}).`,
-            '/editor'
-          )
-        }
         return json({ ok: true, handled: 'issue_sponsorship', orderId })
       }
 
@@ -82,6 +115,16 @@ export async function onRequestPost({ request, env, waitUntil }) {
           .first()
 
         if (!order) return json({ ok: true, ignored: true })
+        if (
+          order.stripe_checkout_session_id &&
+          sessionId &&
+          order.stripe_checkout_session_id !== sessionId
+        ) {
+          return json({ error: 'Checkout session mismatch.' }, 400)
+        }
+        if (order.status === 'paid') {
+          return json({ ok: true, alreadyPaid: true, orderId, eventId: order.event_id })
+        }
 
         let eventId = order.event_id
         if (!eventId) {

@@ -7,9 +7,30 @@
  * - POST { action: 'unsubscribe', endpoint }: removes PushSubscription from D1
  */
 import { isAdminRequestAuthorized } from '../lib/admin-auth.js'
+import { isSameOriginRequest, getClientIpHash, checkRateLimit } from '../lib/security.js'
 
 const DEFAULT_VAPID_PUBLIC_KEY =
   'BCY7WVJn03t8G6M_JepeX4CLX6nZ1qMThBODDXSEtpx4TO9NH-XN3Srj2xHBNkd845G0SPzjCKAj9eaJJjffUWE'
+
+const ALLOWED_PUSH_HOST_SUFFIXES = [
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'push.apple.com',
+  'push.services.mozilla.com',
+  'notify.windows.com',
+  'push.samsungosp.com',
+]
+
+function isAllowedPushEndpoint(raw) {
+  try {
+    const u = new URL(String(raw || '').trim())
+    if (u.protocol !== 'https:' || u.username || u.password) return false
+    const host = u.hostname.toLowerCase()
+    return ALLOWED_PUSH_HOST_SUFFIXES.some((s) => host === s || host.endsWith(`.${s}`))
+  } catch {
+    return false
+  }
+}
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -31,6 +52,16 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Database unavailable.' }, 503)
   }
 
+  if (!isSameOriginRequest(request)) {
+    return json({ error: 'Invalid request origin.' }, 403)
+  }
+
+  const ipHash = await getClientIpHash(request)
+  const rl = await checkRateLimit(env, 'push_api', ipHash, { maxHits: 20, windowSeconds: 900 })
+  if (!rl.allowed) {
+    return json({ error: 'Too many push subscription requests. Please wait a few minutes.' }, 429)
+  }
+
   let body
   try {
     body = await request.json()
@@ -42,7 +73,9 @@ export async function onRequestPost({ request, env }) {
 
   if (action === 'unsubscribe') {
     const endpoint = String(body.endpoint || '').trim()
-    if (!endpoint) return json({ error: 'Missing endpoint.' }, 400)
+    if (!endpoint || !isAllowedPushEndpoint(endpoint)) {
+      return json({ error: 'Invalid push endpoint.' }, 400)
+    }
     await env.DB.prepare(`DELETE FROM push_subscriptions WHERE endpoint = ?`).bind(endpoint).run()
     return json({ ok: true, unsubscribed: true })
   }
@@ -53,7 +86,7 @@ export async function onRequestPost({ request, env }) {
     const p256dh = String(sub.keys && sub.keys.p256dh ? sub.keys.p256dh : '').trim()
     const auth = String(sub.keys && sub.keys.auth ? sub.keys.auth : '').trim()
 
-    if (!endpoint.startsWith('https://') || endpoint.length > 1000 || !p256dh || !auth) {
+    if (!isAllowedPushEndpoint(endpoint) || endpoint.length > 1000 || !p256dh || !auth || p256dh.length > 200 || auth.length > 100) {
       return json({ error: 'Invalid push subscription payload.' }, 400)
     }
 

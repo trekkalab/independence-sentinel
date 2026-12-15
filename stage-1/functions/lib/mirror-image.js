@@ -4,6 +4,8 @@
  * with zero hotlink failures or expired third-party URLs.
  */
 
+import { isPublicHttpUrlStrict, safeFetchPublicUrl } from './security.js'
+
 const ALLOWED_MIME_TO_EXT = {
   'image/jpeg': 'jpg',
   'image/jpg': 'jpg',
@@ -14,25 +16,6 @@ const ALLOWED_MIME_TO_EXT = {
 }
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024 // 4 MB
-
-function isPublicHttpUrl(raw) {
-  try {
-    const u = new URL(String(raw || '').trim())
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false
-    if (u.username || u.password) return false
-    const host = u.hostname.toLowerCase()
-    if (
-      host === 'localhost' ||
-      host.endsWith('.local') ||
-      /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)
-    ) {
-      return false
-    }
-    return true
-  } catch {
-    return false
-  }
-}
 
 function cleanSlugPart(str) {
   return String(str || 'event')
@@ -51,20 +34,22 @@ export async function mirrorImageToR2(rawUrl, slugHint, env) {
     return url
   }
 
-  if (!env || !env.MEDIA || !isPublicHttpUrl(url)) {
+  if (!env || !env.MEDIA || !isPublicHttpUrlStrict(url)) {
     return url
   }
 
   try {
-    const res = await fetch(url, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        Accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8',
+    const res = await safeFetchPublicUrl(
+      url,
+      {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8',
+        },
       },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(7000),
-    })
+      { maxHops: 3, timeoutMs: 7000 }
+    )
 
     if (!res.ok) return url
 

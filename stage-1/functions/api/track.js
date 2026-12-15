@@ -9,6 +9,8 @@
  * and subscriber `tracking_opt_out = 1`.
  */
 
+import { getClientIpHash, checkRateLimit } from '../lib/security.js'
+
 const ALLOWED_TYPES = new Set([
   'event_view',
   'event_save',
@@ -81,6 +83,13 @@ export async function onRequestPost(context) {
 
   if (!env.DB) {
     return new Response(null, { status: 204 })
+  }
+
+  // Per-IP rate limit (120 telemetry hits / 15 min) to prevent D1 write-flooding
+  const ipHash = await getClientIpHash(request)
+  const rl = await checkRateLimit(env, 'fp_track', ipHash, { maxHits: 120, windowSeconds: 900 })
+  if (!rl.allowed) {
+    return new Response(null, { status: 429 })
   }
 
   let body

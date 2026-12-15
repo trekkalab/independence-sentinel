@@ -262,6 +262,9 @@ export async function onRequestGet({ request, env }) {
               <span>This business primarily serves or sells alcohol (automatically excluded from future school/student sections per editorial policy).</span>
             </label>
           </div>
+          <div style="margin:14px 0 4px;">
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAGwFuTvAfT4973fV" data-theme="light"></div>
+          </div>
           <button type="submit" class="btn-pay">${
             stripeConfigured
               ? `Continue to Stripe Checkout (${esc(fmtUsd(issuePriceCents))}) &rarr;`
@@ -338,6 +341,9 @@ export async function onRequestGet({ request, env }) {
               <span>This event involves alcohol or requires attendees to be 21+ (protected by our pre-load 21+ gate).</span>
             </label>
           </div>
+          <div style="margin:14px 0 4px;">
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAGwFuTvAfT4973fV" data-theme="light"></div>
+          </div>
           <button type="submit" class="btn-pay">${
             stripeConfigured
               ? `Continue to Stripe Checkout (${esc(fmtUsd(featuredPriceCents))}) &rarr;`
@@ -347,11 +353,12 @@ export async function onRequestGet({ request, env }) {
       </section>
 
       <aside class="firewall-note">
-        <strong>Editorial Firewall Guarantee:</strong> Every paid sponsorship and featured event is clearly disclosed. Sponsors never pick or influence our organic editorial selections, and every featured event still passes our human verification check (if an event cannot be verified, we issue a full refund).
+        <strong>Editorial Firewall Guarantee:</strong> Every paid sponsorship and featured event is clearly disclosed. Sponsors never pick or influence our organic editorial selections, and every featured event still passes our editorial verification check (if an event cannot be verified, we issue a full refund).
       </aside>
     </main>
   </div>
-  <script src="/advertise.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script src="/advertise.js?v=20261215b" defer></script>
 </body>
 </html>`
 

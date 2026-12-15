@@ -20,6 +20,7 @@ import {
   isTwilioConfigured,
   verifyVerificationToken,
 } from '../lib/verify.js'
+import { verifyTurnstileStrict } from '../lib/security.js'
 
 export async function onRequestPost(context) {
   const { request, env } = context
@@ -52,7 +53,7 @@ export async function onRequestPost(context) {
 
   if (!verifiedPayload) {
     const tsToken = String(body['cf-turnstile-response'] || '').trim()
-    const tsOk = await verifyTurnstile(tsToken, request, env)
+    const tsOk = await verifyTurnstileStrict(tsToken, request, env)
     if (!tsOk) {
       return respond(
         wantsJson,

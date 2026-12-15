@@ -12,6 +12,12 @@
 import { getSiteSettings, isSettingEnabled } from '../lib/site-settings.js'
 import { getUpcomingThursdays } from '../lib/newsletter-builder.js'
 import { sanitizeText, validatePublicUrl } from '../lib/sanitize.js'
+import {
+  isSameOriginRequest,
+  getClientIpHash,
+  checkRateLimit,
+  verifyTurnstileStrict,
+} from '../lib/security.js'
 
 const SITE_ORIGIN = 'https://independencesentinel.com'
 
@@ -69,6 +75,16 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Database unavailable.' }, 503)
   }
 
+  if (!isSameOriginRequest(request)) {
+    return json({ error: 'Invalid request origin.' }, 403)
+  }
+
+  const ipHash = await getClientIpHash(request)
+  const rl = await checkRateLimit(env, 'checkout_post', ipHash, { maxHits: 8, windowSeconds: 900 })
+  if (!rl.allowed) {
+    return json({ error: 'Too many booking attempts. Please wait a few minutes and try again.' }, 429)
+  }
+
   let body
   try {
     body = await request.json()
@@ -81,6 +97,12 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, ignored: true })
   }
 
+  // Verify Cloudflare Turnstile (fail-closed in production)
+  const tsOk = await verifyTurnstileStrict(body['cf-turnstile-response'], request, env)
+  if (!tsOk) {
+    return json({ error: 'Please complete the human verification check and try again.' }, 400)
+  }
+
   const settings = await getSiteSettings(env)
   if (!isSettingEnabled(settings, 'publish_advertise')) {
     return json({ error: 'Sponsorship bookings are currently paused.' }, 403)
@@ -91,6 +113,7 @@ export async function onRequestPost({ request, env }) {
 
   if (orderType === 'issue_sponsorship') {
     const issueDate = String(body.issueDate || '').trim()
+    const validThursdays = new Set(getUpcomingThursdays(16).map((t) => t.iso))
     const businessName = sanitizeText(body.businessName, 120)
     const contactName = sanitizeText(body.contactName, 100)
     const contactEmail = sanitizeText(body.contactEmail, 160).toLowerCase()
@@ -102,8 +125,8 @@ export async function onRequestPost({ request, env }) {
     const isAlcohol =
       Boolean(body.isAlcoholBusiness) || ALCOHOL_RE.test(`${businessName} ${offerCopy}`) ? 1 : 0
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(issueDate)) {
-      return json({ error: 'Please select a valid Thursday issue date.' }, 400)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(issueDate) || !validThursdays.has(issueDate)) {
+      return json({ error: 'Please select a valid upcoming Thursday issue date.' }, 400)
     }
     if (!businessName || !contactEmail || !contactEmail.includes('@') || !website || !offerCopy) {
       return json(

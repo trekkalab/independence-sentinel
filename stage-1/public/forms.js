@@ -603,6 +603,15 @@
           );
         } catch (_e) {}
 
+        if (data && data.magicLinkSent) {
+          showBanner(
+            prefStatus,
+            'success',
+            data.message || 'For your security, we emailed a private 1-click preferences link to ' + email + '. Open it from your inbox to save your changes.'
+          );
+          return;
+        }
+
         if (unsubscribed) {
           showBanner(
             prefStatus,

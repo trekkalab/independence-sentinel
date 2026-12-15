@@ -16,6 +16,7 @@ import {
   hashCode,
   sendTwilioSms,
 } from '../../lib/verify.js'
+import { getClientIpHash, checkRateLimit, verifyTurnstileStrict } from '../../lib/security.js'
 
 export async function onRequestPost({ request, env }) {
   let body
@@ -29,29 +30,18 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, emailChallengeId: 'accepted', smsRequired: false }, 200)
   }
 
-  // Verify Turnstile
+  // Per-IP rate limit (8 verification code sends / 15 min)
+  const ipHash = await getClientIpHash(request)
+  const rl = await checkRateLimit(env, 'verify_send', ipHash, { maxHits: 8, windowSeconds: 900 })
+  if (!rl.allowed) {
+    return json({ error: 'Too many verification requests from this network. Please wait a few minutes.' }, 429)
+  }
+
+  // Verify Turnstile (fail-closed in production)
   const tsToken = String(body['cf-turnstile-response'] || '').trim()
-  if (env.TURNSTILE_SECRET_KEY) {
-    if (!tsToken) {
-      return json({ error: 'Please complete the human verification check first.' }, 400)
-    }
-    const fd = new URLSearchParams()
-    fd.set('secret', env.TURNSTILE_SECRET_KEY)
-    fd.set('response', tsToken)
-    const ip = request.headers.get('CF-Connecting-IP') || ''
-    if (ip) fd.set('remoteip', ip)
-    try {
-      const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-        method: 'POST',
-        body: fd,
-      })
-      const out = await r.json()
-      if (!out.success) {
-        return json({ error: 'Human verification check failed. Please try again.' }, 400)
-      }
-    } catch {
-      return json({ error: 'Could not verify Turnstile right now.' }, 502)
-    }
+  const tsOk = await verifyTurnstileStrict(tsToken, request, env)
+  if (!tsOk) {
+    return json({ error: 'Please complete the human verification check first.' }, 400)
   }
 
   const email = sanitizeText(body.submitterEmail || body.email, 160).toLowerCase()

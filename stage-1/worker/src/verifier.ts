@@ -26,6 +26,7 @@
  */
 
 import { INDEPENDENCE_SOURCES, type GatherKeys } from './gatherer'
+import { safeFetchPublicUrl } from './safe-fetch'
 
 const TRUSTED_OFFICIAL_HOSTS: string[] = [
   ...INDEPENDENCE_SOURCES.map((s) => s.allowedHost.toLowerCase()),
@@ -253,15 +254,17 @@ async function fetchSanitizedPrimarySource(verifyUrl: string): Promise<{
   threatFlags: string[]
 }> {
   try {
-    const res = await fetch(verifyUrl, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+    const res = await safeFetchPublicUrl(
+      verifyUrl,
+      {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+        },
       },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(7000),
-    })
+      { maxHops: 3, timeoutMs: 7000 }
+    )
     if (!res.ok) {
       return { ok: false, httpStatus: res.status, sanitized: '', threatFlags: [] }
     }

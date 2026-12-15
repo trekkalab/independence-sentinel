@@ -15,6 +15,7 @@ import { runAutoVerifyPendingEvents } from './verifier'
 import { runPublishedEventFreshnessCheck } from './freshness'
 import { sendPushToRole } from './webpush'
 import { isFacebookConfigured, publishEventToFacebook, type EventForFacebook } from './facebook'
+import { constantTimeSecretEqual } from './safe-fetch'
 
 interface Env {
   DB: D1Database
@@ -64,28 +65,28 @@ export default {
       }
 
       if (url.pathname === '/api/admin/send-issue' && request.method === 'POST') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         return handleSendIssue(request, env)
       }
 
       if (url.pathname === '/api/admin/stats' && request.method === 'GET') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         return handleStats(env)
       }
 
       if (url.pathname === '/api/admin/submissions' && request.method === 'GET') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         return handleListSubmissions(url, env)
       }
 
       if (url.pathname === '/api/admin/sources' && request.method === 'GET') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         return json({
@@ -97,7 +98,7 @@ export default {
       }
 
       if (url.pathname === '/api/admin/gather-events' && request.method === 'POST') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         const summary = await runEventGatherer(env.DB, {
@@ -108,7 +109,7 @@ export default {
       }
 
       if (url.pathname === '/api/admin/draft-take' && request.method === 'POST') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         const payload = (await request.json()) as Record<string, any>
@@ -132,7 +133,7 @@ export default {
       }
 
       if (url.pathname === '/api/admin/send-push' && request.method === 'POST') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         const payload = (await request.json()) as Record<string, any>
@@ -150,7 +151,7 @@ export default {
       }
 
       if (url.pathname === '/api/admin/facebook-status' && request.method === 'GET') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         const pageId = (env.FACEBOOK_PAGE_ID || '').trim()
@@ -163,7 +164,7 @@ export default {
       }
 
       if (url.pathname === '/api/admin/publish-facebook' && request.method === 'POST') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         const payload = (await request.json()) as Record<string, any>
@@ -191,7 +192,7 @@ export default {
       }
 
       if (url.pathname === '/api/admin/auto-verify' && request.method === 'POST') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         const payload = ((await request.json().catch(() => ({}))) || {}) as Record<string, any>
@@ -207,7 +208,7 @@ export default {
       }
 
       if (url.pathname === '/api/admin/check-freshness' && request.method === 'POST') {
-        if (!isAdminAuthorized(request, env)) {
+        if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
         }
         const payload = ((await request.json().catch(() => ({}))) || {}) as Record<string, any>
@@ -291,9 +292,18 @@ export default {
   },
 }
 
-function isAdminAuthorized(request: Request, env: Env): boolean {
+async function isAdminAuthorized(request: Request, env: Env): Promise<boolean> {
   const auth = request.headers.get('Authorization') || ''
-  return Boolean(env.ADMIN_API_KEY) && auth === `Bearer ${env.ADMIN_API_KEY}`
+  if (!auth.startsWith('Bearer ') || !env.ADMIN_API_KEY) return false
+  return constantTimeSecretEqual(auth.slice(7), env.ADMIN_API_KEY)
+}
+
+async function isPostmarkWebhookAuthorized(request: Request, url: URL, env: Env): Promise<boolean> {
+  // Fail closed: reject webhooks if secret is not configured
+  if (!env.POSTMARK_WEBHOOK_SECRET) return false
+  const provided = url.searchParams.get('secret') || request.headers.get('X-Webhook-Secret') || ''
+  if (!provided) return false
+  return constantTimeSecretEqual(provided, env.POSTMARK_WEBHOOK_SECRET)
 }
 
 async function handleUnsubscribe(request: Request, url: URL, env: Env): Promise<Response> {
@@ -325,12 +335,8 @@ async function handleUnsubscribe(request: Request, url: URL, env: Env): Promise<
 }
 
 async function handlePostmarkWebhook(request: Request, url: URL, env: Env): Promise<Response> {
-  if (env.POSTMARK_WEBHOOK_SECRET) {
-    const provided =
-      url.searchParams.get('secret') || request.headers.get('X-Webhook-Secret') || ''
-    if (provided !== env.POSTMARK_WEBHOOK_SECRET) {
-      return json({ error: 'Invalid webhook secret' }, 401)
-    }
+  if (!(await isPostmarkWebhookAuthorized(request, url, env))) {
+    return json({ error: 'Invalid or missing webhook secret' }, 401)
   }
 
   const event = (await request.json()) as Record<string, any>
@@ -722,12 +728,8 @@ async function handleStats(env: Env): Promise<Response> {
 }
 
 async function handlePostmarkInbound(request: Request, url: URL, env: Env): Promise<Response> {
-  if (env.POSTMARK_WEBHOOK_SECRET) {
-    const provided =
-      url.searchParams.get('secret') || request.headers.get('X-Webhook-Secret') || ''
-    if (provided !== env.POSTMARK_WEBHOOK_SECRET) {
-      return json({ error: 'Invalid webhook secret' }, 401)
-    }
+  if (!(await isPostmarkWebhookAuthorized(request, url, env))) {
+    return json({ error: 'Invalid or missing webhook secret' }, 401)
   }
 
   const msg = (await request.json()) as Record<string, any>

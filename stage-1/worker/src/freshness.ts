@@ -12,6 +12,7 @@
  */
 
 import { deepSanitizeExternalHtml } from './verifier'
+import { safeFetchPublicUrl } from './safe-fetch'
 
 const CANCELED_RE = /\b(event\s+(?:is\s+|has\s+been\s+)?cancell?ed|cancell?ed\s+due\s+to|this\s+event\s+has\s+been\s+postponed|postponed\s+until|rescheduled\s+to|has\s+been\s+cancell?ed)\b/i
 const SOLD_OUT_RE = /\b(sold\s*out|no\s+tickets\s+(?:left|remaining|available)|event\s+is\s+at\s+capacity|registration\s+(?:is\s+)?full)\b/i
@@ -115,15 +116,17 @@ export async function runPublishedEventFreshnessCheck(
     let nextNotes = `Confirmed live on ${todayIso}.`
 
     try {
-      const res = await fetch(ev.verify_url, {
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-          Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+      const res = await safeFetchPublicUrl(
+        ev.verify_url,
+        {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+          },
         },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(6500),
-      })
+        { maxHops: 3, timeoutMs: 6500 }
+      )
 
       if (res.status === 404 || res.status === 410) {
         nextStatus = 'broken_link'

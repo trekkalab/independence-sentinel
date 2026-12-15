@@ -10,6 +10,7 @@
  */
 
 import { sanitizeText, escapeHtml as esc } from '../lib/sanitize.js'
+import { getClientIpHash, checkRateLimit, verifyTurnstileStrict } from '../lib/security.js'
 
 const DEFAULT_CATEGORIES = [
   'arts-culture',
@@ -58,9 +59,22 @@ export async function onRequestPost(context) {
     )
   }
 
-  // Verify Cloudflare Turnstile (Steps 54, 125, 136)
+  // Per-IP rate limiting (10 signups / 15 min)
+  const ipHash = await getClientIpHash(request)
+  const rl = await checkRateLimit(env, 'subscribe', ipHash, { maxHits: 10, windowSeconds: 900 })
+  if (!rl.allowed) {
+    return respond(
+      wantsJson,
+      { error: 'Too many signup attempts. Please wait a few minutes and try again.' },
+      429,
+      'Too many attempts',
+      'Please wait a few minutes and try subscribing again.'
+    )
+  }
+
+  // Verify Cloudflare Turnstile (fail-closed in production)
   const tsToken = String(body['cf-turnstile-response'] || '').trim()
-  const tsOk = await verifyTurnstile(tsToken, request, env)
+  const tsOk = await verifyTurnstileStrict(tsToken, request, env)
   if (!tsOk) {
     return respond(
       wantsJson,
@@ -192,7 +206,7 @@ export async function onRequestPost(context) {
         TextBody: [
           firstName ? `Welcome to The Independence Sentinel, ${firstName}.` : `Welcome to The Independence Sentinel.`,
           ``,
-          `You are on the list for Thursday's weekend guide — eight to twelve hand-checked things worth leaving the house for in Independence, Missouri.`,
+          `You are on the list for Thursday's weekend guide — eight to twelve verified local picks across Independence and Eastern Jackson County, built to bring neighbors back together for in-person experiences.`,
           ``,
           `Read Sample Issue No. 1: https://independencesentinel.com/#sample-issue`,
           `Choose your event categories: ${prefsUrl}`,
@@ -259,29 +273,6 @@ export async function onRequestPost(context) {
   )
 }
 
-async function verifyTurnstile(token, request, env) {
-  if (!env.TURNSTILE_SECRET_KEY) return true
-  if (!token) return false
-
-  const ip = request.headers.get('CF-Connecting-IP') || ''
-  const formData = new URLSearchParams()
-  formData.set('secret', env.TURNSTILE_SECRET_KEY)
-  formData.set('response', token)
-  if (ip) formData.set('remoteip', ip)
-
-  try {
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      body: formData,
-    })
-    const outcome = await res.json()
-    return Boolean(outcome.success)
-  } catch (err) {
-    console.error('Turnstile verify error:', err)
-    return false
-  }
-}
-
 function buildWelcomeEmailHtml({ firstName, prefsUrl, smsNewsletterConsent }) {
   const headline = firstName
     ? `Welcome, ${esc(firstName)} &mdash; you&rsquo;re on the Thursday list.`
@@ -298,7 +289,7 @@ function buildWelcomeEmailHtml({ firstName, prefsUrl, smsNewsletterConsent }) {
         ${headline}
       </h1>
       <p style="font-family:Georgia,serif;font-size:16px;line-height:1.68;color:#2a241d;margin:0 0 16px;">
-        Every Thursday morning, we send the short list: eight to twelve hand-checked things worth leaving the house for in Independence this weekend, with one honest line on each.
+        Every Thursday morning, we send the short list: eight to twelve verified local picks across Independence and Eastern Jackson County &mdash; built to bring neighbors back together for in-person experiences in the real world.
       </p>
       ${
         smsNewsletterConsent

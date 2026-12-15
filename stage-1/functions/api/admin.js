@@ -28,6 +28,12 @@ import {
   buildSessionCookieHeader,
   buildClearSessionCookieHeader,
 } from '../lib/admin-auth.js'
+import {
+  isSameOriginRequest,
+  getClientIpHash,
+  checkRateLimit,
+  clearRateLimit,
+} from '../lib/security.js'
 
 const VALID_CATEGORIES = new Set([
   'arts-culture',
@@ -269,11 +275,33 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const action = String(body.action || '')
 
   // Session login: exchange ADMIN_API_KEY once for a 30-day HttpOnly signed cookie
+  // Protected by same-origin check + D1 per-IP brute-force lockout (5 failed tries / 15 min)
   if (action === 'login') {
+    if (!isSameOriginRequest(request)) {
+      return json({ error: 'Invalid request origin.' }, 403)
+    }
+    const ipHash = await getClientIpHash(request)
+    const rl = await checkRateLimit(env, 'admin_login', ipHash, { maxHits: 5, windowSeconds: 900 })
+    if (!rl.allowed) {
+      return new Response(
+        JSON.stringify({
+          error: `Too many failed login attempts. Try again in ${Math.ceil(rl.retryAfterSeconds / 60)} minute(s).`,
+        }),
+        {
+          status: 429,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Retry-After': String(rl.retryAfterSeconds),
+            'Cache-Control': 'no-store',
+          },
+        }
+      )
+    }
     const ok = await verifyAdminApiKey(body.apiKey, env)
     if (!ok) {
       return json({ error: 'Invalid Editor Key.' }, 401)
     }
+    await clearRateLimit(env, 'admin_login', ipHash)
     const token = await createAdminSessionToken(env)
     return new Response(JSON.stringify({ ok: true, expiresInDays: 30 }), {
       status: 200,
@@ -285,8 +313,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
     })
   }
 
-  // Session logout: clear HttpOnly cookie immediately
+  // Session logout: clear HttpOnly cookie immediately (same-origin protected)
   if (action === 'logout') {
+    if (!isSameOriginRequest(request)) {
+      return json({ error: 'Invalid request origin.' }, 403)
+    }
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: {
