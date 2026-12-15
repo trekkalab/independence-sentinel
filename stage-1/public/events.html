@@ -14,7 +14,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css" />
+  <link rel="stylesheet" href="/site.css?v=20261215b" />
   <script src="/clarity.js" defer></script>
 
   <!-- Google 2026 Event Guidelines: CollectionPage + BreadcrumbList (single-event Event JSON-LD reserved for leaf pages) -->
@@ -486,6 +486,10 @@
       color: var(--sentinel-ink-muted);
     }
 
+    [hidden] { display: none !important; }
+    .age-gate-backdrop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(20, 17, 14, 0.92); padding: 20px; }
+    .age-gate-backdrop[hidden] { display: none !important; }
+
     @media (min-width: 768px) {
       .shell { width: 90%; padding: 26px 0 56px; }
       .sheet { padding: 34px 40px; }
@@ -505,17 +509,42 @@
 <body data-page-type="events_board">
   <a class="skip-link" href="#main-content">Skip to events</a>
 
-  <div id="age-gate-modal" class="age-gate-backdrop" role="dialog" aria-modal="true" aria-labelledby="age-gate-heading" hidden>
+  <div id="age-gate-modal" class="age-gate-backdrop" data-gate-mode="overlay" role="dialog" aria-modal="true" aria-labelledby="age-gate-heading" aria-describedby="age-gate-desc" hidden>
     <div class="age-gate-dialog">
       <div class="age-gate-kicker">Age Verification Required &middot; 21+</div>
-      <h2 id="age-gate-heading">Are you 21 or older?</h2>
-      <p>
-        This listing features an alcohol-related tasting or 21+ venue event. Please confirm you are of legal drinking age in Missouri to view the details.
+      <h2 id="age-gate-heading">Verify Your Age to Continue</h2>
+      <p id="age-gate-desc">
+        This event involves alcohol or a 21+ venue. Please enter your date of birth to confirm you are of legal drinking age in Missouri before viewing the details.
       </p>
-      <div class="age-gate-actions">
-        <button id="age-gate-confirm" type="button" class="age-gate-primary">I am 21 or older &mdash; Continue</button>
-        <button id="age-gate-cancel" type="button" class="age-gate-secondary">Under 21 &mdash; Go Back</button>
-      </div>
+      <form id="age-gate-form" novalidate>
+        <fieldset class="age-dob-fieldset">
+          <legend class="age-dob-legend">Date of Birth</legend>
+          <div class="age-dob-grid">
+            <div class="age-dob-field">
+              <label for="age-dob-month">Month</label>
+              <input id="age-dob-month" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="MM" autocomplete="bday-month" aria-label="Birth month (two digits)" required />
+            </div>
+            <div class="age-dob-field">
+              <label for="age-dob-day">Day</label>
+              <input id="age-dob-day" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="DD" autocomplete="bday-day" aria-label="Birth day (two digits)" required />
+            </div>
+            <div class="age-dob-field">
+              <label for="age-dob-year">Year</label>
+              <input id="age-dob-year" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" autocomplete="bday-year" aria-label="Birth year (four digits)" required />
+            </div>
+          </div>
+        </fieldset>
+        <label class="age-remember-row" for="age-remember">
+          <input id="age-remember" type="checkbox" />
+          <span>Remember me on this device for 30 days</span>
+        </label>
+        <div id="age-gate-error" class="age-gate-error" role="alert" aria-live="assertive" hidden></div>
+        <div class="age-gate-actions">
+          <button id="age-gate-confirm" type="submit" class="age-gate-primary">Verify 21+ &amp; View Event</button>
+          <button id="age-gate-cancel" type="button" class="age-gate-secondary">Under 21 &mdash; Stay on All-Ages Calendar</button>
+        </div>
+      </form>
+      <p class="age-gate-legal">Please enjoy responsibly. Valid government ID required at the venue.</p>
     </div>
   </div>
 
@@ -645,7 +674,7 @@
   </div>
 
   <script src="/share.js" defer></script>
-  <script src="/age-gate.js" defer></script>
-  <script src="/events.js" defer></script>
+  <script src="/age-gate.js?v=20261215b" defer></script>
+  <script src="/events.js?v=20261215b" defer></script>
 </body>
 </html>

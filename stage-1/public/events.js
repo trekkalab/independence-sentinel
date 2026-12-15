@@ -604,13 +604,10 @@
     })
   }
 
-  // Re-render cards immediately if user confirms 21+ gate while on /events
-  var ageConfirm = document.getElementById('age-gate-confirm')
-  if (ageConfirm) {
-    ageConfirm.addEventListener('click', function () {
-      window.setTimeout(render, 20)
-    })
-  }
+  // Re-render cards immediately if user verifies 21+ DOB while on /events
+  document.addEventListener('sentinel:age-verified', function () {
+    render()
+  })
 
   readFiltersFromUrl()
   renderSkeletons()

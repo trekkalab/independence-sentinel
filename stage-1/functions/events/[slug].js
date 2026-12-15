@@ -21,7 +21,7 @@ const CATEGORY_LABELS = {
   schools: 'High School Events',
 }
 
-export async function onRequestGet({ params, env }) {
+export async function onRequestGet({ request, params, env }) {
   const slug = String(params.slug || '').trim().toLowerCase()
   if (!slug || !/^[a-z0-9-]+$/.test(slug) || !env.DB) {
     return renderNotFound()
@@ -43,23 +43,55 @@ export async function onRequestGet({ params, env }) {
       return renderNotFound()
     }
 
-    const relatedRes = await env.DB.prepare(
-      `SELECT slug, title, start_date, date_display, venue, price, category_slug, image_url
-         FROM events
-        WHERE status = 'approved' AND publish_to_site = 1 AND slug != ?
-        ORDER BY CASE WHEN category_slug = ? THEN 0 ELSE 1 END, start_date ASC
-        LIMIT 3`
-    )
+    const isAgeRestricted = Number(ev.age_restricted) === 1
+    const cookieHeader = request.headers.get('Cookie') || ''
+    const isAge21Verified = /(?:^|;\s*)sentinel_age_21=1(?:;|$)/.test(cookieHeader)
+
+    // Best practice (DISCUS / FTC / Step 126): on 21+ events, show the blocking
+    // popup verification modal BEFORE the details page content is ever loaded.
+    if (isAgeRestricted && !isAge21Verified) {
+      return new Response(renderAgeGatePage(ev), {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'private, no-store, max-age=0',
+          Vary: 'Cookie',
+        },
+      })
+    }
+
+    const relatedSql = isAgeRestricted
+      ? `SELECT slug, title, start_date, date_display, venue, price, category_slug, image_url
+           FROM events
+          WHERE status = 'approved' AND publish_to_site = 1 AND slug != ?
+          ORDER BY CASE WHEN category_slug = ? THEN 0 ELSE 1 END, start_date ASC
+          LIMIT 3`
+      : `SELECT slug, title, start_date, date_display, venue, price, category_slug, image_url
+           FROM events
+          WHERE status = 'approved' AND publish_to_site = 1 AND slug != ?
+            AND COALESCE(age_restricted, 0) = 0
+          ORDER BY CASE WHEN category_slug = ? THEN 0 ELSE 1 END, start_date ASC
+          LIMIT 3`
+
+    const relatedRes = await env.DB.prepare(relatedSql)
       .bind(slug, ev.category_slug)
       .all()
 
     const related = relatedRes.results || []
+    const headers = isAgeRestricted
+      ? {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'private, no-store, max-age=0',
+          Vary: 'Cookie',
+        }
+      : {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        }
+
     return new Response(renderEventHtml(ev, related), {
       status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'public, max-age=300',
-      },
+      headers,
     })
   } catch (err) {
     console.error('GET /events/:slug error:', err)
@@ -176,23 +208,6 @@ function renderEventHtml(ev, related) {
       </section>`
     : ''
 
-  const ageGateModalHtml = isAgeRestricted
-    ? `
-  <div id="age-gate-modal" class="age-gate-backdrop" role="dialog" aria-modal="true" aria-labelledby="age-gate-heading">
-    <div class="age-gate-dialog">
-      <div class="age-gate-kicker">Age Verification Required &middot; 21+</div>
-      <h2 id="age-gate-heading">Are you 21 or older?</h2>
-      <p>
-        This listing features an alcohol-related tasting or 21+ venue event. Please confirm you are of legal drinking age in Missouri to view the details.
-      </p>
-      <div class="age-gate-actions">
-        <button id="age-gate-confirm" type="button" class="age-gate-primary">I am 21 or older &mdash; View Event</button>
-        <a id="age-gate-cancel" class="age-gate-secondary" href="/events">Under 21 &mdash; Return to All-Ages Events</a>
-      </div>
-    </div>
-  </div>`
-    : ''
-
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -214,7 +229,7 @@ function renderEventHtml(ev, related) {
   <meta name="twitter:description" content="${escAttr(metaDesc)}" />
   ${absImageUrl ? `<meta name="twitter:image" content="${escAttr(absImageUrl)}" />` : ''}
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css" />
+  <link rel="stylesheet" href="/site.css?v=20261215b" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -287,7 +302,6 @@ function renderEventHtml(ev, related) {
 </head>
 <body data-page-type="event_detail">
   <a class="skip-link" href="#main-content">Skip to event details</a>
-  ${ageGateModalHtml}
 
   <nav class="site-nav" aria-label="Site navigation">
     <div class="site-nav-inner">
@@ -310,7 +324,7 @@ function renderEventHtml(ev, related) {
         <a href="/events">&larr; All Events</a>
       </div>
 
-      <div${isAgeRestricted ? ' id="age-gated-body" class="is-age-locked"' : ''}>
+      <div>
         <article class="hero-grid${absImageUrl ? ' has-media' : ''}">
           ${
             absImageUrl
@@ -387,7 +401,93 @@ function renderEventHtml(ev, related) {
   </div>
 
   <script src="/share.js" defer></script>
-  ${isAgeRestricted ? '<script src="/age-gate.js" defer></script>' : ''}
+</body>
+</html>`
+}
+
+function renderAgeGatePage(ev) {
+  const canonicalUrl = `${SITE_ORIGIN}/events/${encodeURIComponent(ev.slug)}`
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>21+ Age Verification — ${escHtml(ev.title)} | The Independence Sentinel</title>
+  <meta name="description" content="Age verification required (21+) before viewing this alcohol-related event listing on The Independence Sentinel." />
+  <link rel="canonical" href="${escAttr(canonicalUrl)}" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/site.css?v=20261215b" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: #181512; color: #1f1c18; font-family: var(--sentinel-font-sans, sans-serif); }
+    .age-gate-backdrop { position: fixed; inset: 0; z-index: 9999; background: #181512; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+    .age-gate-dialog { width: 100%; max-width: 480px; background: #fbf7ef; border: 2px solid #181512; border-top: 6px solid #4a151b; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45); padding: 28px 26px 24px; text-align: center; }
+    .age-gate-brand { font-family: var(--sentinel-font-serif, Georgia, serif); font-size: 0.95rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #5c554b; margin-bottom: 10px; }
+    .age-gate-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #6b1d26; }
+    .age-gate-dialog h1 { margin: 10px 0 8px; font-family: var(--sentinel-font-serif, Georgia, serif); font-size: 1.65rem; font-weight: 800; color: #181512; line-height: 1.18; }
+    .age-gate-dialog p { margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #38332c; }
+    .age-dob-fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+    .age-dob-legend { width: 100%; margin-bottom: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #5c554b; text-align: center; }
+    .age-dob-grid { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 10px; }
+    .age-dob-field { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+    .age-dob-field label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #5c554b; }
+    .age-dob-field input { width: 100%; padding: 11px 10px; border: 1.5px solid #b9ad99; background: #fff; color: #181512; font-size: 16px; font-weight: 700; text-align: center; letter-spacing: 0.06em; }
+    .age-remember-row { display: inline-flex; align-items: center; gap: 8px; margin: 2px 0 16px; font-size: 12.5px; color: #5c554b; cursor: pointer; }
+    .age-remember-row input { width: 16px; height: 16px; accent-color: #181512; }
+    .age-gate-error { margin: 0 0 14px; padding: 10px 12px; background: #fef2f2; border: 1px solid #fecaca; border-left: 3px solid #991b1b; color: #991b1b; font-size: 13px; font-weight: 700; text-align: left; }
+    .age-gate-actions { display: flex; flex-direction: column; gap: 10px; }
+    .age-gate-primary { width: 100%; border: 1.5px solid #181512; background: #181512; color: #f4ede0; padding: 13px 18px; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
+    .age-gate-primary:hover { background: #785a24; border-color: #785a24; }
+    .age-gate-secondary { display: block; width: 100%; border: 1px solid #b9ad99; background: #f4ede0; color: #1f1c18; padding: 11px 16px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+    .age-gate-secondary:hover { background: #ece3d1; color: #181512; }
+    .age-gate-legal { margin: 14px 0 0; font-size: 11.5px; color: #5c554b; }
+  </style>
+</head>
+<body class="age-gate-open" data-page-type="event_age_gate">
+  <main id="age-gate-modal" class="age-gate-backdrop" data-gate-mode="page" role="dialog" aria-modal="true" aria-labelledby="age-gate-heading" aria-describedby="age-gate-desc">
+    <div class="age-gate-dialog">
+      <div class="age-gate-brand">The Independence Sentinel</div>
+      <div class="age-gate-kicker">Age Verification Required &middot; 21+</div>
+      <h1 id="age-gate-heading">Verify Your Age to View This Event</h1>
+      <p id="age-gate-desc">
+        This listing involves alcohol or a 21+ venue. Please enter your date of birth to confirm you are of legal drinking age in Missouri before the event details load.
+      </p>
+      <form id="age-gate-form" novalidate>
+        <fieldset class="age-dob-fieldset">
+          <legend class="age-dob-legend">Date of Birth</legend>
+          <div class="age-dob-grid">
+            <div class="age-dob-field">
+              <label for="age-dob-month">Month</label>
+              <input id="age-dob-month" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="MM" autocomplete="bday-month" aria-label="Birth month (two digits)" required />
+            </div>
+            <div class="age-dob-field">
+              <label for="age-dob-day">Day</label>
+              <input id="age-dob-day" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="DD" autocomplete="bday-day" aria-label="Birth day (two digits)" required />
+            </div>
+            <div class="age-dob-field">
+              <label for="age-dob-year">Year</label>
+              <input id="age-dob-year" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" autocomplete="bday-year" aria-label="Birth year (four digits)" required />
+            </div>
+          </div>
+        </fieldset>
+        <label class="age-remember-row" for="age-remember">
+          <input id="age-remember" type="checkbox" />
+          <span>Remember me on this device for 30 days</span>
+        </label>
+        <div id="age-gate-error" class="age-gate-error" role="alert" aria-live="assertive" hidden></div>
+        <div class="age-gate-actions">
+          <button id="age-gate-confirm" type="submit" class="age-gate-primary">Verify 21+ &amp; Load Event Details</button>
+          <a id="age-gate-cancel" class="age-gate-secondary" href="/events">Under 21 &mdash; Return to All-Ages Events</a>
+        </div>
+      </form>
+      <p class="age-gate-legal">Please enjoy responsibly. Valid government ID required at the venue.</p>
+    </div>
+  </main>
+  <script src="/age-gate.js?v=20261215b" defer></script>
 </body>
 </html>`
 }
