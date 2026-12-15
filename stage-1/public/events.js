@@ -67,6 +67,7 @@
   var chips = Array.prototype.slice.call(document.querySelectorAll('.cat-chip'))
   var cityBtns = Array.prototype.slice.call(document.querySelectorAll('.city-chip'))
   var areaBtns = Array.prototype.slice.call(document.querySelectorAll('.area-chip[data-area]'))
+  var areasGroup = document.getElementById('independence-areas-group')
   var timeBtns = Array.prototype.slice.call(document.querySelectorAll('.time-pill'))
 
   if (!board) return
@@ -155,7 +156,8 @@
 
     activeCategory = CATEGORY_LABELS[cat] ? cat : ''
     activeCity = CITY_LABELS[city] ? city : ''
-    activeArea = AREA_MATCHERS[area] ? area : ''
+    activeArea =
+      (!activeCity || activeCity === 'independence') && AREA_MATCHERS[area] ? area : ''
     activeTimeframe = time === 'weekend' || time === 'week' ? time : 'all'
 
     if (searchInput) searchInput.value = q
@@ -165,6 +167,10 @@
   }
 
   function syncControlStates() {
+    var showIndyAreas = !activeCity || activeCity === 'independence'
+    if (!showIndyAreas && activeArea) activeArea = ''
+    if (areasGroup) areasGroup.hidden = !showIndyAreas
+
     chips.forEach(function (c) {
       var on = (c.getAttribute('data-category') || '') === activeCategory
       c.classList.toggle('is-active', on)
@@ -269,6 +275,13 @@
     board.appendChild(grid)
   }
 
+  function fallbackGraphicFor(catSlug) {
+    if (typeof window.sentinelFallbackImgUrl === 'function') {
+      return window.sentinelFallbackImgUrl(catSlug)
+    }
+    return '/images/fallbacks/' + (CATEGORY_LABELS[catSlug] ? catSlug : 'default') + '.svg'
+  }
+
   function renderCard(ev) {
     var isAgeGated = Number(ev.age_restricted) === 1
     var isLocked = isAgeGated && !isAge21Verified()
@@ -283,37 +296,39 @@
     var detailPath = '/events/' + encodeURIComponent(ev.slug)
     var detailFullUrl = 'https://independencesentinel.com' + detailPath
 
-    if (ev.image_url) {
-      var media = document.createElement('a')
-      media.className = 'card-media'
-      media.href = detailPath
-      media.setAttribute('data-track-event', 'event_card_click')
-      var img = document.createElement('img')
-      img.src = ev.image_url
-      img.alt = (ev.title || 'Local event') + (ev.venue ? ' at ' + ev.venue : '')
-      img.loading = 'lazy'
-      img.decoding = 'async'
-      img.referrerPolicy = 'no-referrer'
-      img.addEventListener('error', function () {
-        if (media.parentNode) media.parentNode.removeChild(media)
-      })
-      media.appendChild(img)
+    var media = document.createElement('a')
+    media.className = 'card-media'
+    media.href = detailPath
+    media.setAttribute('data-track-event', 'event_card_click')
+    var img = document.createElement('img')
+    img.src = ev.image_url || fallbackGraphicFor(ev.category_slug)
+    img.setAttribute('data-fallback-cat', ev.category_slug || 'default')
+    if (!ev.image_url) img.setAttribute('data-fallback-applied', '1')
+    img.alt = (ev.title || 'Local event') + (ev.venue ? ' at ' + ev.venue : '')
+    img.loading = 'lazy'
+    img.decoding = 'async'
+    img.referrerPolicy = 'no-referrer'
+    img.addEventListener('error', function () {
+      if (img.getAttribute('data-fallback-applied') === '1') return
+      img.setAttribute('data-fallback-applied', '1')
+      img.src = fallbackGraphicFor(ev.category_slug)
+    })
+    media.appendChild(img)
 
-      if (isLocked) {
-        var overlay = document.createElement('div')
-        overlay.className = 'age-lock-overlay'
-        var lockBtn = document.createElement('button')
-        lockBtn.type = 'button'
-        lockBtn.className = 'age-lock-btn'
-        lockBtn.setAttribute('data-age-unlock-btn', '1')
-        lockBtn.setAttribute('data-target-href', detailPath)
-        lockBtn.textContent = '21+ Verify Age to View'
-        overlay.appendChild(lockBtn)
-        media.appendChild(overlay)
-      }
-
-      card.appendChild(media)
+    if (isLocked) {
+      var overlay = document.createElement('div')
+      overlay.className = 'age-lock-overlay'
+      var lockBtn = document.createElement('button')
+      lockBtn.type = 'button'
+      lockBtn.className = 'age-lock-btn'
+      lockBtn.setAttribute('data-age-unlock-btn', '1')
+      lockBtn.setAttribute('data-target-href', detailPath)
+      lockBtn.textContent = '21+ Verify Age to View'
+      overlay.appendChild(lockBtn)
+      media.appendChild(overlay)
     }
+
+    card.appendChild(media)
 
     var strip = document.createElement('div')
     strip.className = 'card-strip'

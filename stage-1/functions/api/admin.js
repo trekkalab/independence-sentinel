@@ -10,6 +10,7 @@
 
 import { sanitizeText, validatePublicUrl } from '../lib/sanitize.js'
 import { validateEventImageUrl, extractEventImageFromUrl } from '../lib/extract-image.js'
+import { mirrorImageToR2 } from '../lib/mirror-image.js'
 import {
   verifyAdminApiKey,
   createAdminSessionToken,
@@ -193,10 +194,11 @@ export async function onRequestPost({ request, env }) {
             ? 1
             : 0
           : detectAgeRestricted(sub.event_name, sub.venue, sub.description, sub.verify_url)
-      const imageUrl =
-        validateEventImageUrl(body.imageUrl) || (await extractEventImageFromUrl(sub.verify_url))
       const eventId = crypto.randomUUID()
       const slug = makeSlug(sub.event_name, startDate, eventId.slice(0, 6))
+      const rawImageUrl =
+        validateEventImageUrl(body.imageUrl) || (await extractEventImageFromUrl(sub.verify_url))
+      const imageUrl = rawImageUrl ? await mirrorImageToR2(rawImageUrl, slug, env) : null
       const dedupeKey = `${slugifyBase(sub.event_name)}|${startDate}`
 
       await env.DB.prepare(
@@ -296,12 +298,16 @@ export async function onRequestPost({ request, env }) {
         body.sentinelTake !== undefined
           ? sanitizeText(body.sentinelTake, 360)
           : existing.sentinel_take
-      const imageUrl =
+      const candidateImageUrl =
         body.imageUrl !== undefined
           ? String(body.imageUrl || '').trim()
             ? validateEventImageUrl(body.imageUrl) || existing.image_url
             : null
           : existing.image_url
+      const imageUrl =
+        candidateImageUrl && nextStatus !== 'rejected'
+          ? await mirrorImageToR2(candidateImageUrl, existing.slug || title, env)
+          : candidateImageUrl
       const verifiedBy = nextStatus === 'approved' ? existing.verified_by || reviewer : existing.verified_by
       const verifiedAt = nextStatus === 'approved' ? existing.verified_at || now : existing.verified_at
 
@@ -356,11 +362,11 @@ export async function onRequestPost({ request, env }) {
         return json({ error: 'Title, ISO start date, date display, venue, and public URL are required.' }, 400)
       }
 
-      const imageUrl =
-        validateEventImageUrl(body.imageUrl) || (await extractEventImageFromUrl(verifyUrl))
-
       const id = crypto.randomUUID()
       const slug = makeSlug(title, startDate, id.slice(0, 6))
+      const rawImageUrl =
+        validateEventImageUrl(body.imageUrl) || (await extractEventImageFromUrl(verifyUrl))
+      const imageUrl = rawImageUrl ? await mirrorImageToR2(rawImageUrl, slug, env) : null
       const dedupeKey = `${slugifyBase(title)}|${startDate}`
 
       await env.DB.prepare(
@@ -399,11 +405,34 @@ export async function onRequestPost({ request, env }) {
       if (!targetUrl) {
         return json({ error: 'A valid public https:// source URL is required.' }, 400)
       }
-      const imageUrl = await extractEventImageFromUrl(targetUrl)
-      if (!imageUrl) {
+      const extracted = await extractEventImageFromUrl(targetUrl)
+      if (!extracted) {
         return json({ ok: false, imageUrl: null, error: 'No event photo found on that source page.' }, 200)
       }
-      return json({ ok: true, imageUrl })
+      const mirrored = await mirrorImageToR2(extracted, body.slug || 'imported', env)
+      return json({ ok: true, imageUrl: mirrored || extracted })
+    }
+
+    if (action === 'mirror_all_images') {
+      const rows = await env.DB.prepare(
+        `SELECT id, slug, image_url FROM events
+          WHERE status = 'approved' AND image_url LIKE 'http%'
+          LIMIT 50`
+      ).all()
+      let mirrored = 0
+      let failed = 0
+      for (const row of rows.results || []) {
+        const nextUrl = await mirrorImageToR2(row.image_url, row.slug || row.id, env)
+        if (nextUrl && nextUrl.startsWith('/api/media/')) {
+          await env.DB.prepare(`UPDATE events SET image_url = ?, updated_at = datetime('now') WHERE id = ?`)
+            .bind(nextUrl, row.id)
+            .run()
+          mirrored++
+        } else {
+          failed++
+        }
+      }
+      return json({ ok: true, scanned: (rows.results || []).length, mirrored, failed })
     }
 
     if (action === 'trigger_gather') {

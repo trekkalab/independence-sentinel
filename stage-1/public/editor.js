@@ -437,10 +437,52 @@
     previewImg.className = 'img-preview'
     previewImg.alt = ev.title || 'Event photo'
     previewImg.referrerPolicy = 'no-referrer'
+
+    var imgHealth = document.createElement('div')
+    imgHealth.className = 'meta'
+    imgHealth.style.marginTop = '4px'
+    imgHealth.hidden = true
+
+    function updateImgHealth(stateType, urlVal) {
+      if (!urlVal) {
+        imgHealth.hidden = false
+        imgHealth.style.color = '#5c554b'
+        imgHealth.textContent = 'No photo set — branded Sentinel category graphic will display on the site.'
+        return
+      }
+      if (stateType === 'error') {
+        imgHealth.hidden = false
+        imgHealth.style.color = '#991b1b'
+        imgHealth.style.fontWeight = '700'
+        imgHealth.textContent =
+          '⚠ Image failed to load from source — click Import Photo, paste a working URL, or clear it (branded fallback will show on site).'
+      } else if (stateType === 'ok') {
+        imgHealth.hidden = false
+        imgHealth.style.fontWeight = '600'
+        if (urlVal.indexOf('/api/media/') === 0 || urlVal.indexOf('/images/') === 0) {
+          imgHealth.style.color = '#1f5c35'
+          imgHealth.textContent = '✓ Mirrored on Sentinel CDN (protected from broken links)'
+        } else {
+          imgHealth.style.color = '#785a24'
+          imgHealth.textContent = 'Source photo loaded — will auto-mirror to Sentinel CDN on Save / Approve.'
+        }
+      }
+    }
+
+    previewImg.addEventListener('load', function () {
+      previewImg.hidden = false
+      updateImgHealth('ok', previewImg.getAttribute('src') || '')
+    })
+    previewImg.addEventListener('error', function () {
+      previewImg.hidden = true
+      updateImgHealth('error', previewImg.getAttribute('src') || '')
+    })
+
     if (ev.image_url) {
       previewImg.src = ev.image_url
     } else {
       previewImg.hidden = true
+      updateImgHealth('empty', '')
     }
     topInfo.appendChild(previewImg)
 
@@ -469,6 +511,7 @@
     a.textContent = 'Verify Link: ' + ev.verify_url
     linkWrap.appendChild(a)
     infoStack.appendChild(linkWrap)
+    infoStack.appendChild(imgHealth)
 
     topInfo.appendChild(infoStack)
     card.appendChild(topInfo)

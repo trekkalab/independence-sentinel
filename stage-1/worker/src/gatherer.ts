@@ -73,7 +73,7 @@ export const INDEPENDENCE_SOURCES: GatherSource[] = [
   // Eastern Jackson County neighboring cities & regional libraries
   {
     name: 'City of Blue Springs',
-    url: 'https://www.bluespringsmo.gov/calendar/',
+    url: 'https://www.bluespringsmo.gov/government/parks___recreation/special_events.php',
     allowedHost: 'bluespringsmo.gov',
     fallbackCategory: 'community',
     mode: 'html',
@@ -104,16 +104,16 @@ export const INDEPENDENCE_SOURCES: GatherSource[] = [
     cityLabel: 'Grain Valley',
   },
   {
-    name: 'Raytown Area Chamber',
-    url: 'https://raytownchamber.com/events/',
-    allowedHost: 'raytownchamber.com',
+    name: 'City of Raytown',
+    url: 'https://www.raytown.mo.us/calendar/',
+    allowedHost: 'raytown.mo.us',
     fallbackCategory: 'community',
     mode: 'html',
     cityLabel: 'Raytown',
   },
   {
     name: 'City of Oak Grove',
-    url: 'https://cityofoakgrove.com/calendar.aspx',
+    url: 'https://cityofoakgrove.com/RSSFeed.aspx?ModID=58&CID=All-calendar.xml',
     allowedHost: 'cityofoakgrove.com',
     fallbackCategory: 'community',
     mode: 'html',
@@ -121,7 +121,7 @@ export const INDEPENDENCE_SOURCES: GatherSource[] = [
   },
   {
     name: 'Mid-Continent Public Library',
-    url: 'https://www.mymcpl.org/programs',
+    url: 'https://www.mymcpl.org/programs/this-weekend',
     allowedHost: 'mymcpl.org',
     fallbackCategory: 'family',
     mode: 'html',
@@ -223,7 +223,7 @@ export async function runEventGatherer(
       if (src.mode === 'jsonld') {
         extracted = await extractEventsFromJsonLdList(rawText, src)
       } else {
-        const cleanedText = cleanSourceBody(rawText, src.mode, src.url).slice(0, 16000)
+        const cleanedText = cleanSourceBody(rawText, src.mode, src.url).slice(0, 24000)
         if (cleanedText.length < 40) {
           details.push({ source: src.name, ok: true, extracted: 0, inserted: 0, note: 'No readable text' })
           return
@@ -675,12 +675,50 @@ function cleanSourceBody(raw: string, mode: 'html' | 'json', baseUrl: string): s
     }
   }
 
-  // Preserve event detail links & non-logo image URLs inline so the extractor maps them accurately
+  // Cleanly parse RSS / XML calendar feeds (e.g. CivicPlus RSSFeed.aspx)
+  if (/^\s*(?:<\?xml|<rss\b)/i.test(raw)) {
+    const items = Array.from(raw.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi))
+    if (items.length > 0) {
+      return items
+        .slice(0, 30)
+        .map((m) => {
+          const block = m[1]
+          const grab = (tag: string) => {
+            const hit = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'))
+            return hit
+              ? cleanField(hit[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'), 360)
+              : ''
+          }
+          const title = grab('title')
+          const link = grab('link')
+          const desc = grab('description')
+          const eventDates = grab('calendarEvent:EventDates')
+          const eventTimes = grab('calendarEvent:EventTimes')
+          const location = grab('calendarEvent:Location')
+          return [
+            title,
+            eventDates,
+            eventTimes,
+            location,
+            desc,
+            link ? `[URL:${link}]` : '',
+          ]
+            .filter(Boolean)
+            .join(' | ')
+        })
+        .join('\n')
+    }
+  }
+
+  // Preserve event detail links & non-logo image URLs inline while stripping nav/header/footer chrome
   const withMediaHints = raw
     .normalize('NFKC')
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
     .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, ' ')
+    .replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, ' ')
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<img\b[^>]+(?:data-src|data-image|src)=["']([^"']+)["'][^>]*>/gi, (_m, src) => {
       const img = validateEventImageUrl(src, baseUrl)
@@ -689,7 +727,7 @@ function cleanSourceBody(raw: string, mode: 'html' | 'json', baseUrl: string): s
     .replace(/<a\b[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href, inner) => {
       const text = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
       if (!text) return ' '
-      if (/\/events?\/|\/detail\//i.test(href)) {
+      if (/\/events?\/|\/detail\/|\/program/i.test(href)) {
         const resolved = resolveSafeUrl(href, baseUrl)
         return resolved ? ` ${text} [URL:${resolved}] ` : ` ${text} `
       }

@@ -182,6 +182,8 @@ function renderEventHtml(ev, related) {
     ],
   }).replace(/</g, '\\u003c')
 
+  const fallbackImgPath = `/images/fallbacks/${CATEGORY_LABELS[ev.category_slug] ? ev.category_slug : 'default'}.svg`
+  const heroImgSrc = ev.image_url || fallbackImgPath
   const relatedHtml = related.length
     ? `
       <section class="related-section" aria-labelledby="related-heading">
@@ -189,19 +191,19 @@ function renderEventHtml(ev, related) {
         <div class="related-grid">
           ${related
             .map(
-              (r) => `
+              (r) => {
+                const relFallback = `/images/fallbacks/${CATEGORY_LABELS[r.category_slug] ? r.category_slug : 'default'}.svg`
+                const relSrc = r.image_url || relFallback
+                return `
             <article class="rel-card">
-              ${
-                r.image_url
-                  ? `<a class="rel-media" href="/events/${escAttr(r.slug)}"><img src="${escAttr(r.image_url)}" alt="${escAttr(r.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></a>`
-                  : ''
-              }
+              <a class="rel-media" href="/events/${escAttr(r.slug)}"><img src="${escAttr(relSrc)}" data-fallback-cat="${escAttr(r.category_slug || 'default')}"${r.image_url ? '' : ' data-fallback-applied="1"'} alt="${escAttr(r.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></a>
               <div class="rel-body">
                 <div class="rel-meta">${escHtml(r.date_display || r.start_date)}</div>
                 <h3 class="rel-title"><a href="/events/${escAttr(r.slug)}">${escHtml(r.title)}</a></h3>
                 <div class="rel-venue">${escHtml(r.venue)}</div>
               </div>
             </article>`
+              }
             )
             .join('')}
         </div>
@@ -330,14 +332,10 @@ function renderEventHtml(ev, related) {
       </div>
 
       <div>
-        <article class="hero-grid${absImageUrl ? ' has-media' : ''}">
-          ${
-            absImageUrl
-              ? `<div class="hero-media">
-                   <img src="${escAttr(ev.image_url)}" alt="${escAttr(`${ev.title} at ${ev.venue}`)}" width="1200" height="675" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" />
-                 </div>`
-              : ''
-          }
+        <article class="hero-grid has-media">
+          <div class="hero-media">
+            <img src="${escAttr(heroImgSrc)}" data-fallback-cat="${escAttr(ev.category_slug || 'default')}"${ev.image_url ? '' : ' data-fallback-applied="1"'} alt="${escAttr(`${ev.title} at ${ev.venue}`)}" width="1200" height="675" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" />
+          </div>
           <div>
             <div class="badge-row">
               ${isAgeRestricted ? '<span class="badge-21">21+ Only</span>' : ''}
@@ -405,6 +403,7 @@ function renderEventHtml(ev, related) {
     </main>
   </div>
 
+  <script src="/img-fallback.js" defer></script>
   <script src="/share.js" defer></script>
   <script src="/pwa.js" defer></script>
 </body>
