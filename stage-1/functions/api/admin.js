@@ -29,6 +29,13 @@ const VALID_CATEGORIES = new Set([
   'schools',
 ])
 
+const ALCOHOL_AGE_GATE_RE =
+  /\b(whiskey|whisky|bourbon|scotch|cocktail|cocktails|bar|brewery|winery|tasting|spirits|distiller|distillery|pub|taproom|wine|beer|liquor|vodka|gin|rum|tequila|mezcal|old fashioned|21\+|sentinel room|sentinel['’]s reserve)\b/i
+
+function detectAgeRestricted(...fields) {
+  return ALCOHOL_AGE_GATE_RE.test(fields.filter(Boolean).join(' ')) ? 1 : 0
+}
+
 export async function onRequestGet({ request, env }) {
   if (!(await isAdminRequestAuthorized(request, env))) {
     return json({ error: 'Unauthorized' }, 401)
@@ -64,7 +71,7 @@ export async function onRequestGet({ request, env }) {
       env.DB.prepare(
         `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
                 verify_url, image_url, description, sentinel_take, source_type, source_name,
-                status, publish_to_site, featured_in_newsletter, ai_flags,
+                status, publish_to_site, featured_in_newsletter, age_restricted, ai_flags,
                 verified_by, verified_at, created_at
            FROM events
           ORDER BY CASE status WHEN 'quarantined' THEN 0 WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 ELSE 3 END,
@@ -166,6 +173,12 @@ export async function onRequestPost({ request, env }) {
       const category = VALID_CATEGORIES.has(body.categorySlug) ? body.categorySlug : 'community'
       const sentinelTake = sanitizeText(body.sentinelTake || '', 300)
       const featured = body.featuredInNewsletter ? 1 : 0
+      const ageRestricted =
+        typeof body.ageRestricted === 'boolean'
+          ? body.ageRestricted
+            ? 1
+            : 0
+          : detectAgeRestricted(sub.event_name, sub.venue, sub.description, sub.verify_url)
       const imageUrl =
         validateEventImageUrl(body.imageUrl) || (await extractEventImageFromUrl(sub.verify_url))
       const eventId = crypto.randomUUID()
@@ -176,9 +189,9 @@ export async function onRequestPost({ request, env }) {
         `INSERT OR REPLACE INTO events
            (id, slug, title, start_date, date_display, venue, price, category_slug,
             verify_url, image_url, description, sentinel_take, source_type, source_name, dedupe_key,
-            status, publish_to_site, featured_in_newsletter, verified_by, verified_at, updated_at)
+            status, publish_to_site, featured_in_newsletter, age_restricted, verified_by, verified_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submission', 'Community Submission', ?,
-                 'approved', 1, ?, ?, ?, datetime('now'))`
+                 'approved', 1, ?, ?, ?, ?, datetime('now'))`
       )
         .bind(
           eventId,
@@ -195,6 +208,7 @@ export async function onRequestPost({ request, env }) {
           sentinelTake || null,
           dedupeKey,
           featured,
+          ageRestricted,
           reviewer,
           now
         )
@@ -208,7 +222,7 @@ export async function onRequestPost({ request, env }) {
         .bind(reviewer, now, subId)
         .run()
 
-      return json({ ok: true, eventId, slug, imageUrl: imageUrl || null })
+      return json({ ok: true, eventId, slug, imageUrl: imageUrl || null, ageRestricted })
     }
 
     if (action === 'reject_submission') {
@@ -247,6 +261,12 @@ export async function onRequestPost({ request, env }) {
             ? 1
             : 0
           : existing.featured_in_newsletter
+      const ageRestricted =
+        typeof body.ageRestricted === 'boolean'
+          ? body.ageRestricted
+            ? 1
+            : 0
+          : existing.age_restricted || 0
       const category = VALID_CATEGORIES.has(body.categorySlug)
         ? body.categorySlug
         : existing.category_slug
@@ -275,7 +295,7 @@ export async function onRequestPost({ request, env }) {
         `UPDATE events
             SET title = ?, start_date = ?, date_display = ?, venue = ?, price = ?,
                 category_slug = ?, image_url = ?, sentinel_take = ?, status = ?, publish_to_site = ?,
-                featured_in_newsletter = ?, verified_by = ?, verified_at = ?, updated_at = datetime('now')
+                featured_in_newsletter = ?, age_restricted = ?, verified_by = ?, verified_at = ?, updated_at = datetime('now')
           WHERE id = ?`
       )
         .bind(
@@ -290,13 +310,14 @@ export async function onRequestPost({ request, env }) {
           nextStatus,
           nextStatus === 'rejected' ? 0 : publishToSite,
           nextStatus === 'rejected' ? 0 : featured,
+          ageRestricted,
           verifiedBy,
           verifiedAt,
           id
         )
         .run()
 
-      return json({ ok: true, id, status: nextStatus, imageUrl: imageUrl || null })
+      return json({ ok: true, id, status: nextStatus, imageUrl: imageUrl || null, ageRestricted })
     }
 
     if (action === 'create_event') {
@@ -310,6 +331,12 @@ export async function onRequestPost({ request, env }) {
       const description = sanitizeText(body.description || '', 500, { allowNewlines: true })
       const sentinelTake = sanitizeText(body.sentinelTake || '', 360)
       const featured = body.featuredInNewsletter ? 1 : 0
+      const ageRestricted =
+        typeof body.ageRestricted === 'boolean'
+          ? body.ageRestricted
+            ? 1
+            : 0
+          : detectAgeRestricted(title, venue, description, verifyUrl)
 
       if (!title || !startDate || !dateDisplay || !venue || !verifyUrl) {
         return json({ error: 'Title, ISO start date, date display, venue, and public URL are required.' }, 400)
@@ -326,8 +353,8 @@ export async function onRequestPost({ request, env }) {
         `INSERT INTO events
            (id, slug, title, start_date, date_display, venue, price, category_slug,
             verify_url, image_url, description, sentinel_take, source_type, source_name, dedupe_key,
-            status, publish_to_site, featured_in_newsletter, verified_by, verified_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', 'Editorial Desk', ?, 'approved', 1, ?, ?, ?)`
+            status, publish_to_site, featured_in_newsletter, age_restricted, verified_by, verified_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', 'Editorial Desk', ?, 'approved', 1, ?, ?, ?, ?)`
       )
         .bind(
           id,
@@ -344,12 +371,13 @@ export async function onRequestPost({ request, env }) {
           sentinelTake || null,
           dedupeKey,
           featured,
+          ageRestricted,
           reviewer,
           now
         )
         .run()
 
-      return json({ ok: true, id, slug, imageUrl: imageUrl || null })
+      return json({ ok: true, id, slug, imageUrl: imageUrl || null, ageRestricted })
     }
 
     if (action === 'fetch_image') {

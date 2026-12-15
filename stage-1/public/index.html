@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Independence Sentinel — Independence, MO Weekend Guide</title>
-  <meta name="description" content="The Independence Sentinel is a free Thursday weekend guide for Independence, Missouri: 8 to 12 hand-checked local events with an editor's opinion." />
-  <meta property="og:title" content="The Independence Sentinel — Independence, MO Weekend Guide" />
-  <meta property="og:description" content="One email every Thursday morning: the eight or so things worth leaving the house for in Independence, Missouri this weekend. Free." />
+  <title>The Independence Sentinel — What’s Happening in Independence &amp; Eastern Jackson County</title>
+  <meta name="description" content="The Independence Sentinel is a free Thursday weekend guide focused on Independence, Missouri and Eastern Jackson County: 8 to 12 hand-checked local events with an editor's opinion." />
+  <meta property="og:title" content="The Independence Sentinel — Independence &amp; Eastern Jackson County Weekend Guide" />
+  <meta property="og:description" content="One free email every Thursday morning covering what's worth leaving the house for in Independence and Eastern Jackson County this weekend." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://independencesentinel.com/" />
   <link rel="canonical" href="https://independencesentinel.com/" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
   <link rel="stylesheet" href="/tokens.css" />
   <link rel="stylesheet" href="/site.css" />
@@ -133,56 +136,85 @@
       padding: 24px 18px;
     }
 
-    /* Masthead */
-    .edition-strip {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
+    /* 1891 Daily Sentinel Masthead (double rule above nameplate, ruled dateline bar underneath) */
+    .masthead-1891 {
+      border-top: 3px solid var(--sentinel-ink-black);
+      padding-top: 3px;
+    }
+    .masthead-1891-inner {
+      border-top: 1px solid var(--sentinel-ink-black);
+      text-align: center;
+      padding: 20px 0 14px;
+    }
+    .masthead-1891 h1 {
+      margin: 0;
+      font-family: var(--sentinel-font-serif);
+      font-size: clamp(1.85rem, 5.2vw, 3.65rem);
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      line-height: 1.04;
+      color: var(--sentinel-ink-black);
+      text-transform: uppercase;
+    }
+    .dateline-bar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px 12px;
       align-items: center;
-      gap: 6px 12px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--sentinel-rule-soft);
-      font-family: var(--sentinel-font-sans);
+      text-align: center;
+      padding: 8px 4px;
+      border-top: 3px double var(--sentinel-ink-black);
+      border-bottom: 1.5px solid var(--sentinel-ink-black);
+      font-family: var(--sentinel-font-serif);
       font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-primary);
+    }
+    .dateline-vol,
+    .dateline-ed {
+      font-family: var(--sentinel-font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--sentinel-ink-muted);
+    }
+    .dateline-center {
+      color: var(--sentinel-ink-black);
+      font-weight: 800;
+    }
+    .masthead-sub {
+      margin: 12px auto 0;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+      text-align: center;
+      font-family: var(--sentinel-font-sans);
+      font-size: 11.5px;
       font-weight: 700;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: var(--sentinel-ink-muted);
-    }
-    .edition-date {
-      color: var(--sentinel-ink-primary);
-      font-weight: 800;
-    }
-    .masthead {
-      text-align: center;
-      padding: 22px 0 18px;
-      border-bottom: 3px double var(--sentinel-rule-strong);
-    }
-    .masthead-kicker {
-      font-family: var(--sentinel-font-sans);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
       color: var(--sentinel-brass-deep);
     }
-    .masthead h1 {
-      margin: 10px 0 0;
-      font-size: clamp(2rem, 5.5vw, 3.75rem);
-      font-weight: 900;
-      letter-spacing: -0.02em;
-      line-height: 1.03;
-      color: var(--sentinel-ink-black);
+    .archive-plate {
+      margin: 0 0 26px;
+      padding: 12px;
+      background: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-rule-medium);
     }
-    .masthead-sub {
-      margin: 10px auto 0;
-      max-width: 660px;
+    .archive-plate img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid var(--sentinel-rule-soft);
+    }
+    .archive-plate figcaption {
+      margin-top: 10px;
       font-family: var(--sentinel-font-sans);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
+      font-size: 12.5px;
+      line-height: 1.55;
       color: var(--sentinel-ink-muted);
+      text-align: center;
     }
 
     /* Promise Intro */
@@ -666,6 +698,12 @@
     @media (min-width: 768px) {
       .shell { width: 90%; padding: 28px 0 52px; }
       .sheet { padding: 36px 40px; }
+      .dateline-bar {
+        grid-template-columns: 1fr auto 1fr;
+        text-align: center;
+      }
+      .dateline-vol { text-align: left; }
+      .dateline-ed { text-align: right; }
       .cards-grid.cols-2 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 20px;
@@ -676,10 +714,16 @@
     @media (min-width: 1024px) {
       .shell { width: 80%; padding: 36px 0 64px; }
       .sheet { padding: 46px 56px; }
+      .masthead-1891 h1 { letter-spacing: 0.14em; }
       .issue-lead-grid {
         grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
-        gap: 32px;
+        gap: 0;
         align-items: start;
+      }
+      .issue-lead-grid .editor-note {
+        padding-left: 30px;
+        margin-left: 30px;
+        border-left: 1px solid var(--sentinel-rule-soft);
       }
       .event-card.lead-pick {
         flex-direction: row;
@@ -699,7 +743,18 @@
       }
       .about-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 28px 36px;
+        gap: 0;
+      }
+      .about-grid .about-block {
+        padding: 0 24px;
+        border-left: 1px solid var(--sentinel-rule-soft);
+      }
+      .about-grid .about-block:first-child {
+        padding-left: 0;
+        border-left: none;
+      }
+      .about-grid .about-block:last-child {
+        padding-right: 0;
       }
     }
 
@@ -727,25 +782,27 @@
   <div class="shell">
     <main id="main-content" class="sheet">
 
-      <!-- Authentic Newspaper Volume & Dateline Strip -->
-      <div class="edition-strip">
-        <span>Vol. I &middot; No. 1 &middot; Independence, Missouri</span>
-        <time id="masthead-date" class="edition-date" datetime="2026-12-15">Tuesday, December 15, 2026</time>
-        <span>Published Thursdays &middot; Free Weekly</span>
-      </div>
-
-      <!-- Masthead -->
-      <header class="masthead">
-        <div class="masthead-kicker">Named for the weekly that started in 1866 &middot; Jackson County, Mo.</div>
-        <h1>THE INDEPENDENCE SENTINEL</h1>
-        <div class="masthead-sub">The Thursday short list of what is worth doing before Monday</div>
+      <!-- 1891 Daily Sentinel Broadsheet Masthead: Top Double Rule -> Nameplate -> Ruled Dateline Bar -->
+      <header class="masthead-1891">
+        <div class="masthead-1891-inner">
+          <h1>THE INDEPENDENCE SENTINEL</h1>
+        </div>
+        <div class="dateline-bar">
+          <span class="dateline-vol">VOL. I. &middot; NO. 1.</span>
+          <span class="dateline-center">INDEPENDENCE, MISSOURI, <time id="masthead-date" datetime="2026-12-15">Tuesday, December 15, 2026</time>.</span>
+          <span class="dateline-ed">FREE WEEKLY.</span>
+        </div>
+        <div class="masthead-sub">
+          What&rsquo;s Happening in Independence &amp; Eastern Jackson County &middot; Named for the 1866 Weekly
+          <div class="broadsheet-short-rule" aria-hidden="true"></div>
+        </div>
       </header>
 
       <!-- Promise (Step 8 + Step 17: entity-first "is" statement with <strong> emphasis) -->
       <section class="promise" aria-labelledby="promise-heading">
         <h2 id="promise-heading">The Independence Sentinel is back in print. Sort of.</h2>
         <p>
-          <strong>The Independence Sentinel</strong> is a free Thursday morning weekend guide for <strong>Independence, Missouri</strong>: the eight or so local events worth leaving the house for before Monday, chosen by an editor with opinions and checked by real locals.
+          <strong>The Independence Sentinel</strong> is a free Thursday morning weekend guide focused on <strong>Independence, Missouri</strong> &mdash; with city-filtered coverage across <strong>Eastern Jackson County</strong>: the eight or so local events worth leaving the house for before Monday, chosen by an editor with opinions.
         </p>
         <nav class="jump-strip" aria-label="Jump to weekend picks">
           <a class="jump-pill" href="#friday-picks">Friday (1)</a>
@@ -969,12 +1026,12 @@
           </div>
         </div>
 
-        <!-- Mid-Page Subscribe Callout (zero form fields on homepage; routes cleanly to /join) -->
+        <!-- Mid-Page Subscribe Callout (1891 "To : Every : New : Subscriber" tribute; zero form fields on homepage) -->
         <aside class="subscribe-callout" style="margin:0 0 28px;" aria-label="Subscribe to Thursday's edition">
           <div>
-            <div class="subscribe-callout-kicker">Thursday Morning Weekend Guide</div>
-            <h3>Get next week&rsquo;s short list with your Thursday coffee.</h3>
-            <p>One free email a week. Hand-checked in Independence. Unsubscribe with one click.</p>
+            <div class="subscribe-callout-kicker">To : Every : New : Subscriber</div>
+            <h3>$1.20 a year in 1891. Free every Thursday today.</h3>
+            <p>Focused on Independence, plus the best of Eastern Jackson County. One free email every Thursday morning.</p>
           </div>
           <a class="subscribe-callout-btn" href="/join" data-track-event="subscribe_cta_click">Subscribe Free &rarr;</a>
         </aside>
@@ -1138,8 +1195,22 @@
 
       </section>
 
-      <!-- About & Disclosures (Steps 7, 9, 17, 28, 91: Question headings + "is" statements) -->
+      <!-- About & Disclosures (Steps 7, 9, 17, 28, 89, 91: First-party 1891 archive + Question headings) -->
       <section id="about" class="about-section" aria-label="About The Independence Sentinel">
+        <figure class="archive-plate">
+          <img
+            src="/images/archive/daily-sentinel-jan-5-1891.webp"
+            alt="Original January 5, 1891 front page of The Daily Sentinel in Independence, Missouri, with the Weekly Sentinel subscriber notice"
+            width="901"
+            height="345"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>
+            <strong>From our local archive:</strong> Original January 5, 1891 edition of <em>The Daily Sentinel</em> in Independence, Missouri &mdash; featuring its <em>&ldquo;Weekly Sentinel&rdquo;</em> subscriber notice ($1.20 a year in 1891; free every Thursday today).
+          </figcaption>
+        </figure>
+
         <div class="about-grid">
           <div class="about-block">
             <h2>What Is in Thursday&rsquo;s Edition?</h2>

@@ -417,6 +417,7 @@
       (ev.source_name || ev.source_type) +
       ' · ' +
       ev.status +
+      (ev.age_restricted ? ' · 21+ GATE' : '') +
       (ev.featured_in_newsletter ? ' · ★ THURSDAY' : '')
     head.appendChild(badge)
     card.appendChild(head)
@@ -498,6 +499,17 @@
       }
     })
     editRow.appendChild(wrapField('Event Photo URL', imgIn))
+
+    var ageWrap = document.createElement('label')
+    ageWrap.style.cssText = 'display:flex;align-items:center;gap:8px;padding:9px 10px;border:1.5px solid var(--sentinel-rule-medium);background:#fff;font-size:13px;font-weight:700;cursor:pointer;'
+    var ageCheck = document.createElement('input')
+    ageCheck.type = 'checkbox'
+    ageCheck.checked = Boolean(ev.age_restricted)
+    ageCheck.style.cssText = 'width:16px;height:16px;accent-color:#181512;'
+    ageWrap.appendChild(ageCheck)
+    ageWrap.appendChild(document.createTextNode('Require 21+ Verification'))
+    editRow.appendChild(wrapField('Alcohol / 21+ Gate', ageWrap))
+
     card.appendChild(editRow)
 
     var actions = document.createElement('div')
@@ -535,6 +547,7 @@
           price: priceIn.value,
           sentinelTake: takeIn.value,
           imageUrl: imgIn.value,
+          ageRestricted: ageCheck.checked,
         })
         if (r) {
           showMsg('Published "' + ev.title + '" to /events.')
@@ -555,6 +568,7 @@
           price: priceIn.value,
           sentinelTake: takeIn.value,
           imageUrl: imgIn.value,
+          ageRestricted: ageCheck.checked,
         })
         if (r) {
           showMsg('Saved "' + ev.title + '".')
@@ -580,6 +594,7 @@
         price: priceIn.value,
         sentinelTake: takeIn.value,
         imageUrl: imgIn.value,
+        ageRestricted: ageCheck.checked,
       })
       if (r) {
         showMsg(nextFeatured ? 'Starred for Thursday!' : 'Removed from Thursday picks.')

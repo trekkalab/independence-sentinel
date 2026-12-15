@@ -128,6 +128,7 @@ CREATE TABLE IF NOT EXISTS events (
   ),
   publish_to_site INTEGER NOT NULL DEFAULT 0 CHECK (publish_to_site IN (0, 1)),
   featured_in_newsletter INTEGER NOT NULL DEFAULT 0 CHECK (featured_in_newsletter IN (0, 1)),
+  age_restricted INTEGER NOT NULL DEFAULT 0 CHECK (age_restricted IN (0, 1)),
   ai_flags TEXT,                               -- JSON array of matched prompt-injection rule IDs
   verified_by TEXT,
   verified_at TEXT,

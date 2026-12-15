@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Independence, MO Events Calendar — The Independence Sentinel</title>
-  <meta name="description" content="Browse verified upcoming events in Independence, Missouri — arts, family outings, parks, historic tours, and live music — or submit your own free community event." />
-  <meta property="og:title" content="Independence, MO Events Calendar — The Independence Sentinel" />
-  <meta property="og:description" content="Hand-verified community events in Independence, Missouri. Submit your local event for free." />
+  <title>What’s Happening in Independence &amp; Eastern Jackson County — The Independence Sentinel</title>
+  <meta name="description" content="Browse upcoming events in Independence and Eastern Jackson County, Missouri — with city filters for Independence, Blue Springs, Lee's Summit, Sugar Creek, Grain Valley, Raytown, and Oak Grove." />
+  <meta property="og:title" content="What’s Happening in Independence &amp; Eastern Jackson County — The Independence Sentinel" />
+  <meta property="og:description" content="Community events across Independence and Eastern Jackson County, Missouri. Filter by city, district, category, or free admission." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://independencesentinel.com/events" />
   <link rel="canonical" href="https://independencesentinel.com/events" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/tokens.css" />
   <link rel="stylesheet" href="/site.css" />
   <script src="/clarity.js" defer></script>
@@ -502,6 +505,20 @@
 <body data-page-type="events_board">
   <a class="skip-link" href="#main-content">Skip to events</a>
 
+  <div id="age-gate-modal" class="age-gate-backdrop" role="dialog" aria-modal="true" aria-labelledby="age-gate-heading" hidden>
+    <div class="age-gate-dialog">
+      <div class="age-gate-kicker">Age Verification Required &middot; 21+</div>
+      <h2 id="age-gate-heading">Are you 21 or older?</h2>
+      <p>
+        This listing features an alcohol-related tasting or 21+ venue event. Please confirm you are of legal drinking age in Missouri to view the details.
+      </p>
+      <div class="age-gate-actions">
+        <button id="age-gate-confirm" type="button" class="age-gate-primary">I am 21 or older &mdash; Continue</button>
+        <button id="age-gate-cancel" type="button" class="age-gate-secondary">Under 21 &mdash; Go Back</button>
+      </div>
+    </div>
+  </div>
+
   <nav class="site-nav" aria-label="Site navigation">
     <div class="site-nav-inner">
       <a class="site-nav-brand" href="/">The Independence Sentinel</a>
@@ -518,10 +535,10 @@
     <main id="main-content" class="sheet">
       <header class="header">
         <div>
-          <div class="header-kicker">Independence, Missouri &middot; Community Calendar</div>
-          <h1>What&rsquo;s Happening in Independence</h1>
+          <div class="header-kicker">Independence &amp; Eastern Jackson County &middot; Community Calendar</div>
+          <h1>What&rsquo;s Happening in Independence &amp; Eastern Jackson County</h1>
           <p>
-            <strong>The Independence Sentinel Events Board</strong> lists verified local happenings across Independence, Missouri. Every Thursday, our editor hand-picks 8 to 12 favorites for the email edition &mdash; and anyone can post a local event here for free.
+            <strong>The Independence Sentinel Events Board</strong> covers local happenings focused on <strong>Independence</strong> and neighboring <strong>Eastern Jackson County</strong> cities. Every Thursday, our editor hand-picks 8 to 12 favorites for the email edition &mdash; and anyone can post a local event here for free.
           </p>
         </div>
         <a class="cta-btn" href="/submit">+ Submit an Event (Free)</a>
@@ -529,7 +546,7 @@
 
       <section class="filters" aria-label="Filter events">
         <div class="filter-top">
-          <input id="events-search" class="search-input" type="search" placeholder="Search events, venues, or parks..." aria-label="Search events" />
+          <input id="events-search" class="search-input" type="search" placeholder="Search events, venues, cities, or parks..." aria-label="Search events" />
           <div class="time-group" role="group" aria-label="Filter by timeframe">
             <button type="button" class="time-pill is-active" data-timeframe="all" aria-pressed="true">All</button>
             <button type="button" class="time-pill" data-timeframe="weekend" aria-pressed="false">This Weekend</button>
@@ -544,6 +561,20 @@
               <input id="featured-only" type="checkbox" />
               <span>Thursday&rsquo;s Picks</span>
             </label>
+          </div>
+        </div>
+
+        <div>
+          <div class="filter-row-label">City &middot; Eastern Jackson County</div>
+          <div class="chips-scroll" role="group" aria-label="Filter by city">
+            <button type="button" class="city-chip area-chip is-active" data-city="" aria-pressed="true">All Cities</button>
+            <button type="button" class="city-chip area-chip" data-city="independence" aria-pressed="false">Independence</button>
+            <button type="button" class="city-chip area-chip" data-city="blue-springs" aria-pressed="false">Blue Springs</button>
+            <button type="button" class="city-chip area-chip" data-city="lees-summit" aria-pressed="false">Lee&rsquo;s Summit</button>
+            <button type="button" class="city-chip area-chip" data-city="sugar-creek" aria-pressed="false">Sugar Creek</button>
+            <button type="button" class="city-chip area-chip" data-city="grain-valley" aria-pressed="false">Grain Valley</button>
+            <button type="button" class="city-chip area-chip" data-city="raytown" aria-pressed="false">Raytown</button>
+            <button type="button" class="city-chip area-chip" data-city="oak-grove" aria-pressed="false">Oak Grove</button>
           </div>
         </div>
 
@@ -563,9 +594,9 @@
         </div>
 
         <div>
-          <div class="filter-row-label">Neighborhood &amp; District</div>
-          <div class="chips-scroll" role="group" aria-label="Filter by neighborhood or district">
-            <button type="button" class="area-chip is-active" data-area="" aria-pressed="true">All Independence</button>
+          <div class="filter-row-label">Independence Neighborhoods &amp; Landmarks</div>
+          <div class="chips-scroll" role="group" aria-label="Filter by Independence neighborhood or district">
+            <button type="button" class="area-chip is-active" data-area="" aria-pressed="true">All Neighborhoods</button>
             <button type="button" class="area-chip" data-area="square" aria-pressed="false">Independence Square</button>
             <button type="button" class="area-chip" data-area="englewood" aria-pressed="false">Englewood Arts District</button>
             <button type="button" class="area-chip" data-area="george-owens" aria-pressed="false">George Owens Park</button>
@@ -576,11 +607,10 @@
       </section>
 
       <div class="results-bar">
-        <span id="events-count">Loading verified events...</span>
+        <span id="events-count">Loading upcoming events...</span>
         <span class="results-actions">
           <button id="btn-share-view" type="button" class="results-btn" hidden>Share Filtered Link</button>
           <button id="btn-clear-filters" type="button" class="results-btn" hidden>Clear Filters</button>
-          <span>Every listing verified by a local editor</span>
         </span>
       </div>
 
@@ -588,14 +618,14 @@
 
       <div id="events-empty" class="empty-state" hidden>
         <p style="margin:0 0 12px;font-weight:700;">No events match that filter yet.</p>
-        <p style="margin:0;">Know about something happening in Independence? <a href="/submit">Submit it for approval</a> &mdash; listings are free.</p>
+        <p style="margin:0;">Know about something happening in Independence or Eastern Jackson County? <a href="/submit">Submit it for approval</a> &mdash; listings are free.</p>
       </div>
 
       <aside class="subscribe-callout" aria-label="Subscribe to Thursday's edition">
         <div>
-          <div class="subscribe-callout-kicker">Thursday Morning Weekend Guide</div>
-          <h3>Want the 8&ndash;12 best picks delivered with your coffee?</h3>
-          <p>One free email every Thursday morning. Unsubscribe with one click anytime.</p>
+          <div class="subscribe-callout-kicker">To : Every : New : Subscriber</div>
+          <h3>$1.20 a year in 1891. Free every Thursday today.</h3>
+          <p>One free email every Thursday morning covering Independence &amp; Eastern Jackson County. Unsubscribe with one click.</p>
         </div>
         <a class="subscribe-callout-btn" href="/join" data-track-event="subscribe_cta_click">Subscribe Free &rarr;</a>
       </aside>
@@ -615,6 +645,7 @@
   </div>
 
   <script src="/share.js" defer></script>
+  <script src="/age-gate.js" defer></script>
   <script src="/events.js" defer></script>
 </body>
 </html>

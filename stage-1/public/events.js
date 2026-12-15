@@ -1,8 +1,8 @@
 /**
  * The Independence Sentinel — Public Community Events Board (/events)
- * Day-grouped rendering, timeframe pills, mobile-swipeable category & district chips,
- * Free-only toggle, URL-synced filters, one-tap Share, Google Maps directions,
- * .ics calendar downloads, and direct links to /events/<slug> detail pages.
+ * Covers Independence & Eastern Jackson County with City filters, Independence
+ * neighborhood filters, Category filters, Free-only toggle, URL sync, one-tap Share,
+ * .ics downloads, Google Maps directions, and 21+ verification gating on alcohol events.
  */
 (function () {
   'use strict'
@@ -18,8 +18,30 @@
     schools: 'High School Events',
   }
 
+  var OTHER_CITIES_RE =
+    /\b(blue springs|lee['’]?s summit|sugar creek|grain valley|raytown|oak grove|buckner|lone jack|lake lotawana|lake tapawingo|sibley)\b/i
+
+  var CITY_MATCHERS = {
+    'blue-springs': /\bblue springs\b/i,
+    'lees-summit': /\blee['’]?s summit\b/i,
+    'sugar-creek': /\bsugar creek\b/i,
+    'grain-valley': /\bgrain valley\b/i,
+    raytown: /\braytown\b/i,
+    'oak-grove': /\boak grove\b/i,
+  }
+
+  var CITY_LABELS = {
+    independence: 'Independence',
+    'blue-springs': 'Blue Springs',
+    'lees-summit': "Lee's Summit",
+    'sugar-creek': 'Sugar Creek',
+    'grain-valley': 'Grain Valley',
+    raytown: 'Raytown',
+    'oak-grove': 'Oak Grove',
+  }
+
   var AREA_MATCHERS = {
-    square: /independence square|the square|lexington|main st|truman|bingham|pacific|memorial|maple|courthouse/i,
+    square: /independence square|the square|lexington|main st|truman|bingham|pacific|memorial|maple|courthouse|sentinel room|sentinel['’]s reserve/i,
     englewood: /englewood|winner rd|puppetry/i,
     'george-owens': /george owens|dewitt hall|speck rd/i,
     arena: /cable dahmer|valley view|arena|mavericks|comets/i,
@@ -43,13 +65,15 @@
   var clearBtn = document.getElementById('btn-clear-filters')
   var shareViewBtn = document.getElementById('btn-share-view')
   var chips = Array.prototype.slice.call(document.querySelectorAll('.cat-chip'))
-  var areaBtns = Array.prototype.slice.call(document.querySelectorAll('.area-chip'))
+  var cityBtns = Array.prototype.slice.call(document.querySelectorAll('.city-chip'))
+  var areaBtns = Array.prototype.slice.call(document.querySelectorAll('.area-chip[data-area]'))
   var timeBtns = Array.prototype.slice.call(document.querySelectorAll('.time-pill'))
 
   if (!board) return
 
   var allEvents = []
   var activeCategory = ''
+  var activeCity = ''
   var activeArea = ''
   var activeTimeframe = 'all'
 
@@ -59,8 +83,22 @@
     }
   }
 
+  function isAge21Verified() {
+    return Boolean(window.sentinelAgeGate && window.sentinelAgeGate.isVerified())
+  }
+
   function isFreePrice(price) {
     return /^free\b/i.test(String(price || '').trim())
+  }
+
+  function matchesCity(ev) {
+    if (!activeCity) return true
+    var haystack = [ev.venue, ev.title, ev.source_name, ev.description].filter(Boolean).join(' ')
+    if (activeCity === 'independence') {
+      // Independence-focused default: explicitly Independence OR local Independence venue not tagged to another city
+      return /\bindependence\b/i.test(haystack) || !OTHER_CITIES_RE.test(haystack)
+    }
+    return CITY_MATCHERS[activeCity] ? CITY_MATCHERS[activeCity].test(haystack) : true
   }
 
   function matchesArea(ev) {
@@ -108,6 +146,7 @@
   function readFiltersFromUrl() {
     var params = new URLSearchParams(window.location.search)
     var cat = (params.get('cat') || params.get('category') || '').trim().toLowerCase()
+    var city = (params.get('city') || '').trim().toLowerCase()
     var area = (params.get('area') || '').trim().toLowerCase()
     var time = (params.get('time') || 'all').trim().toLowerCase()
     var q = (params.get('q') || '').trim()
@@ -115,6 +154,7 @@
     var picks = params.get('picks') === '1' || params.get('featured') === '1'
 
     activeCategory = CATEGORY_LABELS[cat] ? cat : ''
+    activeCity = CITY_LABELS[city] ? city : ''
     activeArea = AREA_MATCHERS[area] ? area : ''
     activeTimeframe = time === 'weekend' || time === 'week' ? time : 'all'
 
@@ -129,6 +169,11 @@
       var on = (c.getAttribute('data-category') || '') === activeCategory
       c.classList.toggle('is-active', on)
       c.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+    cityBtns.forEach(function (b) {
+      var on = (b.getAttribute('data-city') || '') === activeCity
+      b.classList.toggle('is-active', on)
+      b.setAttribute('aria-pressed', on ? 'true' : 'false')
     })
     areaBtns.forEach(function (b) {
       var on = (b.getAttribute('data-area') || '') === activeArea
@@ -145,6 +190,7 @@
   function writeFiltersToUrl() {
     var params = new URLSearchParams()
     var q = ((searchInput && searchInput.value) || '').trim()
+    if (activeCity) params.set('city', activeCity)
     if (activeCategory) params.set('cat', activeCategory)
     if (activeArea) params.set('area', activeArea)
     if (activeTimeframe !== 'all') params.set('time', activeTimeframe)
@@ -185,7 +231,7 @@
       'DTSTART;VALUE=DATE:' + dtStart,
       'DTEND;VALUE=DATE:' + dtEnd,
       'SUMMARY:' + escIcs(ev.title),
-      'LOCATION:' + escIcs((ev.venue || '') + ', Independence, MO'),
+      'LOCATION:' + escIcs((ev.venue || '') + ', MO'),
       'DESCRIPTION:' +
         escIcs(
           [
@@ -224,8 +270,16 @@
   }
 
   function renderCard(ev) {
+    var isAgeGated = Number(ev.age_restricted) === 1
+    var isLocked = isAgeGated && !isAge21Verified()
+
     var card = document.createElement('article')
-    card.className = 'event-card' + (ev.featured_in_newsletter ? ' is-featured' : '')
+    card.className =
+      'event-card' +
+      (ev.featured_in_newsletter ? ' is-featured' : '') +
+      (isLocked ? ' is-age-locked' : '')
+    if (isAgeGated) card.setAttribute('data-age-restricted', '1')
+
     var detailPath = '/events/' + encodeURIComponent(ev.slug)
     var detailFullUrl = 'https://independencesentinel.com' + detailPath
 
@@ -236,7 +290,7 @@
       media.setAttribute('data-track-event', 'event_card_click')
       var img = document.createElement('img')
       img.src = ev.image_url
-      img.alt = (ev.title || 'Independence event') + (ev.venue ? ' at ' + ev.venue : '')
+      img.alt = (ev.title || 'Local event') + (ev.venue ? ' at ' + ev.venue : '')
       img.loading = 'lazy'
       img.decoding = 'async'
       img.referrerPolicy = 'no-referrer'
@@ -244,6 +298,20 @@
         if (media.parentNode) media.parentNode.removeChild(media)
       })
       media.appendChild(img)
+
+      if (isLocked) {
+        var overlay = document.createElement('div')
+        overlay.className = 'age-lock-overlay'
+        var lockBtn = document.createElement('button')
+        lockBtn.type = 'button'
+        lockBtn.className = 'age-lock-btn'
+        lockBtn.setAttribute('data-age-unlock-btn', '1')
+        lockBtn.setAttribute('data-target-href', detailPath)
+        lockBtn.textContent = '21+ Verify Age to View'
+        overlay.appendChild(lockBtn)
+        media.appendChild(overlay)
+      }
+
       card.appendChild(media)
     }
 
@@ -257,6 +325,13 @@
 
     var tags = document.createElement('span')
     tags.className = 'card-tags'
+
+    if (isAgeGated) {
+      var ageBadge = document.createElement('span')
+      ageBadge.className = 'badge-21'
+      ageBadge.textContent = '21+ Only'
+      tags.appendChild(ageBadge)
+    }
 
     if (isFreePrice(ev.price)) {
       var freeBadge = document.createElement('span')
@@ -325,45 +400,55 @@
     var actions = document.createElement('span')
     actions.className = 'card-actions'
 
-    var shareBtn = document.createElement('button')
-    shareBtn.type = 'button'
-    shareBtn.className = 'card-action-btn'
-    shareBtn.textContent = 'Share'
-    shareBtn.setAttribute('data-share-btn', '1')
-    shareBtn.setAttribute('data-share-url', detailFullUrl)
-    shareBtn.setAttribute('data-share-title', ev.title || 'Independence Event')
-    shareBtn.setAttribute(
-      'data-share-text',
-      (ev.title || '') + ' — ' + (ev.date_display || '') + ' at ' + (ev.venue || '')
-    )
-    actions.appendChild(shareBtn)
+    if (isLocked) {
+      var verifyAction = document.createElement('button')
+      verifyAction.type = 'button'
+      verifyAction.className = 'card-action-btn'
+      verifyAction.setAttribute('data-age-unlock-btn', '1')
+      verifyAction.setAttribute('data-target-href', detailPath)
+      verifyAction.textContent = 'Verify 21+ \u2192'
+      actions.appendChild(verifyAction)
+    } else {
+      var shareBtn = document.createElement('button')
+      shareBtn.type = 'button'
+      shareBtn.className = 'card-action-btn'
+      shareBtn.textContent = 'Share'
+      shareBtn.setAttribute('data-share-btn', '1')
+      shareBtn.setAttribute('data-share-url', detailFullUrl)
+      shareBtn.setAttribute('data-share-title', ev.title || 'Local Event')
+      shareBtn.setAttribute(
+        'data-share-text',
+        (ev.title || '') + ' — ' + (ev.date_display || '') + ' at ' + (ev.venue || '')
+      )
+      actions.appendChild(shareBtn)
 
-    var icsHref = buildIcsDataUrl(ev, detailFullUrl)
-    if (icsHref) {
-      var icsLink = document.createElement('a')
-      icsLink.href = icsHref
-      icsLink.download = (ev.slug || 'event') + '.ics'
-      icsLink.textContent = '+ Calendar'
-      icsLink.setAttribute('data-track-event', 'event_calendar_add')
-      actions.appendChild(icsLink)
+      var icsHref = buildIcsDataUrl(ev, detailFullUrl)
+      if (icsHref) {
+        var icsLink = document.createElement('a')
+        icsLink.href = icsHref
+        icsLink.download = (ev.slug || 'event') + '.ics'
+        icsLink.textContent = '+ Calendar'
+        icsLink.setAttribute('data-track-event', 'event_calendar_add')
+        actions.appendChild(icsLink)
+      }
+
+      if (ev.venue) {
+        var dirLink = document.createElement('a')
+        dirLink.href =
+          'https://maps.google.com/?q=' + encodeURIComponent(ev.venue + ', Independence, MO')
+        dirLink.target = '_blank'
+        dirLink.rel = 'noopener noreferrer'
+        dirLink.textContent = 'Directions'
+        dirLink.setAttribute('data-track-event', 'event_directions_click')
+        actions.appendChild(dirLink)
+      }
+
+      var detailLink = document.createElement('a')
+      detailLink.href = detailPath
+      detailLink.textContent = 'Details \u2192'
+      detailLink.setAttribute('data-track-event', 'event_card_click')
+      actions.appendChild(detailLink)
     }
-
-    if (ev.venue) {
-      var dirLink = document.createElement('a')
-      dirLink.href =
-        'https://maps.google.com/?q=' + encodeURIComponent(ev.venue + ', Independence, MO')
-      dirLink.target = '_blank'
-      dirLink.rel = 'noopener noreferrer'
-      dirLink.textContent = 'Directions'
-      dirLink.setAttribute('data-track-event', 'event_directions_click')
-      actions.appendChild(dirLink)
-    }
-
-    var detailLink = document.createElement('a')
-    detailLink.href = detailPath
-    detailLink.textContent = 'Details \u2192'
-    detailLink.setAttribute('data-track-event', 'event_card_click')
-    actions.appendChild(detailLink)
 
     foot.appendChild(actions)
     card.appendChild(foot)
@@ -380,6 +465,7 @@
       if (activeCategory && ev.category_slug !== activeCategory) return false
       if (onlyFeatured && !ev.featured_in_newsletter) return false
       if (onlyFree && !isFreePrice(ev.price)) return false
+      if (!matchesCity(ev)) return false
       if (!matchesArea(ev)) return false
       if (!matchesTimeframe(ev.start_date)) return false
       if (query) {
@@ -393,9 +479,8 @@
     })
 
     if (countEl) {
-      var parts = [
-        filtered.length + (filtered.length === 1 ? ' verified event' : ' verified events'),
-      ]
+      var parts = [filtered.length + (filtered.length === 1 ? ' event' : ' events')]
+      if (activeCity) parts.push(CITY_LABELS[activeCity] || activeCity)
       if (onlyFree) parts.push('free only')
       if (activeCategory) parts.push(CATEGORY_LABELS[activeCategory] || activeCategory)
       if (activeArea) parts.push(AREA_LABELS[activeArea] || activeArea)
@@ -453,6 +538,15 @@
     })
   })
 
+  cityBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeCity = btn.getAttribute('data-city') || ''
+      syncControlStates()
+      track('event_filter_used', { filter: 'city', value: activeCity || 'all' })
+      render()
+    })
+  })
+
   areaBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
       activeArea = btn.getAttribute('data-area') || ''
@@ -487,6 +581,7 @@
   if (clearBtn) {
     clearBtn.addEventListener('click', function () {
       activeCategory = ''
+      activeCity = ''
       activeArea = ''
       activeTimeframe = 'all'
       if (searchInput) searchInput.value = ''
@@ -502,10 +597,18 @@
         window.sentinelShare(
           shareViewBtn,
           window.location.href,
-          'Independence, MO Events — The Independence Sentinel',
-          'Check out these upcoming events in Independence, Missouri.'
+          'Independence & Eastern Jackson County Events — The Independence Sentinel',
+          'Check out these upcoming events in Independence & Eastern Jackson County, Missouri.'
         )
       }
+    })
+  }
+
+  // Re-render cards immediately if user confirms 21+ gate while on /events
+  var ageConfirm = document.getElementById('age-gate-confirm')
+  if (ageConfirm) {
+    ageConfirm.addEventListener('click', function () {
+      window.setTimeout(render, 20)
     })
   }
 

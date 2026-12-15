@@ -51,7 +51,7 @@ export async function onRequestGet({ request, env }) {
     const stmt = env.DB.prepare(
       `SELECT id, slug, title, start_date, date_display, venue, price,
               category_slug, verify_url, image_url, description, sentinel_take,
-              source_name, featured_in_newsletter, verified_at
+              source_name, featured_in_newsletter, age_restricted, verified_at
          FROM events
         WHERE ${where.join(' AND ')}
         ORDER BY start_date ASC, featured_in_newsletter DESC, title ASC

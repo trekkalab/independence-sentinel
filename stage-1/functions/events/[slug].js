@@ -31,7 +31,7 @@ export async function onRequestGet({ params, env }) {
     const ev = await env.DB.prepare(
       `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
               verify_url, image_url, description, sentinel_take, source_name,
-              featured_in_newsletter, verified_at, updated_at
+              featured_in_newsletter, age_restricted, verified_at, updated_at
          FROM events
         WHERE slug = ? AND status = 'approved' AND publish_to_site = 1
         LIMIT 1`
@@ -76,10 +76,11 @@ function renderEventHtml(ev, related) {
     : null
   const categoryLabel = CATEGORY_LABELS[ev.category_slug] || ev.category_slug
   const isFree = /^free\b/i.test(String(ev.price || '').trim())
+  const isAgeRestricted = Number(ev.age_restricted) === 1
   const metaDesc = (
     ev.sentinel_take ||
     ev.description ||
-    `${ev.title} at ${ev.venue} in Independence, Missouri (${ev.date_display}).`
+    `${ev.title} at ${ev.venue} in Independence & Eastern Jackson County, Missouri (${ev.date_display}).`
   ).slice(0, 158)
   const icsHref = buildIcsDataUrl(ev, canonicalUrl)
   const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(`${ev.venue}, Independence, MO`)}`
@@ -152,7 +153,7 @@ function renderEventHtml(ev, related) {
   const relatedHtml = related.length
     ? `
       <section class="related-section" aria-labelledby="related-heading">
-        <div class="kicker-rule" id="related-heading">More Coming Up in Independence</div>
+        <div class="kicker-rule" id="related-heading">More Coming Up in Independence &amp; Eastern Jackson County</div>
         <div class="related-grid">
           ${related
             .map(
@@ -175,14 +176,34 @@ function renderEventHtml(ev, related) {
       </section>`
     : ''
 
+  const ageGateModalHtml = isAgeRestricted
+    ? `
+  <div id="age-gate-modal" class="age-gate-backdrop" role="dialog" aria-modal="true" aria-labelledby="age-gate-heading">
+    <div class="age-gate-dialog">
+      <div class="age-gate-kicker">Age Verification Required &middot; 21+</div>
+      <h2 id="age-gate-heading">Are you 21 or older?</h2>
+      <p>
+        This listing features an alcohol-related tasting or 21+ venue event. Please confirm you are of legal drinking age in Missouri to view the details.
+      </p>
+      <div class="age-gate-actions">
+        <button id="age-gate-confirm" type="button" class="age-gate-primary">I am 21 or older &mdash; View Event</button>
+        <a id="age-gate-cancel" class="age-gate-secondary" href="/events">Under 21 &mdash; Return to All-Ages Events</a>
+      </div>
+    </div>
+  </div>`
+    : ''
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escHtml(ev.title)} — Independence, MO | The Independence Sentinel</title>
+  <title>${escHtml(ev.title)} — Independence &amp; Eastern Jackson County | The Independence Sentinel</title>
   <meta name="description" content="${escAttr(metaDesc)}" />
   <link rel="canonical" href="${escAttr(canonicalUrl)}" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta property="og:title" content="${escAttr(ev.title)} — The Independence Sentinel" />
   <meta property="og:description" content="${escAttr(metaDesc)}" />
   <meta property="og:type" content="article" />
@@ -266,6 +287,7 @@ function renderEventHtml(ev, related) {
 </head>
 <body data-page-type="event_detail">
   <a class="skip-link" href="#main-content">Skip to event details</a>
+  ${ageGateModalHtml}
 
   <nav class="site-nav" aria-label="Site navigation">
     <div class="site-nav-inner">
@@ -285,63 +307,66 @@ function renderEventHtml(ev, related) {
         <nav aria-label="Breadcrumb">
           <a href="/">Home</a> / <a href="/events">Events</a> / <span aria-current="page">${escHtml(ev.title)}</span>
         </nav>
-        <a href="/events">&larr; All Independence Events</a>
+        <a href="/events">&larr; All Events</a>
       </div>
 
-      <article class="hero-grid${absImageUrl ? ' has-media' : ''}">
-        ${
-          absImageUrl
-            ? `<div class="hero-media">
-                 <img src="${escAttr(ev.image_url)}" alt="${escAttr(`${ev.title} at ${ev.venue} in Independence, Missouri`)}" width="1200" height="675" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" />
-               </div>`
-            : ''
-        }
-        <div>
-          <div class="badge-row">
-            ${isFree ? '<span class="badge-free">Free</span>' : ''}
-            ${ev.featured_in_newsletter ? '<span class="pick-pill">Thursday&rsquo;s Pick</span>' : ''}
-            <a class="cat-pill" href="/events?cat=${encodeURIComponent(ev.category_slug)}">${escHtml(categoryLabel)}</a>
-          </div>
-          <h1>${escHtml(ev.title)}</h1>
-          <div class="sub-meta">${escHtml(ev.date_display || formattedDay)} &middot; ${escHtml(ev.venue)}</div>
-
+      <div${isAgeRestricted ? ' id="age-gated-body" class="is-age-locked"' : ''}>
+        <article class="hero-grid${absImageUrl ? ' has-media' : ''}">
           ${
-            ev.sentinel_take
-              ? `<p class="take-box"><span class="take-label">The Sentinel&rsquo;s Take</span>${escHtml(ev.sentinel_take)}</p>`
+            absImageUrl
+              ? `<div class="hero-media">
+                   <img src="${escAttr(ev.image_url)}" alt="${escAttr(`${ev.title} at ${ev.venue}`)}" width="1200" height="675" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" />
+                 </div>`
               : ''
           }
-          ${ev.description ? `<p class="desc-copy">${escHtml(ev.description)}</p>` : ''}
+          <div>
+            <div class="badge-row">
+              ${isAgeRestricted ? '<span class="badge-21">21+ Only</span>' : ''}
+              ${isFree ? '<span class="badge-free">Free</span>' : ''}
+              ${ev.featured_in_newsletter ? '<span class="pick-pill">Thursday&rsquo;s Pick</span>' : ''}
+              <a class="cat-pill" href="/events?cat=${encodeURIComponent(ev.category_slug)}">${escHtml(categoryLabel)}</a>
+            </div>
+            <h1>${escHtml(ev.title)}</h1>
+            <div class="sub-meta">${escHtml(ev.date_display || formattedDay)} &middot; ${escHtml(ev.venue)}</div>
 
-          <div class="action-bar">
-            <a class="act-btn" href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer" data-track-event="event_source_click">Official Details &rarr;</a>
-            <button type="button" class="act-btn secondary" data-share-btn data-share-url="${escAttr(canonicalUrl)}" data-share-title="${escAttr(ev.title)}" data-share-text="${escAttr(shareText)}">Share Event</button>
             ${
-              icsHref
-                ? `<a class="act-btn secondary" href="${escAttr(icsHref)}" download="${escAttr(ev.slug)}.ics" data-track-event="event_calendar_add">+ Calendar</a>`
+              ev.sentinel_take
+                ? `<p class="take-box"><span class="take-label">The Sentinel&rsquo;s Take</span>${escHtml(ev.sentinel_take)}</p>`
                 : ''
             }
-            <a class="act-btn secondary" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer" data-track-event="event_directions_click">Directions</a>
-          </div>
-        </div>
-      </article>
+            ${ev.description ? `<p class="desc-copy">${escHtml(ev.description)}</p>` : ''}
 
-      <table class="facts-table" aria-label="Event summary">
-        <tbody>
-          <tr><th scope="row">Date &amp; Time</th><td>${escHtml(formattedDay)} &middot; ${escHtml(ev.date_display)}</td></tr>
-          <tr><th scope="row">Location</th><td>${escHtml(ev.venue)}, Independence, MO (<a href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>)</td></tr>
-          <tr><th scope="row">Admission</th><td>${escHtml(ev.price || 'Confirm with venue')}</td></tr>
-          <tr><th scope="row">Category</th><td><a href="/events?cat=${encodeURIComponent(ev.category_slug)}">${escHtml(categoryLabel)}</a></td></tr>
-          <tr><th scope="row">Verified Source</th><td><a href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer">${escHtml(ev.source_name || ev.verify_url)}</a> &mdash; times change, so confirm with the venue before you drive.</td></tr>
-        </tbody>
-      </table>
+            <div class="action-bar">
+              <a class="act-btn" href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer" data-track-event="event_source_click">Official Details &rarr;</a>
+              <button type="button" class="act-btn secondary" data-share-btn data-share-url="${escAttr(canonicalUrl)}" data-share-title="${escAttr(ev.title)}" data-share-text="${escAttr(shareText)}">Share Event</button>
+              ${
+                icsHref
+                  ? `<a class="act-btn secondary" href="${escAttr(icsHref)}" download="${escAttr(ev.slug)}.ics" data-track-event="event_calendar_add">+ Calendar</a>`
+                  : ''
+              }
+              <a class="act-btn secondary" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer" data-track-event="event_directions_click">Directions</a>
+            </div>
+          </div>
+        </article>
+
+        <table class="facts-table" aria-label="Event summary">
+          <tbody>
+            <tr><th scope="row">Date &amp; Time</th><td>${escHtml(formattedDay)} &middot; ${escHtml(ev.date_display)}</td></tr>
+            <tr><th scope="row">Location</th><td>${escHtml(ev.venue)} (<a href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>)</td></tr>
+            <tr><th scope="row">Admission</th><td>${escHtml(ev.price || 'Confirm with venue')}${isAgeRestricted ? ' &middot; <strong>21+ only</strong>' : ''}</td></tr>
+            <tr><th scope="row">Category</th><td><a href="/events?cat=${encodeURIComponent(ev.category_slug)}">${escHtml(categoryLabel)}</a></td></tr>
+            <tr><th scope="row">Source</th><td><a href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer">${escHtml(ev.source_name || ev.verify_url)}</a> &mdash; times change, so confirm with the venue before you drive.</td></tr>
+          </tbody>
+        </table>
+      </div>
 
       ${relatedHtml}
 
       <aside class="subscribe-callout" aria-label="Subscribe to Thursday's edition">
         <div>
-          <div class="subscribe-callout-kicker">Thursday Morning Weekend Guide</div>
-          <h3>Never miss what&rsquo;s worth leaving the house for in Independence.</h3>
-          <p>One free email every Thursday morning with 8&ndash;12 hand-checked picks. Unsubscribe with one click.</p>
+          <div class="subscribe-callout-kicker">To : Every : New : Subscriber</div>
+          <h3>$1.20 a year in 1891. Free every Thursday today.</h3>
+          <p>One free email every Thursday morning covering Independence &amp; Eastern Jackson County. Unsubscribe with one click.</p>
         </div>
         <a class="subscribe-callout-btn" href="/join" data-track-event="subscribe_cta_click">Subscribe Free &rarr;</a>
       </aside>
@@ -362,6 +387,7 @@ function renderEventHtml(ev, related) {
   </div>
 
   <script src="/share.js" defer></script>
+  ${isAgeRestricted ? '<script src="/age-gate.js" defer></script>' : ''}
 </body>
 </html>`
 }

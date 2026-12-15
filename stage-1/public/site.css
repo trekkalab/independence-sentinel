@@ -184,7 +184,9 @@
   font-family: var(--sentinel-font-sans);
 }
 
-.step-pill {
+.step-pill,
+.stepper .step {
+  list-style: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -198,13 +200,19 @@
   text-transform: uppercase;
 }
 
-.step-pill.is-active {
+.stepper {
+  padding-left: 0;
+}
+
+.step-pill.is-active,
+.stepper .step.is-active {
   background: #fffdf8;
   border-color: var(--sentinel-ink-black);
   color: var(--sentinel-ink-black);
 }
 
-.step-pill.is-done {
+.step-pill.is-done,
+.stepper .step.is-done {
   background: #eef6f0;
   border-color: #9cc9aa;
   color: #1f5c35;
@@ -224,14 +232,191 @@
   flex-shrink: 0;
 }
 
-.step-pill.is-active .step-num {
+.step-pill.is-active .step-num,
+.stepper .step.is-active .step-num {
   background: var(--sentinel-ink-black);
   color: var(--sentinel-paper-warm);
 }
 
-.step-pill.is-done .step-num {
+.step-pill.is-done .step-num,
+.stepper .step.is-done .step-num {
   background: #1f5c35;
   color: #fff;
+}
+
+/* 1891 Broadsheet Ornamental Rules & Letterpress Accents */
+.broadsheet-double-top {
+  border-top: 2.5px solid var(--sentinel-ink-black);
+  padding-top: 3px;
+}
+.broadsheet-double-top-inner {
+  border-top: 1px solid var(--sentinel-ink-black);
+}
+.broadsheet-short-rule {
+  width: 56px;
+  height: 2px;
+  margin: 10px auto 0;
+  background: var(--sentinel-ink-primary);
+  opacity: 0.7;
+}
+
+/* 21+ Alcohol Verification Badge & Broadsheet Gate Modal (Step 126) */
+.badge-21 {
+  display: inline-block;
+  background: #4a151b;
+  color: #faf6ee;
+  border: 1px solid #2e0c10;
+  padding: 2px 7px;
+  font-family: var(--sentinel-font-sans);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.event-card.is-age-locked .card-media img {
+  filter: blur(14px);
+  transform: scale(1.08);
+}
+
+.age-lock-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  background: rgba(24, 21, 18, 0.62);
+  color: #faf6ee;
+  text-align: center;
+}
+
+.age-lock-overlay[hidden] {
+  display: none;
+}
+
+.age-lock-btn {
+  border: 1.5px solid #faf6ee;
+  background: #181512;
+  color: #faf6ee;
+  padding: 8px 14px;
+  font-family: var(--sentinel-font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.age-lock-btn:hover {
+  background: var(--sentinel-brass);
+  border-color: var(--sentinel-brass);
+  color: #181512;
+}
+
+#age-gated-body.is-age-locked {
+  filter: blur(10px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.age-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(24, 21, 18, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.age-gate-backdrop[hidden] {
+  display: none;
+}
+
+.age-gate-dialog {
+  width: 100%;
+  max-width: 480px;
+  background: var(--sentinel-paper-email);
+  border: 2px solid var(--sentinel-ink-black);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  padding: 28px 26px;
+  text-align: center;
+}
+
+.age-gate-kicker {
+  font-family: var(--sentinel-font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #6b1d26;
+}
+
+.age-gate-dialog h2 {
+  margin: 10px 0 8px;
+  font-family: var(--sentinel-font-serif);
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--sentinel-ink-black);
+  line-height: 1.18;
+}
+
+.age-gate-dialog p {
+  margin: 0 0 20px;
+  font-family: var(--sentinel-font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--sentinel-ink-body);
+}
+
+.age-gate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.age-gate-primary {
+  width: 100%;
+  border: 1.5px solid var(--sentinel-ink-black);
+  background: var(--sentinel-ink-black);
+  color: var(--sentinel-paper-warm);
+  padding: 13px 18px;
+  font-family: var(--sentinel-font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.age-gate-primary:hover {
+  background: var(--sentinel-brass-deep);
+  border-color: var(--sentinel-brass-deep);
+}
+
+.age-gate-secondary {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--sentinel-rule-medium);
+  background: var(--sentinel-paper-warm);
+  color: var(--sentinel-ink-primary);
+  padding: 11px 16px;
+  font-family: var(--sentinel-font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.age-gate-secondary:hover {
+  background: #ece3d1;
+  color: var(--sentinel-ink-black);
 }
 
 /* Skeleton loading cards (/events) */
