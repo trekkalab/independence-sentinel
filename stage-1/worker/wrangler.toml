@@ -23,4 +23,4 @@ crons = ["0 9 * * *"]
 # - POSTMARK_SERVER_TOKEN     (IndependenceSentinel Postmark Server API Token)
 # - ADMIN_API_KEY             (protects /api/admin/* endpoints)
 # - POSTMARK_WEBHOOK_SECRET   (protects /api/webhooks/postmark* endpoints)
-# - ANTHROPIC_API_KEY         (zero-tool event extraction for nightly gatherer)
+# - GEMINI_API_KEY            (Google AI Studio key for zero-tool Gemini 2.5 Flash extraction)

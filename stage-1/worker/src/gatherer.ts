@@ -85,9 +85,14 @@ export interface GatherSummary {
   }>
 }
 
+export interface GatherKeys {
+  geminiApiKey?: string
+  anthropicApiKey?: string
+}
+
 export async function runEventGatherer(
   db: D1Database,
-  anthropicApiKey?: string
+  keys: GatherKeys = {}
 ): Promise<GatherSummary> {
   const details: GatherSummary['details'] = []
   let insertedCount = 0
@@ -127,9 +132,11 @@ export async function runEventGatherer(
         continue
       }
 
-      const extracted = anthropicApiKey
-        ? await extractEventsWithClaude(cleanedText, src, anthropicApiKey)
-        : []
+      const extracted = keys.geminiApiKey
+        ? await extractEventsWithGemini(cleanedText, src, keys.geminiApiKey)
+        : keys.anthropicApiKey
+          ? await extractEventsWithClaude(cleanedText, src, keys.anthropicApiKey)
+          : []
 
       let srcInserted = 0
       for (const item of extracted) {
@@ -190,7 +197,10 @@ export async function runEventGatherer(
         ok: true,
         extracted: extracted.length,
         inserted: srcInserted,
-        note: anthropicApiKey ? undefined : 'ANTHROPIC_API_KEY not set (skipped LLM extraction)',
+        note:
+          keys.geminiApiKey || keys.anthropicApiKey
+            ? undefined
+            : 'GEMINI_API_KEY not set (skipped LLM extraction)',
       })
     } catch (err: any) {
       details.push({
@@ -211,11 +221,7 @@ export async function runEventGatherer(
   }
 }
 
-async function extractEventsWithClaude(
-  cleanedText: string,
-  src: GatherSource,
-  apiKey: string
-): Promise<Array<Record<string, unknown>>> {
+function buildExtractionPrompts(cleanedText: string, src: GatherSource) {
   const bytes = new Uint8Array(8)
   crypto.getRandomValues(bytes)
   const nonce = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
@@ -231,6 +237,69 @@ async function extractEventsWithClaude(
     `If no upcoming public community events exist, return [].`
 
   const userPrompt = `<${tag} source="${src.name}" url="${src.url}">\n${cleanedText.replaceAll(nonce, '')}\n</${tag}>`
+  return { systemPrompt, userPrompt }
+}
+
+function parseJsonArrayFromText(text: string): Array<Record<string, unknown>> {
+  const jsonStart = text.indexOf('[')
+  const jsonEnd = text.lastIndexOf(']')
+  if (jsonStart === -1 || jsonEnd === -1 || jsonEnd <= jsonStart) return []
+  try {
+    const parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1))
+    return Array.isArray(parsed) ? parsed.slice(0, 12) : []
+  } catch {
+    return []
+  }
+}
+
+async function extractEventsWithGemini(
+  cleanedText: string,
+  src: GatherSource,
+  apiKey: string
+): Promise<Array<Record<string, unknown>>> {
+  const { systemPrompt, userPrompt } = buildExtractionPrompts(cleanedText, src)
+  const url =
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: 2048,
+        responseMimeType: 'application/json',
+      },
+    }),
+    signal: AbortSignal.timeout(25000),
+  })
+
+  if (!res.ok) {
+    throw new Error(`Gemini API HTTP ${res.status}`)
+  }
+
+  const data = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+  }
+  const text = (data.candidates?.[0]?.content?.parts || [])
+    .map((p) => p.text || '')
+    .join('\n')
+    .trim()
+
+  return parseJsonArrayFromText(text)
+}
+
+async function extractEventsWithClaude(
+  cleanedText: string,
+  src: GatherSource,
+  apiKey: string
+): Promise<Array<Record<string, unknown>>> {
+  const { systemPrompt, userPrompt } = buildExtractionPrompts(cleanedText, src)
 
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -260,16 +329,7 @@ async function extractEventsWithClaude(
     .join('\n')
     .trim()
 
-  const jsonStart = text.indexOf('[')
-  const jsonEnd = text.lastIndexOf(']')
-  if (jsonStart === -1 || jsonEnd === -1 || jsonEnd <= jsonStart) return []
-
-  try {
-    const parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1))
-    return Array.isArray(parsed) ? parsed.slice(0, 12) : []
-  } catch {
-    return []
-  }
+  return parseJsonArrayFromText(text)
 }
 
 function cleanSourceBody(raw: string, mode: 'html' | 'json'): string {

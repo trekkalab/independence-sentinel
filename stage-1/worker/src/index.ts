@@ -21,6 +21,7 @@ interface Env {
   SITE_URL: string
   ADMIN_API_KEY: string
   POSTMARK_WEBHOOK_SECRET?: string
+  GEMINI_API_KEY?: string
   ANTHROPIC_API_KEY?: string
 }
 
@@ -78,7 +79,10 @@ export default {
         if (!isAdminAuthorized(request, env)) {
           return json({ error: 'Unauthorized' }, 401)
         }
-        const summary = await runEventGatherer(env.DB, env.ANTHROPIC_API_KEY)
+        const summary = await runEventGatherer(env.DB, {
+          geminiApiKey: env.GEMINI_API_KEY,
+          anthropicApiKey: env.ANTHROPIC_API_KEY,
+        })
         return json({ ok: true, ...summary })
       }
 
@@ -91,7 +95,10 @@ export default {
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(
-      runEventGatherer(env.DB, env.ANTHROPIC_API_KEY)
+      runEventGatherer(env.DB, {
+        geminiApiKey: env.GEMINI_API_KEY,
+        anthropicApiKey: env.ANTHROPIC_API_KEY,
+      })
         .then((summary) => console.log('Nightly gatherer complete:', JSON.stringify(summary)))
         .catch((err) => console.error('Nightly gatherer failed:', err))
     )
