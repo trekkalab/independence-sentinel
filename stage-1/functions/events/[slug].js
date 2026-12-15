@@ -1,0 +1,472 @@
+/**
+ * Cloudflare Pages Function: GET /events/:slug
+ *
+ * Server-renders individual shareable Independence, MO event pages directly from D1:
+ * - Full Open Graph / Twitter Card tags with the imported source event photo
+ * - Google 2026 single-event Event JSON-LD + BreadcrumbList (only on leaf pages)
+ * - One-tap Share, .ics calendar download, Google Maps directions, official source link
+ * - Related upcoming events for hub-and-spoke internal linking (Trekka Summit Steps 2 & 4)
+ */
+
+const SITE_ORIGIN = 'https://independencesentinel.com'
+
+const CATEGORY_LABELS = {
+  'arts-culture': 'Arts & Performances',
+  'food-markets': 'Dining, Coffee & Markets',
+  family: 'Family & Kids',
+  outdoors: 'Parks & Outdoors',
+  community: 'Civic & Community',
+  music: 'Live Music & Evenings',
+  history: 'Historic Sites & Tours',
+  schools: 'High School Events',
+}
+
+export async function onRequestGet({ params, env }) {
+  const slug = String(params.slug || '').trim().toLowerCase()
+  if (!slug || !/^[a-z0-9-]+$/.test(slug) || !env.DB) {
+    return renderNotFound()
+  }
+
+  try {
+    const ev = await env.DB.prepare(
+      `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
+              verify_url, image_url, description, sentinel_take, source_name,
+              featured_in_newsletter, verified_at, updated_at
+         FROM events
+        WHERE slug = ? AND status = 'approved' AND publish_to_site = 1
+        LIMIT 1`
+    )
+      .bind(slug)
+      .first()
+
+    if (!ev) {
+      return renderNotFound()
+    }
+
+    const relatedRes = await env.DB.prepare(
+      `SELECT slug, title, start_date, date_display, venue, price, category_slug, image_url
+         FROM events
+        WHERE status = 'approved' AND publish_to_site = 1 AND slug != ?
+        ORDER BY CASE WHEN category_slug = ? THEN 0 ELSE 1 END, start_date ASC
+        LIMIT 3`
+    )
+      .bind(slug, ev.category_slug)
+      .all()
+
+    const related = relatedRes.results || []
+    return new Response(renderEventHtml(ev, related), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'public, max-age=300',
+      },
+    })
+  } catch (err) {
+    console.error('GET /events/:slug error:', err)
+    return renderNotFound()
+  }
+}
+
+function renderEventHtml(ev, related) {
+  const canonicalUrl = `${SITE_ORIGIN}/events/${encodeURIComponent(ev.slug)}`
+  const absImageUrl = ev.image_url
+    ? ev.image_url.startsWith('/')
+      ? `${SITE_ORIGIN}${ev.image_url}`
+      : ev.image_url
+    : null
+  const categoryLabel = CATEGORY_LABELS[ev.category_slug] || ev.category_slug
+  const isFree = /^free\b/i.test(String(ev.price || '').trim())
+  const metaDesc = (
+    ev.sentinel_take ||
+    ev.description ||
+    `${ev.title} at ${ev.venue} in Independence, Missouri (${ev.date_display}).`
+  ).slice(0, 158)
+  const icsHref = buildIcsDataUrl(ev, canonicalUrl)
+  const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(`${ev.venue}, Independence, MO`)}`
+  const formattedDay = formatDayHeading(ev.start_date)
+  const shareText = `${ev.title} — ${ev.date_display} at ${ev.venue} (Independence, MO)`
+
+  // Google 2026 Single-Event JSON-LD (leaf page only)
+  const eventSchema = {
+    '@type': 'Event',
+    '@id': `${canonicalUrl}#event`,
+    name: ev.title,
+    startDate: ev.start_date,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: {
+      '@type': 'Place',
+      name: ev.venue,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Independence',
+        addressRegion: 'MO',
+        addressCountry: 'US',
+      },
+    },
+    description: ev.description || ev.sentinel_take || metaDesc,
+    url: canonicalUrl,
+    isAccessibleForFree: isFree,
+    organizer: {
+      '@type': 'Organization',
+      name: ev.source_name || 'Independence Community Organizer',
+      url: ev.verify_url,
+    },
+  }
+  if (absImageUrl) {
+    eventSchema.image = [absImageUrl]
+  }
+  if (isFree) {
+    eventSchema.offers = {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+      url: ev.verify_url,
+    }
+  } else {
+    const numMatch = String(ev.price || '').match(/\$\s*(\d+(?:\.\d{1,2})?)/)
+    eventSchema.offers = {
+      '@type': 'Offer',
+      availability: 'https://schema.org/InStock',
+      url: ev.verify_url,
+      ...(numMatch ? { price: numMatch[1], priceCurrency: 'USD' } : {}),
+    }
+  }
+
+  const ldJson = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      eventSchema,
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+          { '@type': 'ListItem', position: 2, name: 'Events Calendar', item: `${SITE_ORIGIN}/events` },
+          { '@type': 'ListItem', position: 3, name: ev.title, item: canonicalUrl },
+        ],
+      },
+    ],
+  }).replace(/</g, '\\u003c')
+
+  const relatedHtml = related.length
+    ? `
+      <section class="related-section" aria-labelledby="related-heading">
+        <div class="kicker-rule" id="related-heading">More Coming Up in Independence</div>
+        <div class="related-grid">
+          ${related
+            .map(
+              (r) => `
+            <article class="rel-card">
+              ${
+                r.image_url
+                  ? `<a class="rel-media" href="/events/${escAttr(r.slug)}"><img src="${escAttr(r.image_url)}" alt="${escAttr(r.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></a>`
+                  : ''
+              }
+              <div class="rel-body">
+                <div class="rel-meta">${escHtml(r.date_display || r.start_date)}</div>
+                <h3 class="rel-title"><a href="/events/${escAttr(r.slug)}">${escHtml(r.title)}</a></h3>
+                <div class="rel-venue">${escHtml(r.venue)}</div>
+              </div>
+            </article>`
+            )
+            .join('')}
+        </div>
+      </section>`
+    : ''
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escHtml(ev.title)} — Independence, MO | The Independence Sentinel</title>
+  <meta name="description" content="${escAttr(metaDesc)}" />
+  <link rel="canonical" href="${escAttr(canonicalUrl)}" />
+  <meta property="og:title" content="${escAttr(ev.title)} — The Independence Sentinel" />
+  <meta property="og:description" content="${escAttr(metaDesc)}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="${escAttr(canonicalUrl)}" />
+  ${absImageUrl ? `<meta property="og:image" content="${escAttr(absImageUrl)}" />` : ''}
+  <meta name="twitter:card" content="${absImageUrl ? 'summary_large_image' : 'summary'}" />
+  <meta name="twitter:title" content="${escAttr(ev.title)}" />
+  <meta name="twitter:description" content="${escAttr(metaDesc)}" />
+  ${absImageUrl ? `<meta name="twitter:image" content="${escAttr(absImageUrl)}" />` : ''}
+  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/site.css" />
+  <script src="/clarity.js" defer></script>
+  <script type="application/ld+json">${ldJson}</script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--sentinel-paper-canvas);
+      background-image: radial-gradient(rgba(28, 26, 23, 0.035) 1px, transparent 0);
+      background-size: 20px 20px;
+      color: var(--sentinel-ink-primary);
+      font-family: var(--sentinel-font-serif);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--sentinel-brass-deep); text-decoration: underline; text-underline-offset: 3px; }
+    a:hover { color: var(--sentinel-ink-black); }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--sentinel-brass); outline-offset: 2px; }
+    .skip-link { position: absolute; left: -9999px; background: var(--sentinel-ink-black); color: var(--sentinel-paper-warm); padding: 10px 16px; font-family: var(--sentinel-font-sans); font-size: 13px; font-weight: 700; z-index: 100; }
+    .skip-link:focus { left: 12px; top: 12px; }
+    .shell { width: 100%; margin: 0 auto; padding: 14px 10px 44px; }
+    .sheet { width: 100%; background: var(--sentinel-paper-email); border: 1px solid var(--sentinel-rule-soft); box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09); padding: 22px 16px; }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding-bottom: 14px; border-bottom: 1px solid var(--sentinel-rule-soft); font-family: var(--sentinel-font-sans); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sentinel-ink-muted); }
+    .top-bar a { text-decoration: none; color: var(--sentinel-brass-deep); }
+    .top-bar a:hover { color: var(--sentinel-ink-black); }
+    .hero-grid { display: grid; grid-template-columns: 1fr; gap: 22px; margin-top: 22px; padding-bottom: 24px; border-bottom: 1px solid var(--sentinel-rule-hairline); }
+    .hero-media { width: 100%; aspect-ratio: 16 / 9; background: var(--sentinel-paper-warm); border: 1px solid var(--sentinel-rule-soft); overflow: hidden; }
+    .hero-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-family: var(--sentinel-font-sans); }
+    .pick-pill { background: var(--sentinel-ink-black); color: var(--sentinel-paper-warm); padding: 3px 9px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    .cat-pill { background: var(--sentinel-paper-sponsor); color: var(--sentinel-brass-deep); padding: 3px 9px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; }
+    h1 { margin: 0; font-size: clamp(1.8rem, 4.4vw, 2.9rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; color: var(--sentinel-ink-black); }
+    .sub-meta { margin-top: 10px; font-family: var(--sentinel-font-sans); font-size: 15px; font-weight: 600; color: var(--sentinel-ink-muted); }
+    .take-box { margin: 18px 0 0; padding: 14px 18px; background: var(--sentinel-paper-warm); border: 1px solid var(--sentinel-rule-soft); border-left: 4px solid var(--sentinel-brass); font-size: 1.05rem; line-height: 1.65; color: var(--sentinel-ink-primary); }
+    .take-label { display: block; margin-bottom: 4px; font-family: var(--sentinel-font-sans); font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sentinel-brass-deep); }
+    .desc-copy { margin: 16px 0 0; font-size: 1.04rem; line-height: 1.72; color: var(--sentinel-ink-body); }
+    .action-bar { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .act-btn { display: inline-flex; align-items: center; gap: 6px; padding: 11px 16px; border: 1.5px solid var(--sentinel-ink-black); background: var(--sentinel-ink-black); color: var(--sentinel-paper-warm); text-decoration: none; font-family: var(--sentinel-font-sans); font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+    .act-btn:hover { background: var(--sentinel-brass-deep); border-color: var(--sentinel-brass-deep); color: var(--sentinel-paper-warm); }
+    .act-btn.secondary { background: var(--sentinel-paper-warm); color: var(--sentinel-ink-black); border-color: var(--sentinel-rule-medium); }
+    .act-btn.secondary:hover { background: var(--sentinel-ink-black); color: var(--sentinel-paper-warm); border-color: var(--sentinel-ink-black); }
+    .facts-table { width: 100%; border-collapse: collapse; margin-top: 24px; background: var(--sentinel-paper-bright); border: 1px solid var(--sentinel-rule-soft); font-family: var(--sentinel-font-sans); font-size: 14px; }
+    .facts-table th { width: 160px; text-align: left; padding: 11px 14px; background: var(--sentinel-paper-warm); border-bottom: 1px solid var(--sentinel-rule-hairline); font-size: 11.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sentinel-ink-black); vertical-align: top; }
+    .facts-table td { padding: 11px 14px; border-bottom: 1px solid var(--sentinel-rule-hairline); color: var(--sentinel-ink-body); }
+    .facts-table tr:last-child th, .facts-table tr:last-child td { border-bottom: none; }
+    .kicker-rule { display: flex; align-items: center; gap: 14px; margin: 28px 0 16px; font-family: var(--sentinel-font-sans); font-size: 12px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sentinel-brass-deep); }
+    .kicker-rule::after { content: ""; flex: 1; height: 1px; background: var(--sentinel-rule-soft); }
+    .related-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .rel-card { background: #fffdf8; border: 1px solid var(--sentinel-rule-soft); border-top: 2px solid var(--sentinel-ink-black); display: flex; flex-direction: column; }
+    .rel-media { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--sentinel-paper-warm); border-bottom: 1px solid var(--sentinel-rule-hairline); }
+    .rel-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .rel-body { padding: 14px 16px; }
+    .rel-meta { font-family: var(--sentinel-font-sans); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sentinel-brass-deep); }
+    .rel-title { margin: 6px 0 4px; font-size: 1.08rem; font-weight: 800; line-height: 1.25; }
+    .rel-title a { color: var(--sentinel-ink-black); text-decoration: none; }
+    .rel-title a:hover { color: var(--sentinel-brass-deep); text-decoration: underline; }
+    .rel-venue { font-family: var(--sentinel-font-sans); font-size: 12.5px; color: var(--sentinel-ink-muted); }
+    .colophon { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--sentinel-rule-hairline); text-align: center; font-family: var(--sentinel-font-sans); font-size: 12px; line-height: 1.7; color: var(--sentinel-ink-muted); }
+    @media (min-width: 768px) {
+      .shell { width: 90%; padding: 26px 0 56px; }
+      .sheet { padding: 34px 40px; }
+      .related-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .shell { width: 80%; padding: 34px 0 68px; }
+      .sheet { padding: 44px 54px; }
+      .hero-grid.has-media { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr); gap: 34px; align-items: start; }
+    }
+  </style>
+</head>
+<body data-page-type="event_detail">
+  <a class="skip-link" href="#main-content">Skip to event details</a>
+
+  <nav class="site-nav" aria-label="Site navigation">
+    <div class="site-nav-inner">
+      <a class="site-nav-brand" href="/">The Independence Sentinel</a>
+      <div class="site-nav-links">
+        <a href="/events" aria-current="page">Events</a>
+        <a href="/submit">Submit Event</a>
+        <a href="/preferences">Preferences</a>
+        <a class="site-nav-cta" href="/join">Subscribe Free</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="shell">
+    <main id="main-content" class="sheet">
+      <div class="top-bar">
+        <nav aria-label="Breadcrumb">
+          <a href="/">Home</a> / <a href="/events">Events</a> / <span aria-current="page">${escHtml(ev.title)}</span>
+        </nav>
+        <a href="/events">&larr; All Independence Events</a>
+      </div>
+
+      <article class="hero-grid${absImageUrl ? ' has-media' : ''}">
+        ${
+          absImageUrl
+            ? `<div class="hero-media">
+                 <img src="${escAttr(ev.image_url)}" alt="${escAttr(`${ev.title} at ${ev.venue} in Independence, Missouri`)}" width="1200" height="675" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" />
+               </div>`
+            : ''
+        }
+        <div>
+          <div class="badge-row">
+            ${isFree ? '<span class="badge-free">Free</span>' : ''}
+            ${ev.featured_in_newsletter ? '<span class="pick-pill">Thursday&rsquo;s Pick</span>' : ''}
+            <a class="cat-pill" href="/events?cat=${encodeURIComponent(ev.category_slug)}">${escHtml(categoryLabel)}</a>
+          </div>
+          <h1>${escHtml(ev.title)}</h1>
+          <div class="sub-meta">${escHtml(ev.date_display || formattedDay)} &middot; ${escHtml(ev.venue)}</div>
+
+          ${
+            ev.sentinel_take
+              ? `<p class="take-box"><span class="take-label">The Sentinel&rsquo;s Take</span>${escHtml(ev.sentinel_take)}</p>`
+              : ''
+          }
+          ${ev.description ? `<p class="desc-copy">${escHtml(ev.description)}</p>` : ''}
+
+          <div class="action-bar">
+            <a class="act-btn" href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer" data-track-event="event_source_click">Official Details &rarr;</a>
+            <button type="button" class="act-btn secondary" data-share-btn data-share-url="${escAttr(canonicalUrl)}" data-share-title="${escAttr(ev.title)}" data-share-text="${escAttr(shareText)}">Share Event</button>
+            ${
+              icsHref
+                ? `<a class="act-btn secondary" href="${escAttr(icsHref)}" download="${escAttr(ev.slug)}.ics" data-track-event="event_calendar_add">+ Calendar</a>`
+                : ''
+            }
+            <a class="act-btn secondary" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer" data-track-event="event_directions_click">Directions</a>
+          </div>
+        </div>
+      </article>
+
+      <table class="facts-table" aria-label="Event summary">
+        <tbody>
+          <tr><th scope="row">Date &amp; Time</th><td>${escHtml(formattedDay)} &middot; ${escHtml(ev.date_display)}</td></tr>
+          <tr><th scope="row">Location</th><td>${escHtml(ev.venue)}, Independence, MO (<a href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>)</td></tr>
+          <tr><th scope="row">Admission</th><td>${escHtml(ev.price || 'Confirm with venue')}</td></tr>
+          <tr><th scope="row">Category</th><td><a href="/events?cat=${encodeURIComponent(ev.category_slug)}">${escHtml(categoryLabel)}</a></td></tr>
+          <tr><th scope="row">Verified Source</th><td><a href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer">${escHtml(ev.source_name || ev.verify_url)}</a> &mdash; times change, so confirm with the venue before you drive.</td></tr>
+        </tbody>
+      </table>
+
+      ${relatedHtml}
+
+      <aside class="subscribe-callout" aria-label="Subscribe to Thursday's edition">
+        <div>
+          <div class="subscribe-callout-kicker">Thursday Morning Weekend Guide</div>
+          <h3>Never miss what&rsquo;s worth leaving the house for in Independence.</h3>
+          <p>One free email every Thursday morning with 8&ndash;12 hand-checked picks. Unsubscribe with one click.</p>
+        </div>
+        <a class="subscribe-callout-btn" href="/join" data-track-event="subscribe_cta_click">Subscribe Free &rarr;</a>
+      </aside>
+
+      <footer class="colophon">
+        <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">
+          <a href="/">Home</a>
+          <a href="/events">Events Calendar</a>
+          <a href="/join">Subscribe Free</a>
+          <a href="/submit">Submit an Event</a>
+          <a href="/preferences">Event Preferences</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/sms-terms">SMS Terms</a>
+        </nav>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/share.js" defer></script>
+</body>
+</html>`
+}
+
+function renderNotFound() {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Event Not Found — The Independence Sentinel</title>
+  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/site.css" />
+  <script src="/clarity.js" defer></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--sentinel-paper-canvas); color: var(--sentinel-ink-primary); font-family: var(--sentinel-font-serif); line-height: 1.65; }
+    .sheet { max-width: 600px; margin: 48px auto; background: var(--sentinel-paper-email); border: 1px solid var(--sentinel-rule-soft); border-top: 3px solid var(--sentinel-ink-black); padding: 36px 28px; text-align: center; }
+    h1 { margin: 8px 0 12px; color: var(--sentinel-ink-black); }
+    a { color: var(--sentinel-brass-deep); font-family: var(--sentinel-font-sans); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Site navigation">
+    <div class="site-nav-inner">
+      <a class="site-nav-brand" href="/">The Independence Sentinel</a>
+      <div class="site-nav-links">
+        <a href="/events">Events</a>
+        <a href="/submit">Submit Event</a>
+        <a href="/preferences">Preferences</a>
+        <a class="site-nav-cta" href="/join">Subscribe Free</a>
+      </div>
+    </div>
+  </nav>
+  <main class="sheet">
+    <h1>That event is not on this edition&rsquo;s calendar.</h1>
+    <p>It may have passed or been updated. Browse all upcoming Independence, Missouri events below.</p>
+    <p><a href="/events">Browse Events Calendar &rarr;</a> &nbsp;&middot;&nbsp; <a href="/">Front Page</a></p>
+  </main>
+</body>
+</html>`
+  return new Response(html, {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  })
+}
+
+function formatDayHeading(isoDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate || '')) return 'Upcoming'
+  const [y, m, d] = isoDate.split('-').map(Number)
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)))
+}
+
+function buildIcsDataUrl(ev, canonicalUrl) {
+  const cleanDate = String(ev.start_date || '').replace(/-/g, '')
+  if (!/^\d{8}$/.test(cleanDate)) return null
+  const nextDayDate = new Date(Date.parse(`${ev.start_date}T12:00:00Z`) + 86400000)
+  const dtEnd = nextDayDate.toISOString().slice(0, 10).replace(/-/g, '')
+  const escIcs = (s) =>
+    String(s || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;')
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//The Independence Sentinel//Weekend Guide//EN',
+    'BEGIN:VEVENT',
+    `UID:${escIcs(ev.id || ev.slug)}@independencesentinel.com`,
+    `DTSTART;VALUE=DATE:${cleanDate}`,
+    `DTEND;VALUE=DATE:${dtEnd}`,
+    `SUMMARY:${escIcs(ev.title)}`,
+    `LOCATION:${escIcs(`${ev.venue}, Independence, MO`)}`,
+    `DESCRIPTION:${escIcs(
+      [
+        ev.date_display ? `Time: ${ev.date_display}` : '',
+        ev.price ? `Admission: ${ev.price}` : '',
+        ev.sentinel_take || ev.description || '',
+        `Event page: ${canonicalUrl}`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    )}`,
+    `URL:${canonicalUrl}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ]
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lines.join('\r\n'))
+}
+
+function escHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+function escAttr(s) {
+  return escHtml(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}

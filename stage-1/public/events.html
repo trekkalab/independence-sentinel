@@ -276,6 +276,7 @@
     }
     .event-card.is-featured { border-top-color: var(--sentinel-brass); }
     .card-media {
+      display: block;
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
@@ -377,11 +378,89 @@
     .card-actions {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 10px 14px;
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+    }
+    .card-action-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      color: var(--sentinel-brass-deep);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      letter-spacing: inherit;
+      text-transform: inherit;
+    }
+    .card-action-btn:hover { color: var(--sentinel-ink-black); }
+    .card-title a {
+      color: var(--sentinel-ink-black);
+      text-decoration: none;
+    }
+    .card-title a:hover {
+      color: var(--sentinel-brass-deep);
+      text-decoration: underline;
+    }
+    .filter-row-label {
+      font-family: var(--sentinel-font-sans);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-muted);
+      margin-bottom: 4px;
+    }
+    .toggle-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: center;
+    }
+    .area-chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--sentinel-rule-soft);
+      background: #ffffff;
+      color: var(--sentinel-ink-primary);
+      padding: 6px 11px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .area-chip.is-active, .area-chip:hover {
+      background: var(--sentinel-brass-deep);
+      color: var(--sentinel-paper-warm);
+      border-color: var(--sentinel-brass-deep);
+    }
+    .results-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .results-btn {
+      background: none;
+      border: 1px solid var(--sentinel-rule-medium);
+      padding: 4px 10px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-black);
+      cursor: pointer;
+    }
+    .results-btn:hover {
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      border-color: var(--sentinel-ink-black);
     }
 
     .empty-state {
@@ -420,7 +499,7 @@
     }
   </style>
 </head>
-<body>
+<body data-page-type="events_board">
   <a class="skip-link" href="#main-content">Skip to events</a>
 
   <nav class="site-nav" aria-label="Site navigation">
@@ -456,27 +535,53 @@
             <button type="button" class="time-pill" data-timeframe="weekend" aria-pressed="false">This Weekend</button>
             <button type="button" class="time-pill" data-timeframe="week" aria-pressed="false">Next 7 Days</button>
           </div>
-          <label class="featured-check" for="featured-only">
-            <input id="featured-only" type="checkbox" />
-            <span>Thursday&rsquo;s Picks only</span>
-          </label>
+          <div class="toggle-group">
+            <label class="featured-check" for="free-only">
+              <input id="free-only" type="checkbox" />
+              <span>Free only</span>
+            </label>
+            <label class="featured-check" for="featured-only">
+              <input id="featured-only" type="checkbox" />
+              <span>Thursday&rsquo;s Picks</span>
+            </label>
+          </div>
         </div>
-        <div class="chips-scroll" role="group" aria-label="Filter by category">
-          <button type="button" class="cat-chip is-active" data-category="" aria-pressed="true">All Categories</button>
-          <button type="button" class="cat-chip" data-category="arts-culture" aria-pressed="false">Arts &amp; Performances</button>
-          <button type="button" class="cat-chip" data-category="food-markets" aria-pressed="false">Dining, Coffee &amp; Markets</button>
-          <button type="button" class="cat-chip" data-category="family" aria-pressed="false">Family &amp; Kids</button>
-          <button type="button" class="cat-chip" data-category="outdoors" aria-pressed="false">Parks &amp; Outdoors</button>
-          <button type="button" class="cat-chip" data-category="community" aria-pressed="false">Civic &amp; Community</button>
-          <button type="button" class="cat-chip" data-category="music" aria-pressed="false">Live Music &amp; Evenings</button>
-          <button type="button" class="cat-chip" data-category="history" aria-pressed="false">Historic Sites &amp; Tours</button>
-          <button type="button" class="cat-chip" data-category="schools" aria-pressed="false">High School Events</button>
+
+        <div>
+          <div class="filter-row-label">Category</div>
+          <div class="chips-scroll" role="group" aria-label="Filter by category">
+            <button type="button" class="cat-chip is-active" data-category="" aria-pressed="true">All Categories</button>
+            <button type="button" class="cat-chip" data-category="arts-culture" aria-pressed="false">Arts &amp; Performances</button>
+            <button type="button" class="cat-chip" data-category="food-markets" aria-pressed="false">Dining, Coffee &amp; Markets</button>
+            <button type="button" class="cat-chip" data-category="family" aria-pressed="false">Family &amp; Kids</button>
+            <button type="button" class="cat-chip" data-category="outdoors" aria-pressed="false">Parks &amp; Outdoors</button>
+            <button type="button" class="cat-chip" data-category="community" aria-pressed="false">Civic &amp; Community</button>
+            <button type="button" class="cat-chip" data-category="music" aria-pressed="false">Live Music &amp; Evenings</button>
+            <button type="button" class="cat-chip" data-category="history" aria-pressed="false">Historic Sites &amp; Tours</button>
+            <button type="button" class="cat-chip" data-category="schools" aria-pressed="false">High School Events</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="filter-row-label">Neighborhood &amp; District</div>
+          <div class="chips-scroll" role="group" aria-label="Filter by neighborhood or district">
+            <button type="button" class="area-chip is-active" data-area="" aria-pressed="true">All Independence</button>
+            <button type="button" class="area-chip" data-area="square" aria-pressed="false">Independence Square</button>
+            <button type="button" class="area-chip" data-area="englewood" aria-pressed="false">Englewood Arts District</button>
+            <button type="button" class="area-chip" data-area="george-owens" aria-pressed="false">George Owens Park</button>
+            <button type="button" class="area-chip" data-area="arena" aria-pressed="false">Cable Dahmer Arena</button>
+            <button type="button" class="area-chip" data-area="mansions" aria-pressed="false">Historic Mansions</button>
+          </div>
         </div>
       </section>
 
       <div class="results-bar">
         <span id="events-count">Loading verified events...</span>
-        <span>Every listing verified by a local editor</span>
+        <span class="results-actions">
+          <button id="btn-share-view" type="button" class="results-btn" hidden>Share Filtered Link</button>
+          <button id="btn-clear-filters" type="button" class="results-btn" hidden>Clear Filters</button>
+          <span>Every listing verified by a local editor</span>
+        </span>
       </div>
 
       <div id="events-board" aria-live="polite"></div>
@@ -492,7 +597,7 @@
           <h3>Want the 8&ndash;12 best picks delivered with your coffee?</h3>
           <p>One free email every Thursday morning. Unsubscribe with one click anytime.</p>
         </div>
-        <a class="subscribe-callout-btn" href="/join">Subscribe Free &rarr;</a>
+        <a class="subscribe-callout-btn" href="/join" data-track-event="subscribe_cta_click">Subscribe Free &rarr;</a>
       </aside>
 
       <footer class="colophon">
@@ -509,6 +614,7 @@
     </main>
   </div>
 
+  <script src="/share.js" defer></script>
   <script src="/events.js" defer></script>
 </body>
 </html>

@@ -651,6 +651,9 @@
       items.forEach(function (e) {
         tabContent.appendChild(renderEventCard(e))
       })
+    } else if (activeTab === 'ux') {
+      renderUxInsightsTab()
+      return
     }
 
     if (items.length === 0) {
@@ -659,6 +662,81 @@
       empty.textContent = 'Nothing in this queue right now.'
       tabContent.appendChild(empty)
     }
+  }
+
+  function renderUxInsightsTab() {
+    var card = document.createElement('div')
+    card.className = 'item-card'
+
+    var head = document.createElement('div')
+    head.className = 'item-head'
+    var h = document.createElement('h3')
+    h.className = 'item-title'
+    h.textContent = 'Microsoft Clarity — First-100-Visitors UX Review'
+    head.appendChild(h)
+
+    var badge = document.createElement('span')
+    badge.className = 'badge'
+    badge.textContent = 'LIVE · PROJECT zt8yjwy2i6'
+    head.appendChild(badge)
+    card.appendChild(head)
+
+    var intro = document.createElement('p')
+    intro.style.margin = '0'
+    intro.textContent =
+      'Microsoft Clarity is live on all public pages (including individual /events/<slug> pages) and excluded from /admin. Custom smart events and scroll depth milestones are already wired up.'
+    card.appendChild(intro)
+
+    var actions = document.createElement('div')
+    actions.className = 'actions'
+    var openClarity = document.createElement('a')
+    openClarity.className = 'btn'
+    openClarity.style.textDecoration = 'none'
+    openClarity.href = 'https://clarity.microsoft.com/projects/view/zt8yjwy2i6/dashboard'
+    openClarity.target = '_blank'
+    openClarity.rel = 'noopener noreferrer'
+    openClarity.textContent = 'Open Clarity Dashboard →'
+    actions.appendChild(openClarity)
+
+    var openHeatmaps = document.createElement('a')
+    openHeatmaps.className = 'btn secondary'
+    openHeatmaps.style.textDecoration = 'none'
+    openHeatmaps.href = 'https://clarity.microsoft.com/projects/view/zt8yjwy2i6/heatmaps'
+    openHeatmaps.target = '_blank'
+    openHeatmaps.rel = 'noopener noreferrer'
+    openHeatmaps.textContent = 'View Tap Heatmaps →'
+    actions.appendChild(openHeatmaps)
+    card.appendChild(actions)
+
+    var checklistTitle = document.createElement('div')
+    checklistTitle.className = 'field-lbl'
+    checklistTitle.style.marginTop = '8px'
+    checklistTitle.textContent = '5 Things to Check After Your First 100 Visitors'
+    card.appendChild(checklistTitle)
+
+    var ul = document.createElement('ul')
+    ul.style.cssText = 'margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;'
+    var checks = [
+      'Mobile Tap Heatmaps on /events: see which categories, districts (Square, Englewood, George Owens, Arena), and "Free only" filters locals tap most.',
+      'Scroll Depth (scroll_25 / 50 / 75 / 100): check how many homepage readers reach the mid-page Subscribe callout vs. All Weekend picks.',
+      'Smart Events (event_share, event_calendar_add, event_directions_click, event_card_click): identify which picks earn real weekend intent.',
+      'Rage Clicks & Dead Clicks: spot any non-clickable card elements or cramped mobile controls immediately.',
+      '/join & /submit Form Recordings: check whether Turnstile or the 6-digit verification step causes any drop-off.',
+    ]
+    checks.forEach(function (txt) {
+      var li = document.createElement('li')
+      li.textContent = txt
+      ul.appendChild(li)
+    })
+    card.appendChild(ul)
+
+    var tagsNote = document.createElement('div')
+    tagsNote.className = 'meta'
+    tagsNote.textContent =
+      'Tracked tags & events: page_type (home, events_board, event_detail, join, submit, preferences, legal) · event_card_click · event_share · event_calendar_add · event_directions_click · event_filter_used · subscribe_cta_click · scroll_25..100.'
+    card.appendChild(tagsNote)
+
+    tabContent.appendChild(card)
   }
 
   tabs.forEach(function (btn) {

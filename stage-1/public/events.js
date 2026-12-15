@@ -1,7 +1,8 @@
 /**
  * The Independence Sentinel — Public Community Events Board (/events)
- * Day-grouped rendering, timeframe pills, mobile-swipeable category chips,
- * FREE badges, Google Maps directions, and one-tap .ics calendar downloads.
+ * Day-grouped rendering, timeframe pills, mobile-swipeable category & district chips,
+ * Free-only toggle, URL-synced filters, one-tap Share, Google Maps directions,
+ * .ics calendar downloads, and direct links to /events/<slug> detail pages.
  */
 (function () {
   'use strict'
@@ -17,22 +18,55 @@
     schools: 'High School Events',
   }
 
+  var AREA_MATCHERS = {
+    square: /independence square|the square|lexington|main st|truman|bingham|pacific|memorial|maple|courthouse/i,
+    englewood: /englewood|winner rd|puppetry/i,
+    'george-owens': /george owens|dewitt hall|speck rd/i,
+    arena: /cable dahmer|valley view|arena|mavericks|comets/i,
+    mansions: /vaile|bingham-waggoner|mansion|estate|liberty st|woodlawn/i,
+  }
+
+  var AREA_LABELS = {
+    square: 'Independence Square',
+    englewood: 'Englewood Arts District',
+    'george-owens': 'George Owens Park',
+    arena: 'Cable Dahmer Arena',
+    mansions: 'Historic Mansions',
+  }
+
   var board = document.getElementById('events-board')
   var countEl = document.getElementById('events-count')
   var emptyEl = document.getElementById('events-empty')
   var searchInput = document.getElementById('events-search')
   var featuredOnly = document.getElementById('featured-only')
+  var freeOnly = document.getElementById('free-only')
+  var clearBtn = document.getElementById('btn-clear-filters')
+  var shareViewBtn = document.getElementById('btn-share-view')
   var chips = Array.prototype.slice.call(document.querySelectorAll('.cat-chip'))
+  var areaBtns = Array.prototype.slice.call(document.querySelectorAll('.area-chip'))
   var timeBtns = Array.prototype.slice.call(document.querySelectorAll('.time-pill'))
 
   if (!board) return
 
   var allEvents = []
   var activeCategory = ''
+  var activeArea = ''
   var activeTimeframe = 'all'
+
+  function track(name, meta) {
+    if (typeof window.sentinelTrack === 'function') {
+      window.sentinelTrack(name, meta)
+    }
+  }
 
   function isFreePrice(price) {
     return /^free\b/i.test(String(price || '').trim())
+  }
+
+  function matchesArea(ev) {
+    if (!activeArea || !AREA_MATCHERS[activeArea]) return true
+    var haystack = [ev.venue, ev.title, ev.source_name, ev.description].filter(Boolean).join(' ')
+    return AREA_MATCHERS[activeArea].test(haystack)
   }
 
   function formatDayHeading(isoDate) {
@@ -65,14 +99,71 @@
       return diffDays >= -1 && diffDays <= 7
     }
     if (activeTimeframe === 'weekend') {
-      // Upcoming Fri/Sat/Sun (or Thu-Sun window within the next 6 days)
-      var evDow = new Date(evTime).getUTCDay() // 0=Sun, 4=Thu, 5=Fri, 6=Sat
+      var evDow = new Date(evTime).getUTCDay()
       return diffDays >= -1 && diffDays <= 6 && (evDow === 0 || evDow >= 4)
     }
     return true
   }
 
-  function buildIcsDataUrl(ev) {
+  function readFiltersFromUrl() {
+    var params = new URLSearchParams(window.location.search)
+    var cat = (params.get('cat') || params.get('category') || '').trim().toLowerCase()
+    var area = (params.get('area') || '').trim().toLowerCase()
+    var time = (params.get('time') || 'all').trim().toLowerCase()
+    var q = (params.get('q') || '').trim()
+    var free = params.get('free') === '1'
+    var picks = params.get('picks') === '1' || params.get('featured') === '1'
+
+    activeCategory = CATEGORY_LABELS[cat] ? cat : ''
+    activeArea = AREA_MATCHERS[area] ? area : ''
+    activeTimeframe = time === 'weekend' || time === 'week' ? time : 'all'
+
+    if (searchInput) searchInput.value = q
+    if (freeOnly) freeOnly.checked = free
+    if (featuredOnly) featuredOnly.checked = picks
+    syncControlStates()
+  }
+
+  function syncControlStates() {
+    chips.forEach(function (c) {
+      var on = (c.getAttribute('data-category') || '') === activeCategory
+      c.classList.toggle('is-active', on)
+      c.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+    areaBtns.forEach(function (b) {
+      var on = (b.getAttribute('data-area') || '') === activeArea
+      b.classList.toggle('is-active', on)
+      b.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+    timeBtns.forEach(function (b) {
+      var on = (b.getAttribute('data-timeframe') || 'all') === activeTimeframe
+      b.classList.toggle('is-active', on)
+      b.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+  }
+
+  function writeFiltersToUrl() {
+    var params = new URLSearchParams()
+    var q = ((searchInput && searchInput.value) || '').trim()
+    if (activeCategory) params.set('cat', activeCategory)
+    if (activeArea) params.set('area', activeArea)
+    if (activeTimeframe !== 'all') params.set('time', activeTimeframe)
+    if (freeOnly && freeOnly.checked) params.set('free', '1')
+    if (featuredOnly && featuredOnly.checked) params.set('picks', '1')
+    if (q) params.set('q', q)
+
+    var qs = params.toString()
+    var nextUrl = window.location.pathname + (qs ? '?' + qs : '')
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', nextUrl)
+    }
+
+    var hasAny = Boolean(qs)
+    if (clearBtn) clearBtn.hidden = !hasAny
+    if (shareViewBtn) shareViewBtn.hidden = !hasAny
+  }
+
+  function buildIcsDataUrl(ev, detailUrl) {
     var cleanDate = String(ev.start_date || '').replace(/-/g, '')
     if (!/^\d{8}$/.test(cleanDate)) return null
     var dtStart = cleanDate
@@ -101,12 +192,12 @@
             ev.date_display ? 'Time: ' + ev.date_display : '',
             ev.price ? 'Admission: ' + ev.price : '',
             ev.sentinel_take || ev.description || '',
-            ev.verify_url ? 'Details: ' + ev.verify_url : '',
+            'Details: ' + detailUrl,
           ]
             .filter(Boolean)
             .join('\n')
         ),
-      ev.verify_url ? 'URL:' + ev.verify_url : '',
+      'URL:' + detailUrl,
       'END:VEVENT',
       'END:VCALENDAR',
     ].filter(Boolean)
@@ -135,10 +226,14 @@
   function renderCard(ev) {
     var card = document.createElement('article')
     card.className = 'event-card' + (ev.featured_in_newsletter ? ' is-featured' : '')
+    var detailPath = '/events/' + encodeURIComponent(ev.slug)
+    var detailFullUrl = 'https://independencesentinel.com' + detailPath
 
     if (ev.image_url) {
-      var media = document.createElement('div')
+      var media = document.createElement('a')
       media.className = 'card-media'
+      media.href = detailPath
+      media.setAttribute('data-track-event', 'event_card_click')
       var img = document.createElement('img')
       img.src = ev.image_url
       img.alt = (ev.title || 'Independence event') + (ev.venue ? ' at ' + ev.venue : '')
@@ -190,7 +285,11 @@
 
     var title = document.createElement('h3')
     title.className = 'card-title'
-    title.textContent = ev.title
+    var titleLink = document.createElement('a')
+    titleLink.href = detailPath
+    titleLink.textContent = ev.title
+    titleLink.setAttribute('data-track-event', 'event_card_click')
+    title.appendChild(titleLink)
     body.appendChild(title)
 
     var venue = document.createElement('div')
@@ -226,12 +325,26 @@
     var actions = document.createElement('span')
     actions.className = 'card-actions'
 
-    var icsHref = buildIcsDataUrl(ev)
+    var shareBtn = document.createElement('button')
+    shareBtn.type = 'button'
+    shareBtn.className = 'card-action-btn'
+    shareBtn.textContent = 'Share'
+    shareBtn.setAttribute('data-share-btn', '1')
+    shareBtn.setAttribute('data-share-url', detailFullUrl)
+    shareBtn.setAttribute('data-share-title', ev.title || 'Independence Event')
+    shareBtn.setAttribute(
+      'data-share-text',
+      (ev.title || '') + ' — ' + (ev.date_display || '') + ' at ' + (ev.venue || '')
+    )
+    actions.appendChild(shareBtn)
+
+    var icsHref = buildIcsDataUrl(ev, detailFullUrl)
     if (icsHref) {
       var icsLink = document.createElement('a')
       icsLink.href = icsHref
       icsLink.download = (ev.slug || 'event') + '.ics'
       icsLink.textContent = '+ Calendar'
+      icsLink.setAttribute('data-track-event', 'event_calendar_add')
       actions.appendChild(icsLink)
     }
 
@@ -242,17 +355,15 @@
       dirLink.target = '_blank'
       dirLink.rel = 'noopener noreferrer'
       dirLink.textContent = 'Directions'
+      dirLink.setAttribute('data-track-event', 'event_directions_click')
       actions.appendChild(dirLink)
     }
 
-    if (ev.verify_url) {
-      var link = document.createElement('a')
-      link.href = ev.verify_url
-      link.target = '_blank'
-      link.rel = 'noopener noreferrer'
-      link.textContent = 'Details \u2192'
-      actions.appendChild(link)
-    }
+    var detailLink = document.createElement('a')
+    detailLink.href = detailPath
+    detailLink.textContent = 'Details \u2192'
+    detailLink.setAttribute('data-track-event', 'event_card_click')
+    actions.appendChild(detailLink)
 
     foot.appendChild(actions)
     card.appendChild(foot)
@@ -260,12 +371,16 @@
   }
 
   function render() {
+    writeFiltersToUrl()
     var query = ((searchInput && searchInput.value) || '').trim().toLowerCase()
     var onlyFeatured = Boolean(featuredOnly && featuredOnly.checked)
+    var onlyFree = Boolean(freeOnly && freeOnly.checked)
 
     var filtered = allEvents.filter(function (ev) {
       if (activeCategory && ev.category_slug !== activeCategory) return false
       if (onlyFeatured && !ev.featured_in_newsletter) return false
+      if (onlyFree && !isFreePrice(ev.price)) return false
+      if (!matchesArea(ev)) return false
       if (!matchesTimeframe(ev.start_date)) return false
       if (query) {
         var haystack = [ev.title, ev.venue, ev.description, ev.sentinel_take, ev.date_display]
@@ -278,10 +393,13 @@
     })
 
     if (countEl) {
-      countEl.textContent =
-        filtered.length +
-        (filtered.length === 1 ? ' verified event' : ' verified events') +
-        (activeCategory ? ' in ' + (CATEGORY_LABELS[activeCategory] || activeCategory) : '')
+      var parts = [
+        filtered.length + (filtered.length === 1 ? ' verified event' : ' verified events'),
+      ]
+      if (onlyFree) parts.push('free only')
+      if (activeCategory) parts.push(CATEGORY_LABELS[activeCategory] || activeCategory)
+      if (activeArea) parts.push(AREA_LABELS[activeArea] || activeArea)
+      countEl.textContent = parts.join(' \u00b7 ')
     }
 
     board.innerHTML = ''
@@ -291,7 +409,6 @@
     }
     if (emptyEl) emptyEl.hidden = true
 
-    // Group events by start_date with printed day headers
     var groups = []
     var groupMap = {}
     filtered.forEach(function (ev) {
@@ -330,11 +447,17 @@
   chips.forEach(function (chip) {
     chip.addEventListener('click', function () {
       activeCategory = chip.getAttribute('data-category') || ''
-      chips.forEach(function (c) {
-        var on = c === chip
-        c.classList.toggle('is-active', on)
-        c.setAttribute('aria-pressed', on ? 'true' : 'false')
-      })
+      syncControlStates()
+      track('event_filter_used', { filter: 'category', value: activeCategory || 'all' })
+      render()
+    })
+  })
+
+  areaBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeArea = btn.getAttribute('data-area') || ''
+      syncControlStates()
+      track('event_filter_used', { filter: 'area', value: activeArea || 'all' })
       render()
     })
   })
@@ -342,18 +465,51 @@
   timeBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
       activeTimeframe = btn.getAttribute('data-timeframe') || 'all'
-      timeBtns.forEach(function (b) {
-        var on = b === btn
-        b.classList.toggle('is-active', on)
-        b.setAttribute('aria-pressed', on ? 'true' : 'false')
-      })
+      syncControlStates()
+      track('event_filter_used', { filter: 'timeframe', value: activeTimeframe })
       render()
     })
   })
 
   if (searchInput) searchInput.addEventListener('input', render)
-  if (featuredOnly) featuredOnly.addEventListener('change', render)
+  if (featuredOnly) {
+    featuredOnly.addEventListener('change', function () {
+      track('event_filter_used', { filter: 'picks', value: String(featuredOnly.checked) })
+      render()
+    })
+  }
+  if (freeOnly) {
+    freeOnly.addEventListener('change', function () {
+      track('event_filter_used', { filter: 'free', value: String(freeOnly.checked) })
+      render()
+    })
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      activeCategory = ''
+      activeArea = ''
+      activeTimeframe = 'all'
+      if (searchInput) searchInput.value = ''
+      if (freeOnly) freeOnly.checked = false
+      if (featuredOnly) featuredOnly.checked = false
+      syncControlStates()
+      render()
+    })
+  }
+  if (shareViewBtn) {
+    shareViewBtn.addEventListener('click', function () {
+      if (typeof window.sentinelShare === 'function') {
+        window.sentinelShare(
+          shareViewBtn,
+          window.location.href,
+          'Independence, MO Events — The Independence Sentinel',
+          'Check out these upcoming events in Independence, Missouri.'
+        )
+      }
+    })
+  }
 
+  readFiltersFromUrl()
   renderSkeletons()
 
   fetch('/api/events')

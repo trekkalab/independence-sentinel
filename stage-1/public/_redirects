@@ -12,7 +12,6 @@ https://www.independencesentinel.com/* https://independencesentinel.com/:splat 3
 /directory/* / 301
 /add-your-business / 301
 /add-your-business/* / 301
-/events/* /events 301
 /news/* / 301
 /sports/* / 301
 /business/* / 301
