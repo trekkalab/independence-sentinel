@@ -19,7 +19,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sentinel" />
   <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
-  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="preload" href="/fonts/newsreader-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/tokens.css?v=20261215f" />
   <link rel="stylesheet" href="/site.css?v=20261215e" />
   <script src="/clarity.js" defer></script>
 
@@ -390,6 +393,8 @@
       border-bottom: 1px solid var(--sentinel-rule-hairline);
     }
     .card-media img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;

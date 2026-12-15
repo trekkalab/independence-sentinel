@@ -11,7 +11,25 @@ Disallow: /api/
 Disallow: /editor
 Disallow: /admin
 
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /api/
+Disallow: /editor
+Disallow: /admin
+
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /editor
+Disallow: /admin
+
 User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /editor
+Disallow: /admin
+
+User-agent: ChatGPT-User
 Allow: /
 Disallow: /api/
 Disallow: /editor
@@ -23,7 +41,19 @@ Disallow: /api/
 Disallow: /editor
 Disallow: /admin
 
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /editor
+Disallow: /admin
+
 User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /editor
+Disallow: /admin
+
+User-agent: Perplexity-User
 Allow: /
 Disallow: /api/
 Disallow: /editor

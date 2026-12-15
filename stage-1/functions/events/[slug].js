@@ -235,7 +235,10 @@ function renderEventHtml(ev, related) {
   <meta name="twitter:title" content="${escAttr(ev.title)}" />
   <meta name="twitter:description" content="${escAttr(metaDesc)}" />
   ${absImageUrl ? `<meta name="twitter:image" content="${escAttr(absImageUrl)}" />` : ''}
-  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="preload" href="/fonts/newsreader-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/tokens.css?v=20261215f" />
   <link rel="stylesheet" href="/site.css?v=20261215e" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>

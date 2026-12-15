@@ -11,6 +11,7 @@
 import { sanitizeText, validatePublicUrl } from '../lib/sanitize.js'
 import { validateEventImageUrl, extractEventImageFromUrl } from '../lib/extract-image.js'
 import { mirrorImageToR2 } from '../lib/mirror-image.js'
+import { submitIndexNow } from '../lib/indexnow.js'
 import {
   verifyAdminApiKey,
   createAdminSessionToken,
@@ -127,7 +128,7 @@ export async function onRequestGet({ request, env }) {
   }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   let body
   try {
     body = await request.json()
@@ -238,7 +239,9 @@ export async function onRequestPost({ request, env }) {
         .bind(reviewer, now, subId)
         .run()
 
-      return json({ ok: true, eventId, slug, imageUrl: imageUrl || null, ageRestricted })
+      queueIndexNow(waitUntil, ['/', '/events', `/events/${slug}`])
+
+      return json({ ok: true, eventId, slug, imageUrl: imageUrl || null, ageRestricted, indexNowQueued: true })
     }
 
     if (action === 'reject_submission') {
@@ -337,7 +340,21 @@ export async function onRequestPost({ request, env }) {
         )
         .run()
 
-      return json({ ok: true, id, status: nextStatus, imageUrl: imageUrl || null, ageRestricted })
+      const shouldPing =
+        (nextStatus === 'approved' && publishToSite === 1) ||
+        (existing.status === 'approved' && existing.publish_to_site === 1)
+      if (shouldPing && existing.slug) {
+        queueIndexNow(waitUntil, ['/', '/events', `/events/${existing.slug}`])
+      }
+
+      return json({
+        ok: true,
+        id,
+        status: nextStatus,
+        imageUrl: imageUrl || null,
+        ageRestricted,
+        indexNowQueued: shouldPing,
+      })
     }
 
     if (action === 'create_event') {
@@ -397,7 +414,9 @@ export async function onRequestPost({ request, env }) {
         )
         .run()
 
-      return json({ ok: true, id, slug, imageUrl: imageUrl || null, ageRestricted })
+      queueIndexNow(waitUntil, ['/', '/events', `/events/${slug}`])
+
+      return json({ ok: true, id, slug, imageUrl: imageUrl || null, ageRestricted, indexNowQueued: true })
     }
 
     if (action === 'fetch_image') {
@@ -507,10 +526,31 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: res.ok, ...data }, res.ok ? 200 : 502)
     }
 
+    if (action === 'ping_indexnow') {
+      const staticUrls = ['/', '/events', '/join', '/submit', '/preferences', '/privacy', '/terms', '/sms-terms']
+      const rows = await env.DB.prepare(
+        `SELECT slug FROM events
+          WHERE status = 'approved' AND publish_to_site = 1
+          ORDER BY start_date DESC LIMIT 500`
+      ).all()
+      const eventUrls = (rows.results || []).map((r) => `/events/${r.slug}`)
+      const result = await submitIndexNow([...staticUrls, ...eventUrls])
+      return json(result, result.ok ? 200 : 502)
+    }
+
     return json({ error: `Unknown action: ${action}` }, 400)
   } catch (err) {
     console.error('POST /api/admin error:', err)
     return json({ error: 'Admin action failed.' }, 500)
+  }
+}
+
+function queueIndexNow(waitUntil, urls) {
+  const promise = submitIndexNow(urls).catch((err) => {
+    console.error('IndexNow background ping error:', err)
+  })
+  if (typeof waitUntil === 'function') {
+    waitUntil(promise)
   }
 }
 

@@ -3,48 +3,66 @@
    Carried forward from src/app/globals.css & src/components/public/Masthead.tsx
    ========================================================================== */
 
-/* Self-hosted editorial typography (zero external font tracking, CSP font-src 'self') */
+/* Self-hosted editorial typography (zero external font tracking, CSP font-src 'self').
+   Uses font-display: optional + preloaded critical WOFF2s + metric-matched fallbacks
+   to guarantee 0.00 Cumulative Layout Shift (Trekka Summit Step 3). */
 @font-face {
   font-family: 'Newsreader';
   src: url('/fonts/newsreader-latin-400-normal.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'Newsreader';
   src: url('/fonts/newsreader-latin-700-normal.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'Newsreader';
   src: url('/fonts/newsreader-latin-800-normal.woff2') format('woff2');
   font-weight: 800;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
+}
+@font-face {
+  font-family: 'Newsreader Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('DejaVu Serif');
+  ascent-override: 69.6%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+  size-adjust: 105.6%;
 }
 @font-face {
   font-family: 'Inter';
   src: url('/fonts/inter-latin-400-normal.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'Inter';
   src: url('/fonts/inter-latin-600-normal.woff2') format('woff2');
   font-weight: 600;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'Inter';
   src: url('/fonts/inter-latin-700-normal.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Helvetica'), local('Liberation Sans');
+  ascent-override: 90.2%;
+  descent-override: 22.46%;
+  line-gap-override: 0%;
+  size-adjust: 107.4%;
 }
 
 :root {
@@ -83,9 +101,9 @@
   --sentinel-noir-ink: #f4ecdd;
   --sentinel-noir-rule: #3a3228;
 
-  /* Typography Stacks (self-hosted WOFF2 with crisp system fallbacks) */
-  --sentinel-font-serif: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Times New Roman', serif;
-  --sentinel-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* Typography Stacks (self-hosted WOFF2 with metric-calibrated system fallbacks) */
+  --sentinel-font-serif: 'Newsreader', 'Newsreader Fallback', Georgia, 'Times New Roman', serif;
+  --sentinel-font-sans: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --sentinel-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Editorial Type Scale */

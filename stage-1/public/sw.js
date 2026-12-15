@@ -1,10 +1,13 @@
 /**
  * The Independence Sentinel — Service Worker (PWA Install + Web Push Notifications)
  */
-const CACHE_NAME = 'sentinel-static-v1'
+const CACHE_NAME = 'sentinel-static-v2'
 const PRECACHE_URLS = [
-  '/tokens.css',
-  '/site.css?v=20261215d',
+  '/tokens.css?v=20261215f',
+  '/site.css?v=20261215e',
+  '/fonts/newsreader-latin-800-normal.woff2',
+  '/fonts/newsreader-latin-400-normal.woff2',
+  '/fonts/inter-latin-700-normal.woff2',
   '/favicon.svg',
   '/images/icons/icon-192.png',
   '/images/icons/badge-96.png',
