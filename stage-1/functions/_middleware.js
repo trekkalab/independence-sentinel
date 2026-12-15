@@ -44,8 +44,8 @@ export async function onRequest(context) {
     headers,
   })
 
-  // Render today's live Independence, MO (America/Chicago) date into the masthead on the edge
-  // (zero JS flash, CLS = 0, always fresh in served HTML for crawlers & readers)
+  // Render today's live Independence, MO (America/Chicago) date and D1-backed Volume / Issue No.
+  // into the masthead on the edge (zero JS flash, CLS = 0, always fresh in served HTML)
   const contentType = (headers.get('Content-Type') || '').toLowerCase()
   if (
     (url.pathname === '/' || url.pathname === '/index.html') &&
@@ -67,12 +67,19 @@ export async function onRequest(context) {
       day: '2-digit',
     }).format(now)
 
+    const volLabel = await resolveMastheadVolume(context.env)
+
     headers.set('Cache-Control', 'public, max-age=300')
     finalResponse = new HTMLRewriter()
       .on('#masthead-date', {
         element(el) {
           el.setAttribute('datetime', isoParts)
           el.setInnerContent(displayDate)
+        },
+      })
+      .on('#masthead-vol', {
+        element(el) {
+          el.setInnerContent(volLabel)
         },
       })
       .transform(
@@ -85,4 +92,54 @@ export async function onRequest(context) {
   }
 
   return finalResponse
+}
+
+async function resolveMastheadVolume(env) {
+  let totalIssues = 1
+  try {
+    if (env && env.DB) {
+      const row = await env.DB.prepare(
+        `SELECT COUNT(*) AS sent_count, MAX(issue_slug) AS latest_slug
+           FROM issue_sends
+          WHERE recipient_count > 0`
+      ).first()
+      const sentCount = Number(row && row.sent_count) || 0
+      const slugMatch = String((row && row.latest_slug) || '').match(/(\d+)\s*$/)
+      const slugNum = slugMatch ? parseInt(slugMatch[1], 10) : 0
+      totalIssues = Math.max(1, sentCount, slugNum)
+    }
+  } catch (err) {
+    console.error('Masthead volume D1 lookup error:', err)
+  }
+
+  const volumeNum = Math.floor((totalIssues - 1) / 52) + 1
+  const issueInVolume = ((totalIssues - 1) % 52) + 1
+  return `VOL. ${toRoman(volumeNum)}. \u00b7 NO. ${issueInVolume}.`
+}
+
+function toRoman(num) {
+  const table = [
+    [1000, 'M'],
+    [900, 'CM'],
+    [500, 'D'],
+    [400, 'CD'],
+    [100, 'C'],
+    [90, 'XC'],
+    [50, 'L'],
+    [40, 'XL'],
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I'],
+  ]
+  let n = Math.max(1, Math.floor(num))
+  let out = ''
+  for (const [val, sym] of table) {
+    while (n >= val) {
+      out += sym
+      n -= val
+    }
+  }
+  return out
 }
