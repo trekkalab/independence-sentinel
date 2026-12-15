@@ -27,15 +27,17 @@
 
 ---
 
-## Remaining Manual / Token-Scoped Items
+## Postmark Server (`IndependenceSentinel`, ID `21384980`)
+- **Outbound Domain:** `independencesentinel.com` **verified** (DKIM + Return-Path live)
+- **Broadcast Stream ID:** `broadcast` (`FROM_EMAIL = "The Sentinel <noreply@independencesentinel.com>"`, `TrackOpens: true`, `TrackLinks: "HtmlOnly"`)
+- **Inbound Domain:** `independencesentinel.com` **active** via `MX 10 inbound.postmarkapp.com` (`events@independencesentinel.com` now accepts mail into Postmark Inbound Activity!)
 
-1. ~~**Postmark Outbound Verification (`independencesentinel.com`):**~~ **Verified** (DKIM + Return-Path live; `FROM_EMAIL` set to `thursday@independencesentinel.com`).
-2. **Postmark Inbound Domain & Webhook (10 seconds in Postmark UI):**
-   - Open Postmark → Server → **Default Inbound Stream** → **Settings**:
-     - Set **Inbound Domain** to `independencesentinel.com` *(if your shared `sentinelroom.com` server already uses a different Inbound Domain, create a free second Postmark server for `Independence Sentinel`'s inbound stream)*.
-     - Once the Worker is deployed, set **Webhook URL** to `https://<your-worker-url>/api/webhooks/postmark/inbound?secret=<POSTMARK_WEBHOOK_SECRET>`.
-3. **Cloudflare D1 Database (`independence-sentinel-stage1`):**
-   - The current API token does not include `Account > D1: Edit` permission. Run once with a D1-enabled token or Wrangler login:
+---
+
+## Remaining Token-Scoped Item
+
+1. **Cloudflare D1 Database (`independence-sentinel-stage1`) & Worker Deploy:**
+   - `$CLOUDFLARE_API_TOKEN` still returned `Authentication error (10000)` for `D1: Edit`. Once `Account > D1: Edit` is added to the token (or run locally with `wrangler`):
      ```bash
      cd stage-1/worker
      npx wrangler d1 create independence-sentinel-stage1
@@ -46,3 +48,6 @@
      npx wrangler secret put POSTMARK_WEBHOOK_SECRET
      npx wrangler deploy
      ```
+   - After deploy, point Postmark's Inbound & Broadcast webhooks to:
+     - `https://<worker-url>/api/webhooks/postmark?secret=<POSTMARK_WEBHOOK_SECRET>`
+     - `https://<worker-url>/api/webhooks/postmark/inbound?secret=<POSTMARK_WEBHOOK_SECRET>`

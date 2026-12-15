@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS issue_sends (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   issue_slug TEXT NOT NULL UNIQUE,             -- e.g. 'issue-001'
   subject TEXT NOT NULL,
-  message_stream TEXT NOT NULL DEFAULT 'IndependenceSentinelBroadcast',
+  message_stream TEXT NOT NULL DEFAULT 'broadcast',
   recipient_count INTEGER NOT NULL DEFAULT 0,
   sent_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

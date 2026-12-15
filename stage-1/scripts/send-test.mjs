@@ -19,7 +19,7 @@ function parseArgs(argv) {
     file: 'stage-1/issue-001.html',
     subject: 'Eight reasons to put on real pants this weekend',
     from: 'The Sentinel <noreply@independencesentinel.com>',
-    stream: process.env.POSTMARK_MESSAGE_STREAM || 'IndependenceSentinelBroadcast',
+    stream: process.env.POSTMARK_MESSAGE_STREAM || 'broadcast',
     tag: 'issue-001-test',
     dryRun: false,
     to: '',

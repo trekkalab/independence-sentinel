@@ -3,8 +3,8 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
 [vars]
-# Verify exact Stream ID in Postmark -> Server -> Message Streams -> IndependenceSentinelBroadcast -> Settings
-POSTMARK_MESSAGE_STREAM = "IndependenceSentinelBroadcast"
+# Postmark Server: IndependenceSentinel (ID 21384980)
+POSTMARK_MESSAGE_STREAM = "broadcast"
 FROM_EMAIL = "The Sentinel <noreply@independencesentinel.com>"
 INBOUND_ALLOWED_RECIPIENT = "events@independencesentinel.com"
 SITE_URL = "https://independencesentinel.com"
