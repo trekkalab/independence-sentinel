@@ -1,0 +1,341 @@
+/**
+ * The Independence Sentinel — Stage 1 Postmark Broadcast Worker
+ *
+ * Routes:
+ *   GET/POST /unsubscribe?token=...    RFC 8058 one-click unsubscribe
+ *   POST     /api/webhooks/postmark    Postmark Open / Click / Bounce / Spam / SubscriptionChange webhooks
+ *   POST     /api/admin/send-issue     Send an issue via Postmark /email/batch (supports dryRun & testEmail)
+ *   GET      /api/admin/stats          Subscriber count + per-issue unique open rate (Stage 1 40%+ gate)
+ */
+
+interface Env {
+  DB: D1Database
+  POSTMARK_SERVER_TOKEN: string
+  POSTMARK_MESSAGE_STREAM: string
+  FROM_EMAIL: string
+  REPLY_TO: string
+  SITE_URL: string
+  ADMIN_API_KEY: string
+  POSTMARK_WEBHOOK_SECRET?: string
+}
+
+interface SendIssuePayload {
+  issueSlug: string
+  subject: string
+  htmlBody: string
+  textBody?: string
+  testEmail?: string
+  dryRun?: boolean
+}
+
+const POSTMARK_BATCH_URL = 'https://api.postmarkapp.com/email/batch'
+const POSTMARK_BATCH_SIZE = 500
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url)
+
+    try {
+      if (url.pathname === '/unsubscribe') {
+        return handleUnsubscribe(request, url, env)
+      }
+
+      if (url.pathname === '/api/webhooks/postmark' && request.method === 'POST') {
+        return handlePostmarkWebhook(request, url, env)
+      }
+
+      if (url.pathname === '/api/admin/send-issue' && request.method === 'POST') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        return handleSendIssue(request, env)
+      }
+
+      if (url.pathname === '/api/admin/stats' && request.method === 'GET') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        return handleStats(env)
+      }
+
+      return json({ error: 'Not found' }, 404)
+    } catch (err) {
+      console.error('Worker error:', err)
+      return json({ error: 'Internal server error' }, 500)
+    }
+  },
+}
+
+function isAdminAuthorized(request: Request, env: Env): boolean {
+  const auth = request.headers.get('Authorization') || ''
+  return Boolean(env.ADMIN_API_KEY) && auth === `Bearer ${env.ADMIN_API_KEY}`
+}
+
+async function handleUnsubscribe(request: Request, url: URL, env: Env): Promise<Response> {
+  const token = url.searchParams.get('token')?.trim()
+  if (!token) {
+    return htmlPage('Invalid link', 'This unsubscribe link is missing a token.', 400)
+  }
+
+  const result = await env.DB.prepare(
+    `UPDATE subscribers
+       SET status = 'unsubscribed',
+           unsubscribed_at = datetime('now'),
+           updated_at = datetime('now')
+     WHERE unsubscribe_token = ?`
+  )
+    .bind(token)
+    .run()
+
+  // RFC 8058 one-click POST from Gmail/Apple Mail expects a simple 200 OK
+  if (request.method === 'POST') {
+    return json({ ok: true, updated: result.meta.changes })
+  }
+
+  return htmlPage(
+    'You are unsubscribed',
+    'You have been removed from The Independence Sentinel Thursday edition. No hard feelings.',
+    200
+  )
+}
+
+async function handlePostmarkWebhook(request: Request, url: URL, env: Env): Promise<Response> {
+  if (env.POSTMARK_WEBHOOK_SECRET) {
+    const provided =
+      url.searchParams.get('secret') || request.headers.get('X-Webhook-Secret') || ''
+    if (provided !== env.POSTMARK_WEBHOOK_SECRET) {
+      return json({ error: 'Invalid webhook secret' }, 401)
+    }
+  }
+
+  const event = (await request.json()) as Record<string, any>
+  const recordType = String(event.RecordType || '')
+  const allowedTypes = new Set([
+    'Delivery',
+    'Open',
+    'Click',
+    'Bounce',
+    'SpamComplaint',
+    'SubscriptionChange',
+  ])
+
+  if (!allowedTypes.has(recordType)) {
+    return json({ ignored: true, recordType })
+  }
+
+  const recipient = String(event.Recipient || event.Email || '').toLowerCase()
+  const messageId = String(event.MessageID || '')
+  const issueSlug = event.Tag ? String(event.Tag) : null
+  const firstOpen = event.FirstOpen ? 1 : 0
+
+  await env.DB.prepare(
+    `INSERT INTO postmark_events (message_id, issue_slug, recipient, record_type, is_first_open, raw_json)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  )
+    .bind(messageId, issueSlug, recipient, recordType, firstOpen, JSON.stringify(event))
+    .run()
+
+  // Keep subscriber status synced with Postmark suppressions
+  if (recipient) {
+    if (recordType === 'Bounce' && event.Inactive === true) {
+      await env.DB.prepare(
+        `UPDATE subscribers SET status = 'bounced', updated_at = datetime('now') WHERE email = ?`
+      )
+        .bind(recipient)
+        .run()
+    } else if (recordType === 'SpamComplaint') {
+      await env.DB.prepare(
+        `UPDATE subscribers SET status = 'complained', updated_at = datetime('now') WHERE email = ?`
+      )
+        .bind(recipient)
+        .run()
+    } else if (recordType === 'SubscriptionChange' && event.SuppressSending === true) {
+      await env.DB.prepare(
+        `UPDATE subscribers
+           SET status = 'unsubscribed',
+               unsubscribed_at = COALESCE(unsubscribed_at, datetime('now')),
+               updated_at = datetime('now')
+         WHERE email = ?`
+      )
+        .bind(recipient)
+        .run()
+    }
+  }
+
+  return json({ ok: true })
+}
+
+async function handleSendIssue(request: Request, env: Env): Promise<Response> {
+  const payload = (await request.json()) as SendIssuePayload
+  if (!payload.issueSlug || !payload.subject || !payload.htmlBody) {
+    return json({ error: 'issueSlug, subject, and htmlBody are required.' }, 400)
+  }
+
+  const recipients: Array<{ email: string; unsubscribe_token: string }> = payload.testEmail
+    ? [{ email: payload.testEmail.trim(), unsubscribe_token: 'test-preview-token' }]
+    : (
+        await env.DB.prepare(
+          `SELECT email, unsubscribe_token FROM subscribers WHERE status = 'active' ORDER BY id ASC`
+        ).all<{ email: string; unsubscribe_token: string }>()
+      ).results
+
+  if (recipients.length === 0) {
+    return json({ error: 'No active subscribers found.' }, 400)
+  }
+
+  if (payload.dryRun) {
+    return json({
+      dryRun: true,
+      issueSlug: payload.issueSlug,
+      messageStream: env.POSTMARK_MESSAGE_STREAM,
+      recipientCount: recipients.length,
+      sampleRecipient: recipients[0].email,
+    })
+  }
+
+  let sentCount = 0
+  const errors: Array<{ email: string; errorCode: number; message: string }> = []
+
+  for (let i = 0; i < recipients.length; i += POSTMARK_BATCH_SIZE) {
+    const chunk = recipients.slice(i, i + POSTMARK_BATCH_SIZE)
+    const messages = chunk.map((sub) => {
+      const unsubUrl = `${env.SITE_URL.replace(/\/$/, '')}/unsubscribe?token=${encodeURIComponent(
+        sub.unsubscribe_token
+      )}`
+      const personalizedHtml = payload.htmlBody.replaceAll('{{UNSUBSCRIBE_URL}}', unsubUrl)
+
+      return {
+        From: env.FROM_EMAIL,
+        To: sub.email,
+        ReplyTo: env.REPLY_TO,
+        Subject: payload.subject,
+        HtmlBody: personalizedHtml,
+        TextBody: payload.textBody,
+        Tag: payload.issueSlug,
+        MessageStream: env.POSTMARK_MESSAGE_STREAM,
+        TrackOpens: true,
+        TrackLinks: 'HtmlOnly',
+        Headers: [
+          { Name: 'List-Unsubscribe', Value: `<${unsubUrl}>` },
+          { Name: 'List-Unsubscribe-Post', Value: 'List-Unsubscribe=One-Click' },
+        ],
+      }
+    })
+
+    const res = await fetch(POSTMARK_BATCH_URL, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Postmark-Server-Token': env.POSTMARK_SERVER_TOKEN,
+      },
+      body: JSON.stringify(messages),
+    })
+
+    if (!res.ok) {
+      const detail = await res.text()
+      return json({ error: 'Postmark batch send failed', status: res.status, detail }, 502)
+    }
+
+    const batchResults = (await res.json()) as Array<{
+      To: string
+      ErrorCode: number
+      Message: string
+    }>
+
+    for (const item of batchResults) {
+      if (item.ErrorCode === 0) {
+        sentCount++
+      } else {
+        errors.push({ email: item.To, errorCode: item.ErrorCode, message: item.Message })
+      }
+    }
+  }
+
+  if (!payload.testEmail) {
+    await env.DB.prepare(
+      `INSERT INTO issue_sends (issue_slug, subject, message_stream, recipient_count)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(issue_slug) DO UPDATE SET
+         recipient_count = excluded.recipient_count,
+         sent_at = datetime('now')`
+    )
+      .bind(payload.issueSlug, payload.subject, env.POSTMARK_MESSAGE_STREAM, sentCount)
+      .run()
+  }
+
+  return json({
+    ok: true,
+    issueSlug: payload.issueSlug,
+    messageStream: env.POSTMARK_MESSAGE_STREAM,
+    testMode: Boolean(payload.testEmail),
+    sentCount,
+    errorCount: errors.length,
+    errors,
+  })
+}
+
+async function handleStats(env: Env): Promise<Response> {
+  const counts = await env.DB.prepare(
+    `SELECT status, COUNT(*) as count FROM subscribers GROUP BY status`
+  ).all<{ status: string; count: number }>()
+
+  const issues = await env.DB.prepare(
+    `SELECT
+       s.issue_slug,
+       s.subject,
+       s.recipient_count,
+       s.sent_at,
+       (SELECT COUNT(DISTINCT recipient) FROM postmark_events e
+         WHERE e.issue_slug = s.issue_slug AND e.record_type = 'Open') AS unique_opens,
+       (SELECT COUNT(DISTINCT recipient) FROM postmark_events e
+         WHERE e.issue_slug = s.issue_slug AND e.record_type = 'Click') AS unique_clicks
+     FROM issue_sends s
+     ORDER BY s.sent_at DESC
+     LIMIT 12`
+  ).all<{
+    issue_slug: string
+    subject: string
+    recipient_count: number
+    sent_at: string
+    unique_opens: number
+    unique_clicks: number
+  }>()
+
+  return json({
+    subscribers: counts.results,
+    stage1Target: { subscribers: 500, openRatePct: 40 },
+    issues: issues.results.map((row) => ({
+      ...row,
+      openRatePct:
+        row.recipient_count > 0
+          ? Number(((row.unique_opens / row.recipient_count) * 100).toFixed(1))
+          : 0,
+    })),
+  })
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body, null, 2), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  })
+}
+
+function htmlPage(title: string, message: string, status = 200): Response {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — The Independence Sentinel</title></head>
+<body style="margin:0;padding:48px 20px;background:#e9dfcd;color:#181512;font-family:Georgia,serif;">
+  <main style="max-width:520px;margin:0 auto;background:#faf6ee;border:1px solid #d6cab5;padding:36px 32px;text-align:center;">
+    <div style="font-family:-apple-system,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#8b6b2e;">The Independence Sentinel</div>
+    <h1 style="font-size:26px;margin:12px 0 10px 0;">${title}</h1>
+    <p style="font-size:16px;line-height:1.65;color:#2a241d;margin:0;">${message}</p>
+  </main>
+</body>
+</html>`
+  return new Response(html, {
+    status,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  })
+}

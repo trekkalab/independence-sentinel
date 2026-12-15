@@ -1,0 +1,21 @@
+name = "independence-sentinel-mailer"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Verify exact Stream ID in Postmark -> Server -> Message Streams -> IndependenceSentinelBroadcast -> Settings
+POSTMARK_MESSAGE_STREAM = "IndependenceSentinelBroadcast"
+FROM_EMAIL = "The Sentinel <thursday@mail.independencesentinel.com>"
+REPLY_TO = "events@independencesentinel.com"
+SITE_URL = "https://independencesentinel.com"
+
+# Create with: wrangler d1 create independence-sentinel-stage1
+[[d1_databases]]
+binding = "DB"
+database_name = "independence-sentinel-stage1"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Required secrets (set via `wrangler secret put <NAME>`):
+# - POSTMARK_SERVER_TOKEN     (existing sentinelroom.com Postmark Server API Token)
+# - ADMIN_API_KEY             (protects /api/admin/* endpoints)
+# - POSTMARK_WEBHOOK_SECRET   (optional Basic Auth / ?secret= token for Postmark webhooks)

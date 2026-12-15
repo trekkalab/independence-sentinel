@@ -10,16 +10,16 @@ This guide preserves the useful domain models from the original Payload CMS buil
 
 | Stage | Trigger | Cloudflare Features Used | External Services |
 |---|---|---|---|
-| **1. Prove demand** | Now | **Cloudflare Pages** (static site), **DNS**, **`_redirects`** (old WP URLs → `/`), **Email Routing** (free `events@independencesentinel.com` forwarding), **Web Analytics** | Rented newsletter platform (Buttondown / Beehiiv / Kit / Resend Broadcasts) sending from `mail.independencesentinel.com` |
-| **2. Automate gathering** | 500 subs & 40%+ opens | **Workers + Cron Triggers** (nightly scraping), **D1** (events DB), **Queues** (dedupe), **Email Routing `onEmail` Worker** (ingest `events@` submissions), **Cloudflare Access** (human editor approval UI) | Rented newsletter platform (API draft creation) + LLM API |
+| **1. Prove demand** | Now | **Cloudflare Pages** (static site), **DNS**, **`_redirects`** (old WP URLs → `/`), **Email Routing** (free `events@independencesentinel.com` forwarding), **Worker + D1** (`stage-1/worker/` for broadcast batching, webhooks & 1-click unsubscribe), **Web Analytics** | **Postmark** (`IndependenceSentinelBroadcast` stream) sending from `mail.independencesentinel.com` |
+| **2. Automate gathering** | 500 subs & 40%+ opens | **Workers + Cron Triggers** (nightly scraping), **D1** (events DB), **Queues** (dedupe), **Email Routing `onEmail` Worker** (ingest `events@` submissions), **Cloudflare Access** (human editor approval UI) | **Postmark** (`IndependenceSentinelBroadcast`) + LLM API |
 | **3. Site** | ~1,000 subs | **Pages / Workers**, **D1** (`events`, `groups_and_clubs`, `directory_listings`), **R2** (photos/logos, zero egress) | Same |
-| **4. Revenue** | ~2,500 subs | **Workers** (Stripe webhooks), **D1** (`sponsors`, `issue_sponsorships`, `featured_event_orders`), **Email Sending** (transactional receipts only) | Stripe + rented newsletter platform |
-| **5. Student section** | 3–4 issues published | **D1** (`schools`, `student_contributors`, `student_features`), **Cloudflare Access** (teacher/principal sign-off without custom auth), **Email Sending** (approval alerts) | School contacts |
+| **4. Revenue** | ~2,500 subs | **Workers** (Stripe webhooks), **D1** (`sponsors`, `issue_sponsorships`, `featured_event_orders`) | Stripe + **Postmark** (Broadcast + Transactional streams) |
+| **5. Student section** | 3–4 issues published | **D1** (`schools`, `student_contributors`, `student_features`), **Cloudflare Access** (teacher/principal sign-off without custom auth) | School contacts + **Postmark** (Transactional alerts) |
 
-### Why NOT Cloudflare Email Sending for the Thursday Newsletter?
-Cloudflare **Email Service** has two distinct parts:
-1. **Cloudflare Email Routing (Free, unlimited)** — **Use this.** Ideal for receiving `events@independencesentinel.com` now and feeding inbound submissions directly into a Worker (`onEmail`) in Stage 2.
-2. **Cloudflare Email Sending (Public Beta, Workers Paid $5/mo)** — **Transactional only.** Cloudflare's FAQ explicitly prohibits marketing/newsletter broadcasts on Email Sending, provides no open/click tracking (required to measure the Stage 1 **40%+ open rate** gate), has no subscriber/one-click unsubscribe management, and throttles new accounts with conservative daily quotas. Use it only for **transactional receipts and editor/teacher notifications** in Stages 2–5, and keep the Thursday broadcast on a dedicated newsletter platform sending from `mail.independencesentinel.com`.
+### Email Architecture: Postmark + Cloudflare Email Routing
+- **Outbound Newsletter Broadcasts:** Sent via **Postmark** using the dedicated Broadcast Message Stream **`IndependenceSentinelBroadcast`** on the shared `sentinelroom.com` Postmark server (`thursday@mail.independencesentinel.com`). Isolating the stream keeps unsubscribe/suppression lists, webhooks, and the Stage 1 **40%+ open rate** tracking cleanly separated from The Sentinel Room's broadcasts.
+- **Inbound `events@independencesentinel.com`:** Handled by **Cloudflare Email Routing** (free, unlimited) — forwarding to your mailbox in Stage 1 and routing into a Cloudflare Worker (`onEmail`) in Stage 2.
+- **Why not Cloudflare Email Sending for broadcasts:** Cloudflare's Email Sending beta is strictly transactional-only per Cloudflare's FAQ and lacks open/click tracking and list management.
 
 ---
 
