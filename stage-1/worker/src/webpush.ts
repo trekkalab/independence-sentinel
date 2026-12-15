@@ -212,13 +212,74 @@ export async function sendWebPush(
   return { ok: res.ok, status: res.status }
 }
 
+function getChicagoTimeParts(now = new Date()): { hour: number; minute: number; label: string } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(now)
+  const hourRaw = Number(parts.find((p) => p.type === 'hour')?.value ?? '0')
+  const hour = hourRaw === 24 ? 0 : hourRaw
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0')
+  return {
+    hour,
+    minute,
+    label: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} America/Chicago`,
+  }
+}
+
+export function checkPushQuietHours(
+  role: 'reader' | 'editor',
+  now = new Date()
+): { blocked: boolean; reason?: string; localTime: string } {
+  const { hour, minute, label } = getChicagoTimeParts(now)
+  // Hard global rule: NEVER send any push notification before 8:00 AM Central
+  if (hour < 8) {
+    return {
+      blocked: true,
+      reason: 'Quiet hours active: push notifications are never sent before 8:00 AM Central.',
+      localTime: label,
+    }
+  }
+  // Reader quiet hours: never send reader pushes after 8:30 PM Central
+  if (role === 'reader' && (hour > 20 || (hour === 20 && minute >= 30))) {
+    return {
+      blocked: true,
+      reason: 'Reader quiet hours active: reader pushes are only sent between 8:00 AM and 8:30 PM Central.',
+      localTime: label,
+    }
+  }
+  return { blocked: false, localTime: label }
+}
+
 export async function sendPushToRole(
   env: PushEnv,
   role: 'reader' | 'editor',
   payload: PushPayload
-): Promise<{ attempted: number; sent: number; removed: number }> {
+): Promise<{
+  attempted: number
+  sent: number
+  removed: number
+  suppressedByQuietHours?: boolean
+  quietHoursReason?: string
+  localTime?: string
+}> {
   if (!env.DB || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
     return { attempted: 0, sent: 0, removed: 0 }
+  }
+
+  const quiet = checkPushQuietHours(role)
+  if (quiet.blocked) {
+    console.log(`Push suppressed (${role}) at ${quiet.localTime}: ${quiet.reason}`)
+    return {
+      attempted: 0,
+      sent: 0,
+      removed: 0,
+      suppressedByQuietHours: true,
+      quietHoursReason: quiet.reason,
+      localTime: quiet.localTime,
+    }
   }
 
   const rows = await env.DB.prepare(
@@ -245,5 +306,5 @@ export async function sendPushToRole(
     }
   }
 
-  return { attempted: subs.length, sent, removed }
+  return { attempted: subs.length, sent, removed, localTime: quiet.localTime }
 }

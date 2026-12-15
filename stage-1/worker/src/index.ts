@@ -88,8 +88,8 @@ export default {
         }
         return json({
           ok: true,
-          schedule: 'Every other hour daytime — 7 AM to 9 PM CST (8 AM to 10 PM CDT)',
-          cron: '0 1,3,13,15,17,19,21,23 * * *',
+          schedule: 'Every other hour daytime — 8 AM to 8 PM CST (9 AM to 9 PM CDT)',
+          cron: '0 0,2,14,16,18,20,22 * * *',
           sources: INDEPENDENCE_SOURCES,
         })
       }
