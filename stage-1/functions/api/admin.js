@@ -45,7 +45,11 @@ export async function onRequestGet({ request, env }) {
   }
 
   try {
-    const [subCounts, smsCount, issues, submissions, events, inbound] = await Promise.all([
+    const workerUrl = (
+      env.WORKER_URL || 'https://independence-sentinel-mailer.1-travis-personal-projects.workers.dev'
+    ).replace(/\/$/, '')
+
+    const [subCounts, smsCount, issues, submissions, events, inbound, sourcesPayload] = await Promise.all([
       env.DB.prepare(`SELECT status, COUNT(*) AS count FROM subscribers GROUP BY status`).all(),
       env.DB.prepare(
         `SELECT COUNT(*) AS count FROM subscribers WHERE status = 'active' AND sms_newsletter_opt_in = 1`
@@ -87,6 +91,12 @@ export async function onRequestGet({ request, env }) {
           ORDER BY received_at DESC
           LIMIT 50`
       ).all(),
+      fetch(`${workerUrl}/api/admin/sources`, {
+        headers: { Authorization: `Bearer ${env.ADMIN_API_KEY}` },
+        signal: AbortSignal.timeout(3000),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     ])
 
     return json({
@@ -105,6 +115,10 @@ export async function onRequestGet({ request, env }) {
       submissions: submissions.results || [],
       events: events.results || [],
       inbound: inbound.results || [],
+      sources: (sourcesPayload && sourcesPayload.sources) || [],
+      gatherSchedule:
+        (sourcesPayload && sourcesPayload.schedule) ||
+        'Every other hour daytime — 7 AM to 9 PM CST (8 AM to 10 PM CDT)',
     })
   } catch (err) {
     console.error('GET /api/admin error:', err)

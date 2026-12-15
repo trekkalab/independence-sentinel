@@ -27,7 +27,8 @@
   var draftOutput = document.getElementById('draft-output')
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'))
 
-  var state = { stats: null, submissions: [], events: [], inbound: [] }
+  var state = { stats: null, submissions: [], events: [], inbound: [], sources: [], gatherSchedule: '' }
+  var lastGatherDetails = {}
   var activeTab = 'submissions'
 
   function showMsg(text) {
@@ -673,6 +674,9 @@
       items.forEach(function (e) {
         tabContent.appendChild(renderEventCard(e))
       })
+    } else if (activeTab === 'sources') {
+      renderSourcesTab()
+      return
     } else if (activeTab === 'ux') {
       renderUxInsightsTab()
       return
@@ -684,6 +688,170 @@
       empty.textContent = 'Nothing in this queue right now.'
       tabContent.appendChild(empty)
     }
+  }
+
+  function renderSourcesTab() {
+    var sources = Array.isArray(state.sources) ? state.sources : []
+    var schedule =
+      state.gatherSchedule || 'Every other hour daytime — 7 AM to 9 PM CST (8 AM to 10 PM CDT)'
+
+    // Summary header card
+    var summaryCard = document.createElement('div')
+    summaryCard.className = 'item-card'
+
+    var head = document.createElement('div')
+    head.className = 'item-head'
+    var title = document.createElement('h3')
+    title.className = 'item-title'
+    title.textContent = 'Active Event Gatherer Sources (' + sources.length + ')'
+    head.appendChild(title)
+
+    var schedBadge = document.createElement('span')
+    schedBadge.className = 'badge'
+    schedBadge.textContent = 'AUTO · EVERY OTHER HOUR'
+    head.appendChild(schedBadge)
+    summaryCard.appendChild(head)
+
+    var desc = document.createElement('p')
+    desc.style.margin = '0'
+    desc.className = 'meta'
+    desc.textContent =
+      'Schedule: ' +
+      schedule +
+      '. All gathered listings land in Scraped Drafts for human approval — nothing auto-publishes.'
+    summaryCard.appendChild(desc)
+
+    var sumActions = document.createElement('div')
+    sumActions.className = 'actions'
+    var runNow = document.createElement('button')
+    runNow.type = 'button'
+    runNow.className = 'btn'
+    runNow.textContent = 'Run Event Gatherer Now'
+    runNow.addEventListener('click', function () {
+      var topBtn = document.getElementById('btn-gather')
+      if (topBtn) topBtn.click()
+    })
+    sumActions.appendChild(runNow)
+    summaryCard.appendChild(sumActions)
+    tabContent.appendChild(summaryCard)
+
+    if (!sources.length) {
+      var empty = document.createElement('p')
+      empty.className = 'meta'
+      empty.textContent = 'Could not load source list from the gatherer Worker right now. Try Refresh.'
+      tabContent.appendChild(empty)
+      return
+    }
+
+    // Tally published & pending events per source_name from current state.events
+    var countsBySource = {}
+    ;(state.events || []).forEach(function (ev) {
+      var key = ev.source_name || ''
+      if (!key) return
+      if (!countsBySource[key]) countsBySource[key] = { approved: 0, pending: 0 }
+      if (ev.status === 'approved' && ev.publish_to_site === 1) countsBySource[key].approved++
+      else if (ev.status === 'pending') countsBySource[key].pending++
+    })
+
+    var modeLabels = {
+      jsonld: 'JSON-LD Structured',
+      json: 'JSON Feed',
+      html: 'HTML + Gemini',
+    }
+    var catMap = {}
+    CATEGORIES.forEach(function (pair) {
+      catMap[pair[0]] = pair[1]
+    })
+
+    var indySources = sources.filter(function (s) {
+      return s.cityLabel === 'Independence'
+    })
+    var regionalSources = sources.filter(function (s) {
+      return s.cityLabel !== 'Independence'
+    })
+
+    function renderGroup(groupLabel, list) {
+      if (!list.length) return
+      var heading = document.createElement('div')
+      heading.className = 'field-lbl'
+      heading.style.marginTop = '8px'
+      heading.textContent = groupLabel + ' (' + list.length + ')'
+      tabContent.appendChild(heading)
+
+      list.forEach(function (src) {
+        var card = document.createElement('div')
+        card.className = 'item-card'
+
+        var rowHead = document.createElement('div')
+        rowHead.className = 'item-head'
+        var h = document.createElement('h3')
+        h.className = 'item-title'
+        h.textContent = src.name
+        rowHead.appendChild(h)
+
+        var badges = document.createElement('div')
+        badges.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;'
+
+        var cityBadge = document.createElement('span')
+        cityBadge.className = 'badge'
+        cityBadge.textContent = src.cityLabel || 'Regional'
+        badges.appendChild(cityBadge)
+
+        var modeBadge = document.createElement('span')
+        modeBadge.className = 'badge'
+        modeBadge.style.cssText = 'background:#f4ede0;color:#1f1c18;border:1px solid #d6cab5;'
+        modeBadge.textContent = modeLabels[src.mode] || src.mode || 'HTML'
+        badges.appendChild(modeBadge)
+
+        var lastRun = lastGatherDetails[src.name]
+        if (lastRun) {
+          var runBadge = document.createElement('span')
+          runBadge.className = 'badge' + (lastRun.ok ? '' : ' warn')
+          if (lastRun.ok) {
+            runBadge.style.cssText = 'background:#e7f3eb;color:#1f5c35;border:1px solid #b9dec5;'
+            runBadge.textContent =
+              'Last Run: ' +
+              (lastRun.extracted || 0) +
+              ' found · ' +
+              (lastRun.inserted || 0) +
+              ' new'
+          } else {
+            runBadge.textContent = 'Last Run Error: ' + (lastRun.note || 'Failed')
+          }
+          badges.appendChild(runBadge)
+        }
+
+        rowHead.appendChild(badges)
+        card.appendChild(rowHead)
+
+        var linkLine = document.createElement('div')
+        linkLine.className = 'meta'
+        var a = document.createElement('a')
+        a.href = src.url
+        a.target = '_blank'
+        a.rel = 'noopener noreferrer'
+        a.textContent = src.url
+        linkLine.appendChild(a)
+        card.appendChild(linkLine)
+
+        var counts = countsBySource[src.name] || { approved: 0, pending: 0 }
+        var metaLine = document.createElement('div')
+        metaLine.className = 'meta'
+        metaLine.textContent =
+          'Default Category: ' +
+          (catMap[src.fallbackCategory] || src.fallbackCategory || 'Community') +
+          ' · Published on site: ' +
+          counts.approved +
+          ' · Awaiting review: ' +
+          counts.pending
+        card.appendChild(metaLine)
+
+        tabContent.appendChild(card)
+      })
+    }
+
+    renderGroup('Independence Priority Sources', indySources)
+    renderGroup('Eastern Jackson County & Regional Sources', regionalSources)
   }
 
   function renderUxInsightsTab() {
@@ -817,9 +985,13 @@
   })
 
   document.getElementById('btn-gather').addEventListener('click', async function () {
-    showMsg('Running Independence event gatherer across local feeds...')
+    showMsg('Running Independence & Eastern Jackson County event gatherer across local feeds...')
     var r = await apiPost({ action: 'trigger_gather' })
     if (r && r.result) {
+      lastGatherDetails = {}
+      ;(r.result.details || []).forEach(function (d) {
+        if (d && d.source) lastGatherDetails[d.source] = d
+      })
       showMsg(
         'Gatherer finished: scanned ' +
           (r.result.sourcesScanned || 0) +

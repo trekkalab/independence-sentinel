@@ -10,7 +10,7 @@
  *   GET      /api/admin/submissions           List inbound event tips & replies received via Postmark Inbound
  */
 
-import { runEventGatherer, draftSentinelTake, type GatherSummary } from './gatherer'
+import { runEventGatherer, draftSentinelTake, INDEPENDENCE_SOURCES, type GatherSummary } from './gatherer'
 import { sendPushToRole } from './webpush'
 
 interface Env {
@@ -76,6 +76,18 @@ export default {
           return json({ error: 'Unauthorized' }, 401)
         }
         return handleListSubmissions(url, env)
+      }
+
+      if (url.pathname === '/api/admin/sources' && request.method === 'GET') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        return json({
+          ok: true,
+          schedule: 'Every other hour daytime — 7 AM to 9 PM CST (8 AM to 10 PM CDT)',
+          cron: '0 1,3,13,15,17,19,21,23 * * *',
+          sources: INDEPENDENCE_SOURCES,
+        })
       }
 
       if (url.pathname === '/api/admin/gather-events' && request.method === 'POST') {
