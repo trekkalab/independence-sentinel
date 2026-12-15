@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subscribe Free — The Independence Sentinel</title>
+  <meta name="description" content="Subscribe free to The Independence Sentinel: one email every Thursday morning with 8 to 12 hand-checked weekend events in Independence, Missouri." />
+  <meta property="og:title" content="Subscribe Free — The Independence Sentinel" />
+  <meta property="og:description" content="One email every Thursday morning: the eight or so things worth leaving the house for in Independence, Missouri this weekend. Free." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://independencesentinel.com/join" />
+  <link rel="canonical" href="https://independencesentinel.com/join" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/forms.css" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://independencesentinel.com/join#webpage",
+        "url": "https://independencesentinel.com/join",
+        "name": "Subscribe Free — The Independence Sentinel",
+        "description": "Free weekly Thursday email guide to weekend events in Independence, Missouri.",
+        "inLanguage": "en-US",
+        "isPartOf": { "@id": "https://independencesentinel.com/#website" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://independencesentinel.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Subscribe", "item": "https://independencesentinel.com/join" }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--sentinel-paper-canvas);
+      background-image: radial-gradient(rgba(28, 26, 23, 0.035) 1px, transparent 0);
+      background-size: 20px 20px;
+      color: var(--sentinel-ink-primary);
+      font-family: var(--sentinel-font-serif);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--sentinel-brass-deep); text-decoration: underline; text-underline-offset: 3px; }
+    a:hover { color: var(--sentinel-ink-black); }
+    a:focus-visible { outline: 3px solid var(--sentinel-brass); outline-offset: 2px; }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      padding: 10px 16px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 100;
+    }
+    .skip-link:focus { left: 12px; top: 12px; }
+
+    .shell { width: 100%; margin: 0 auto; padding: 14px 10px 44px; }
+    .sheet {
+      width: 100%;
+      background-color: var(--sentinel-paper-email);
+      border: 1px solid var(--sentinel-rule-soft);
+      box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09);
+      padding: 24px 18px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--sentinel-rule-soft);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--sentinel-ink-muted); }
+    .top-bar a { text-decoration: none; color: var(--sentinel-brass-deep); }
+    .top-bar a:hover { color: var(--sentinel-ink-black); }
+
+    .header {
+      padding: 24px 0 20px;
+      border-bottom: 3px double var(--sentinel-rule-strong);
+    }
+    .header-kicker {
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass-deep);
+    }
+    .header h1 {
+      margin: 8px 0 0;
+      font-size: clamp(1.85rem, 4.5vw, 2.9rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--sentinel-ink-black);
+    }
+    .header p {
+      margin: 12px 0 0;
+      max-width: 68ch;
+      font-size: 1.06rem;
+      line-height: 1.7;
+      color: var(--sentinel-ink-body);
+    }
+
+    .join-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      margin-top: 26px;
+    }
+
+    .consent-card {
+      background: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-rule-soft);
+      border-left: 3px solid var(--sentinel-brass);
+      padding: 16px 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .consent-card-kicker {
+      font-family: var(--sentinel-font-sans);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass-deep);
+    }
+    .consent-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--sentinel-ink-body);
+    }
+    .consent-label input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      margin: 2px 0 0;
+      accent-color: var(--sentinel-ink-black);
+      cursor: pointer;
+    }
+
+    .under-btn {
+      margin: 0;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12.5px;
+      color: var(--sentinel-ink-muted);
+      line-height: 1.55;
+    }
+
+    .sidebar {
+      background: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-rule-soft);
+      border-top: 3px solid var(--sentinel-ink-black);
+      padding: 20px;
+      align-self: start;
+    }
+    .sidebar h2 {
+      margin: 0 0 12px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass-deep);
+    }
+    .benefit-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: var(--sentinel-ink-body);
+    }
+    .benefit-list li { margin-bottom: 10px; }
+    .benefit-list li:last-child { margin-bottom: 0; }
+    .sidebar-foot {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--sentinel-rule-hairline);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--sentinel-ink-muted);
+    }
+
+    .policy {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--sentinel-rule-hairline);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12.5px;
+      color: var(--sentinel-ink-muted);
+      text-align: center;
+      line-height: 1.65;
+    }
+
+    @media (min-width: 768px) {
+      .shell { width: 90%; padding: 28px 0 56px; }
+      .sheet { padding: 36px 40px; }
+    }
+    @media (min-width: 1024px) {
+      .shell { width: 80%; padding: 36px 0 68px; }
+      .sheet { padding: 46px 56px; }
+      .join-grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+        gap: 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to subscribe form</a>
+
+  <div class="shell">
+    <main id="main-content" class="sheet">
+      <div class="top-bar">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Subscribe</span>
+        </nav>
+        <a href="/#sample-issue">Read Sample Issue No. 1</a>
+      </div>
+
+      <header class="header">
+        <div class="header-kicker">Independence, Missouri &middot; Every Thursday</div>
+        <h1>The Independence Sentinel is back in print. Sort of.</h1>
+        <p>
+          <strong>The Independence Sentinel</strong> is one free email every Thursday morning: the eight or so things worth leaving the house for in Independence this weekend. Chosen by an editor with opinions.
+        </p>
+      </header>
+
+      <div id="status-box" class="status-banner" style="margin-top:20px;" role="status" aria-live="polite"></div>
+
+      <div class="join-grid">
+        <!-- Step 136: Pure-CSS floating labels + native HTML POST fallback -->
+        <form id="join-form" class="sentinel-form" method="POST" action="/api/subscribe" novalidate>
+          <input id="join-source" name="source" type="hidden" value="join_page" />
+          <div class="field-hp" aria-hidden="true">
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+            <label for="website">Website</label>
+          </div>
+
+          <div class="field-group">
+            <div class="field-float">
+              <input id="joinEmail" name="email" type="email" inputmode="email" placeholder=" " required maxlength="160" autocomplete="email" aria-describedby="joinEmail-hint joinEmail-error" />
+              <label for="joinEmail">Email address (required)</label>
+            </div>
+            <span id="joinEmail-hint" class="field-hint">Delivered every Thursday morning. Free forever.</span>
+            <span id="joinEmail-error" class="field-error" role="alert"></span>
+          </div>
+
+          <!-- Separate unchecked Newsletter SMS Notifications opt-in (Twilio Low Volume Mixed compliant) -->
+          <div class="consent-card">
+            <div class="consent-card-kicker">Optional Weekly Newsletter SMS Notifications</div>
+            <div class="field-group">
+              <div class="field-float">
+                <input id="joinSmsPhone" name="smsPhone" type="tel" inputmode="tel" placeholder=" " maxlength="24" autocomplete="tel" aria-describedby="joinSmsPhone-hint joinSmsPhone-error" />
+                <label for="joinSmsPhone">Mobile phone number (optional)</label>
+              </div>
+              <span id="joinSmsPhone-hint" class="field-hint">Only needed if you opt in below to text notifications when Thursday&rsquo;s edition is published.</span>
+              <span id="joinSmsPhone-error" class="field-error" role="alert"></span>
+            </div>
+
+            <label class="consent-label" for="joinSmsConsent">
+              <input id="joinSmsConsent" name="smsNewsletterConsent" type="checkbox" value="true" />
+              <span>
+                Yes, I agree to receive recurring weekly SMS notifications from <strong>The Independence Sentinel</strong> when a new edition is published (approximately 1 message/week). Message and data rates may apply. Reply <strong>STOP</strong> to unsubscribe or <strong>HELP</strong> for assistance. Consent is optional, not a condition of accessing our publication, and independent of event submission verification. See <a href="/sms-terms">SMS Terms</a> and <a href="/privacy">Privacy Policy</a>.
+              </span>
+            </label>
+          </div>
+
+          <!-- Step 54 & Step 125: Cloudflare Turnstile -->
+          <div class="turnstile-wrap">
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAGwFuTvAfT4973fV" data-theme="light"></div>
+          </div>
+
+          <div class="form-actions">
+            <button id="join-btn" type="submit" class="sentinel-btn">
+              Send me Thursday&rsquo;s edition
+            </button>
+          </div>
+
+          <p class="under-btn">
+            One email a week. Unsubscribe with one click. We never sell or share the list. Want to pick specific event types? <a href="/preferences">Set your event preferences</a> anytime.
+          </p>
+        </form>
+
+        <aside class="sidebar" aria-label="What you get">
+          <h2>What You Get Every Thursday</h2>
+          <ul class="benefit-list">
+            <li><strong>The short list.</strong> Eight to twelve picks, not eighty. If it made the list, someone checked the date.</li>
+            <li><strong>An opinion on each.</strong> One line on why it is worth your Friday night, or who should skip it.</li>
+            <li><strong>Five minutes.</strong> Read it with coffee Thursday, have a plan by lunch.</li>
+          </ul>
+          <div class="sidebar-foot">
+            <strong>Who is behind it?</strong> The picks are signed by <em>The Sentinel</em>, a house pen name named for the weekly that covered Independence starting in 1866. Real people in Independence check every listing. Published locally by the owners of <a href="https://threetrailslofts.com" target="_blank" rel="noopener">Three Trails Lofts</a> on the Square. Nobody pays to be a pick, including us.
+          </div>
+        </aside>
+      </div>
+
+      <footer class="policy">
+        <p style="margin:0 0 12px;">
+          Running something this weekend? <a href="/submit">Submit an event for approval</a> with a link we can verify. Listings are free.
+        </p>
+        <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">
+          <a href="/">Home</a>
+          <a href="/submit">Submit an Event</a>
+          <a href="/preferences">Event Preferences</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/sms-terms">SMS Terms</a>
+        </nav>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/forms.js" defer></script>
+</body>
+</html>

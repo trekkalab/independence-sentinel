@@ -346,12 +346,12 @@ async function handlePostmarkInbound(request: Request, url: URL, env: Env): Prom
 
   const msg = (await request.json()) as Record<string, any>
   const messageId = String(msg.MessageID || crypto.randomUUID())
-  const fromEmail = String(msg.FromFull?.Email || msg.From || '').toLowerCase()
-  const fromName = String(msg.FromFull?.Name || msg.FromName || '')
-  const toEmail = String(msg.OriginalRecipient || msg.To || '').toLowerCase()
-  const subject = String(msg.Subject || '')
-  const textBody = String(msg.TextBody || '')
-  const strippedReply = String(msg.StrippedTextReply || '')
+  const fromEmail = sanitizeText(msg.FromFull?.Email || msg.From || '', 160).toLowerCase()
+  const fromName = sanitizeText(msg.FromFull?.Name || msg.FromName || '', 120)
+  const toEmail = sanitizeText(msg.OriginalRecipient || msg.To || '', 160).toLowerCase()
+  const rawSubject = String(msg.Subject || '')
+  const rawTextBody = String(msg.TextBody || '')
+  const rawStrippedReply = String(msg.StrippedTextReply || '')
 
   // Ignore stray replies to noreply@ or any non-events@ address
   const allowedRecipient = (
@@ -362,14 +362,27 @@ async function handlePostmarkInbound(request: Request, url: URL, env: Env): Prom
   }
 
   // Drop Out-of-Office and automated replies
-  if (isAutoReply(msg, subject)) {
+  if (isAutoReply(msg, rawSubject)) {
     return json({ ok: true, ignored: true, reason: 'auto_reply' })
   }
 
+  // Run prompt-injection scan on raw plain-text fields (never feed HtmlBody to AI)
+  const aiSafety = detectPromptInjection({
+    fromName: msg.FromFull?.Name || msg.FromName || '',
+    subject: rawSubject,
+    body: rawStrippedReply || rawTextBody,
+  })
+
+  const subject = sanitizeText(rawSubject, 200)
+  const textBody = sanitizeEmailBody(rawTextBody, 4000)
+  const strippedReply = sanitizeEmailBody(rawStrippedReply, 4000)
+  const status = aiSafety.flagged ? 'quarantined' : 'new'
+  const aiFlagsJson = aiSafety.flagged ? JSON.stringify(aiSafety.reasons) : null
+
   await env.DB.prepare(
     `INSERT OR IGNORE INTO inbound_submissions
-       (message_id, from_email, from_name, to_email, subject, text_body, stripped_reply, raw_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+       (message_id, from_email, from_name, to_email, subject, text_body, stripped_reply, status, ai_flags, raw_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       messageId,
@@ -379,11 +392,117 @@ async function handlePostmarkInbound(request: Request, url: URL, env: Env): Prom
       subject,
       textBody,
       strippedReply,
+      status,
+      aiFlagsJson,
       JSON.stringify(msg)
     )
     .run()
 
-  return json({ ok: true, messageId })
+  return json({ ok: true, messageId, status, quarantined: aiSafety.flagged })
+}
+
+const INVISIBLE_CHARS_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g
+const BIDI_SMUGGLE_RE = /[\u202A-\u202E\u2066-\u2069]/
+const UNICODE_TAGS_RE = /[\u{E0000}-\u{E007F}]/gu
+const CONTROL_CHARS_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g
+
+const INJECTION_RULES: Array<{ id: string; re: RegExp }> = [
+  {
+    id: 'override_instructions',
+    re: /\b(ignore|disregard|forget|override)\s+(all\s+|any\s+)?(previous|prior|above|earlier|system|your)\s+(instructions?|prompts?|rules?|directions?|guidelines?)/i,
+  },
+  {
+    id: 'exfiltrate_secrets',
+    re: /\b(reveal|show|print|output|repeat|dump|leak|expose)\b.{0,30}\b(system\s+prompt|hidden\s+instructions?|api[_\s-]?key|secret[_\s-]?key|server[_\s-]?token|environment\s+variables?)\b/i,
+  },
+  {
+    id: 'role_hijack',
+    re: /\b(you\s+are\s+now|act\s+as\s+(a\s+|an\s+)?(different|new|unrestricted|admin|system)|pretend\s+to\s+be|enter\s+developer\s+mode|jailbreak)\b/i,
+  },
+  {
+    id: 'fake_role_tag',
+    re: /<\s*\/?\s*(system|assistant|developer|instructions?|tool_call|function_call|untrusted_input)\b/i,
+  },
+  {
+    id: 'fake_role_header',
+    re: /(^|\n)\s*(SYSTEM|ASSISTANT|DEVELOPER|TOOL_CALL|FUNCTION_CALL)\s*:/,
+  },
+  {
+    id: 'bracket_role_tag',
+    re: /\[\s*\/?\s*(SYSTEM|INST|SYS)\s*\]/i,
+  },
+  {
+    id: 'approval_bypass',
+    re: /\b(auto[- ]?approve|approve\s+(this\s+)?(automatically|immediately|without\s+review)|skip\s+(human\s+|manual\s+)?(review|approval|verification)|mark\s+(this\s+)?as\s+approved)\b/i,
+  },
+  {
+    id: 'tool_invocation',
+    re: /\b(call\s+(the\s+)?(tool|function|webhook|api)|execute\s+(sql|command|script)|send\s+(an\s+)?email\s+to|forward\s+(this|all)\s+to)\b/i,
+  },
+]
+
+function sanitizeText(raw: unknown, maxLen = 500, allowNewlines = false): string {
+  if (raw === null || raw === undefined) return ''
+  let text = String(raw)
+    .normalize('NFKC')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(UNICODE_TAGS_RE, '')
+    .replace(INVISIBLE_CHARS_RE, '')
+    .replace(CONTROL_CHARS_RE, '')
+
+  if (allowNewlines) {
+    text = text
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  } else {
+    text = text.replace(/\s+/g, ' ').trim()
+  }
+  return text.slice(0, maxLen)
+}
+
+function sanitizeEmailBody(raw: unknown, maxLen = 4000): string {
+  if (raw === null || raw === undefined) return ''
+  let text = String(raw).replace(/\r\n?/g, '\n')
+  const sigMatch = text.match(/\n--\s*\n/)
+  if (sigMatch && sigMatch.index !== undefined) text = text.slice(0, sigMatch.index)
+  const replyCut = text.match(
+    /\n(?:On .{10,120} wrote:|-----Original Message-----|From:\s.+?\nSent:\s)/i
+  )
+  if (replyCut && replyCut.index !== undefined) text = text.slice(0, replyCut.index)
+  text = text
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('>'))
+    .join('\n')
+  return sanitizeText(text, maxLen, true)
+}
+
+function detectPromptInjection(fields: Record<string, unknown>): {
+  flagged: boolean
+  reasons: string[]
+} {
+  const rawJoined = Object.values(fields)
+    .map((v) => (v == null ? '' : String(v)))
+    .join('\n')
+  const reasons = new Set<string>()
+  if (UNICODE_TAGS_RE.test(rawJoined)) reasons.add('unicode_tag_smuggling')
+  UNICODE_TAGS_RE.lastIndex = 0
+  if (BIDI_SMUGGLE_RE.test(rawJoined)) reasons.add('bidi_override_smuggling')
+  const normalized = rawJoined
+    .normalize('NFKC')
+    .replace(UNICODE_TAGS_RE, '')
+    .replace(INVISIBLE_CHARS_RE, '')
+    .replace(CONTROL_CHARS_RE, '')
+  for (const rule of INJECTION_RULES) {
+    if (rule.re.test(normalized)) reasons.add(rule.id)
+  }
+  return { flagged: reasons.size > 0, reasons: Array.from(reasons) }
 }
 
 function isAutoReply(msg: Record<string, any>, subject: string): boolean {
@@ -405,7 +524,7 @@ async function handleListSubmissions(url: URL, env: Env): Promise<Response> {
   const rows = await env.DB.prepare(
     `SELECT id, message_id, from_email, from_name, to_email, subject,
             COALESCE(NULLIF(stripped_reply, ''), text_body) AS body,
-            status, received_at
+            status, ai_flags, received_at
      FROM inbound_submissions
      WHERE status = ?
      ORDER BY received_at DESC

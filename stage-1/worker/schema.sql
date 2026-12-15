@@ -13,15 +13,33 @@ CREATE TABLE IF NOT EXISTS subscribers (
   status TEXT NOT NULL DEFAULT 'active' CHECK (
     status IN ('active', 'unsubscribed', 'bounced', 'complained')
   ),
-  source TEXT NOT NULL DEFAULT 'web',          -- e.g. 'qr_bar', 'web', 'import', 'preferences'
+  source TEXT NOT NULL DEFAULT 'web',          -- e.g. 'qr_lofts', 'join_page', 'web', 'import', 'preferences'
   unsubscribe_token TEXT NOT NULL UNIQUE,
   preferences_json TEXT,                       -- JSON array of enabled event category slugs
+  sms_phone TEXT,                              -- Optional mobile number for weekly SMS alerts
+  sms_newsletter_opt_in INTEGER NOT NULL DEFAULT 0 CHECK (sms_newsletter_opt_in IN (0, 1)),
+  sms_opted_in_at TEXT,
   subscribed_at TEXT NOT NULL DEFAULT (datetime('now')),
   unsubscribed_at TEXT,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_subscribers_status ON subscribers(status);
+CREATE INDEX IF NOT EXISTS idx_subscribers_sms ON subscribers(sms_newsletter_opt_in, status);
+
+-- Short-lived hashed 6-digit verification codes for /submit (Email via Postmark + SMS via Twilio)
+CREATE TABLE IF NOT EXISTS verification_codes (
+  id TEXT PRIMARY KEY,
+  channel TEXT NOT NULL CHECK (channel IN ('email', 'sms')),
+  destination TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  verified_at TEXT,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_verification_lookup ON verification_codes(channel, destination, expires_at DESC);
 
 CREATE TABLE IF NOT EXISTS issue_sends (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

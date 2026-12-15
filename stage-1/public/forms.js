@@ -385,4 +385,119 @@
       }
     });
   }
+
+  /* -----------------------------------------------------------------------
+     3. Newsletter Subscribe Form (/join)
+     ----------------------------------------------------------------------- */
+  var joinForm = document.getElementById('join-form');
+  if (joinForm) {
+    var joinParams = new URLSearchParams(window.location.search);
+    var joinSourceInput = document.getElementById('join-source');
+    if (joinSourceInput && joinParams.get('src')) {
+      joinSourceInput.value = joinParams.get('src').slice(0, 40);
+    }
+
+    var joinEmailInput = document.getElementById('joinEmail');
+    var joinEmailError = document.getElementById('joinEmail-error');
+    var joinSmsPhoneInput = document.getElementById('joinSmsPhone');
+    var joinSmsPhoneError = document.getElementById('joinSmsPhone-error');
+    var joinSmsConsentInput = document.getElementById('joinSmsConsent');
+    var joinStatus = document.getElementById('status-box');
+    var joinBtn = document.getElementById('join-btn');
+
+    joinForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      joinStatus.className = 'status-banner';
+      joinStatus.textContent = '';
+
+      var email = (joinEmailInput.value || '').trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setFieldError(joinEmailInput, joinEmailError, 'Enter a valid email address.');
+        joinEmailInput.focus();
+        showBanner(joinStatus, 'error', 'Please enter a valid email address.');
+        return;
+      }
+      setFieldError(joinEmailInput, joinEmailError, '');
+
+      var smsNewsletterConsent = Boolean(joinSmsConsentInput && joinSmsConsentInput.checked);
+      var smsPhone = joinSmsPhoneInput ? joinSmsPhoneInput.value.trim() : '';
+      if (smsNewsletterConsent && smsPhone.replace(/\D/g, '').length < 10) {
+        setFieldError(
+          joinSmsPhoneInput,
+          joinSmsPhoneError,
+          'Enter a valid 10-digit US mobile phone number to enable weekly SMS alerts.'
+        );
+        joinSmsPhoneInput.focus();
+        showBanner(joinStatus, 'error', 'Please enter a valid 10-digit mobile phone number for weekly SMS alerts.');
+        return;
+      }
+      setFieldError(joinSmsPhoneInput, joinSmsPhoneError, '');
+
+      var tsInput = joinForm.querySelector('input[name="cf-turnstile-response"]');
+      var turnstileToken = tsInput ? tsInput.value.trim() : '';
+
+      joinBtn.disabled = true;
+      joinBtn.textContent = 'Subscribing...';
+
+      try {
+        var res = await fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            email: email,
+            source: joinSourceInput ? joinSourceInput.value.trim() : 'join_page',
+            smsPhone: smsNewsletterConsent ? smsPhone : '',
+            smsNewsletterConsent: smsNewsletterConsent,
+            website: joinForm.elements.namedItem('website') ? joinForm.elements.namedItem('website').value.trim() : '',
+            'cf-turnstile-response': turnstileToken,
+          }),
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok) {
+          showBanner(joinStatus, 'error', data.error || 'Could not subscribe right now. Please try again.');
+          if (window.turnstile) window.turnstile.reset();
+          return;
+        }
+
+        joinForm.style.display = 'none';
+        joinStatus.className = 'status-banner success';
+        joinStatus.innerHTML = '';
+
+        var h = document.createElement('p');
+        h.style.cssText = 'font-family:var(--sentinel-font-serif);font-size:1.3rem;font-weight:800;margin:0 0 6px;';
+        h.textContent = 'You are on the list.';
+        joinStatus.appendChild(h);
+
+        var p = document.createElement('p');
+        p.style.margin = '0';
+        p.textContent =
+          'We added ' +
+          email +
+          ' for Thursday\'s edition' +
+          (smsNewsletterConsent ? ' (with weekly SMS alerts enabled)' : '') +
+          '. Watch your inbox for a welcome note.';
+        joinStatus.appendChild(p);
+
+        var links = document.createElement('div');
+        links.style.cssText = 'margin-top:14px;display:flex;flex-wrap:wrap;gap:16px;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;';
+
+        var prefLink = document.createElement('a');
+        prefLink.href = '/preferences?email=' + encodeURIComponent(email);
+        prefLink.textContent = 'Choose your event categories';
+
+        var issueLink = document.createElement('a');
+        issueLink.href = '/#sample-issue';
+        issueLink.textContent = 'Read Sample Issue No. 1';
+
+        links.appendChild(prefLink);
+        links.appendChild(issueLink);
+        joinStatus.appendChild(links);
+      } catch (_err) {
+        showBanner(joinStatus, 'error', 'Network error while subscribing. Please try again.');
+      } finally {
+        joinBtn.disabled = false;
+        joinBtn.textContent = "Send me Thursday's edition";
+      }
+    });
+  }
 })();
