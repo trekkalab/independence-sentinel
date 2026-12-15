@@ -34,7 +34,7 @@ export async function onRequestGet({ request, params, env }) {
       `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
               verify_url, image_url, description, sentinel_take, source_name,
               featured_in_newsletter, age_restricted, verified_at, updated_at,
-              freshness_status, freshness_notes
+              last_freshness_check_at, freshness_status, freshness_notes
          FROM events
         WHERE slug = ? AND status = 'approved' AND publish_to_site = 1
         LIMIT 1`
@@ -402,6 +402,7 @@ function renderEventHtml(ev, related) {
             <tr><th scope="row">Admission</th><td>${escHtml(ev.price || 'Confirm with venue')}${isAgeRestricted ? ' &middot; <strong>21+ only</strong>' : ''}</td></tr>
             <tr><th scope="row">Category</th><td><a href="/events?cat=${encodeURIComponent(ev.category_slug)}">${escHtml(categoryLabel)}</a></td></tr>
             <tr><th scope="row">Source</th><td><a href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer">${escHtml(ev.source_name || ev.verify_url)}</a> &mdash; times change, so confirm with the venue before you drive.</td></tr>
+            ${renderLastVerifiedRow(ev)}
           </tbody>
         </table>
       </div>
@@ -588,6 +589,36 @@ function buildIcsDataUrl(ev, canonicalUrl) {
     'END:VCALENDAR',
   ]
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lines.join('\r\n'))
+}
+
+function parseUtcTimestamp(raw) {
+  if (!raw) return null
+  const s = String(raw).trim()
+  if (!s) return null
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(s) ? s.replace(' ', 'T') + 'Z' : s
+  const d = new Date(normalized)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+function renderLastVerifiedRow(ev) {
+  const dFresh = parseUtcTimestamp(ev && ev.last_freshness_check_at)
+  const dInit = parseUtcTimestamp(ev && ev.verified_at)
+  const latest =
+    dFresh && dInit ? (dFresh.getTime() >= dInit.getTime() ? dFresh : dInit) : dFresh || dInit
+  if (!latest) return ''
+  let formatted = latest.toISOString()
+  try {
+    formatted = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    }).format(latest)
+  } catch {}
+  return `<tr><th scope="row">Last Verified</th><td><time datetime="${escAttr(latest.toISOString())}">${escHtml(formatted)}</time> &middot; Checked against official source</td></tr>`
 }
 
 function escHtml(s) {

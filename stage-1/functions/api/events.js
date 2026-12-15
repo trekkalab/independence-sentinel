@@ -51,7 +51,8 @@ export async function onRequestGet({ request, env }) {
     const queryFull = `SELECT id, slug, title, start_date, date_display, venue, price,
               category_slug, verify_url, image_url, description, sentinel_take,
               source_name, featured_in_newsletter, age_restricted, verified_at,
-              verification_status, auto_published, freshness_status, freshness_notes
+              verification_status, auto_published, last_freshness_check_at,
+              freshness_status, freshness_notes
          FROM events
         WHERE ${where.join(' AND ')}
         ORDER BY start_date ASC, featured_in_newsletter DESC, title ASC

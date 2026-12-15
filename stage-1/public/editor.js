@@ -556,6 +556,47 @@
       card.appendChild(fNote)
     }
 
+    var fmtCentralTs = function (raw) {
+      if (!raw) return ''
+      var s = String(raw).trim()
+      var norm = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(s) ? s.replace(' ', 'T') + 'Z' : s
+      var d = new Date(norm)
+      if (isNaN(d.getTime())) return s
+      try {
+        return new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Chicago',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZoneName: 'short',
+        }).format(d)
+      } catch (_e) {
+        return d.toLocaleString()
+      }
+    }
+    var verifiedParts = []
+    if (ev.last_freshness_check_at) {
+      verifiedParts.push(
+        'Last freshness check: ' +
+          fmtCentralTs(ev.last_freshness_check_at) +
+          (ev.freshness_status ? ' (' + ev.freshness_status + ')' : '')
+      )
+    }
+    if (ev.verified_at) {
+      verifiedParts.push(
+        'Verified: ' +
+          fmtCentralTs(ev.verified_at) +
+          (ev.verified_by ? ' by ' + ev.verified_by : '')
+      )
+    }
+    var tsLine = document.createElement('div')
+    tsLine.className = 'meta'
+    tsLine.style.cssText = 'color:#4a4338;font-size:12px;'
+    tsLine.textContent = verifiedParts.length ? verifiedParts.join(' · ') : 'Last verified: Not yet verified'
+    card.appendChild(tsLine)
+
     var topInfo = document.createElement('div')
     topInfo.className = 'img-preview-row'
 
