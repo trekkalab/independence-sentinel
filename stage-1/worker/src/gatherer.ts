@@ -16,15 +16,18 @@ interface GatherSource {
   allowedHost: string
   fallbackCategory: string
   mode: 'html' | 'json' | 'jsonld'
+  cityLabel?: string
 }
 
 export const INDEPENDENCE_SOURCES: GatherSource[] = [
+  // Independence priority sources
   {
     name: 'City of Independence',
     url: 'https://www.independencemo.gov/events',
     allowedHost: 'independencemo.gov',
     fallbackCategory: 'community',
     mode: 'html',
+    cityLabel: 'Independence',
   },
   {
     name: 'Independence Square Association',
@@ -32,6 +35,7 @@ export const INDEPENDENCE_SOURCES: GatherSource[] = [
     allowedHost: 'indepsquare.com',
     fallbackCategory: 'community',
     mode: 'html',
+    cityLabel: 'Independence',
   },
   {
     name: 'Englewood Arts',
@@ -39,6 +43,7 @@ export const INDEPENDENCE_SOURCES: GatherSource[] = [
     allowedHost: 'englewoodarts.art',
     fallbackCategory: 'arts-culture',
     mode: 'json',
+    cityLabel: 'Independence',
   },
   {
     name: 'Bingham-Waggoner Estate',
@@ -46,6 +51,7 @@ export const INDEPENDENCE_SOURCES: GatherSource[] = [
     allowedHost: 'bwestate.net',
     fallbackCategory: 'history',
     mode: 'json',
+    cityLabel: 'Independence',
   },
   {
     name: 'Cable Dahmer Arena',
@@ -53,6 +59,7 @@ export const INDEPENDENCE_SOURCES: GatherSource[] = [
     allowedHost: 'cabledahmerarena.com',
     fallbackCategory: 'music',
     mode: 'html',
+    cityLabel: 'Independence',
   },
   {
     name: 'The Sentinel Room',
@@ -60,6 +67,64 @@ export const INDEPENDENCE_SOURCES: GatherSource[] = [
     allowedHost: 'sentinelroom.com',
     fallbackCategory: 'music',
     mode: 'jsonld',
+    cityLabel: 'Independence',
+  },
+
+  // Eastern Jackson County neighboring cities & regional libraries
+  {
+    name: 'City of Blue Springs',
+    url: 'https://www.bluespringsmo.gov/calendar/',
+    allowedHost: 'bluespringsmo.gov',
+    fallbackCategory: 'community',
+    mode: 'html',
+    cityLabel: 'Blue Springs',
+  },
+  {
+    name: "Explore Lee's Summit",
+    url: 'https://explorels.com/events',
+    allowedHost: 'explorels.com',
+    fallbackCategory: 'community',
+    mode: 'html',
+    cityLabel: "Lee's Summit",
+  },
+  {
+    name: 'City of Sugar Creek',
+    url: 'https://www.sugar-creek.mo.us/residents/community_events.php',
+    allowedHost: 'sugar-creek.mo.us',
+    fallbackCategory: 'community',
+    mode: 'html',
+    cityLabel: 'Sugar Creek',
+  },
+  {
+    name: 'City of Grain Valley',
+    url: 'https://cityofgrainvalley.org/calendar/',
+    allowedHost: 'cityofgrainvalley.org',
+    fallbackCategory: 'community',
+    mode: 'html',
+    cityLabel: 'Grain Valley',
+  },
+  {
+    name: 'Raytown Area Chamber',
+    url: 'https://raytownchamber.com/events/',
+    allowedHost: 'raytownchamber.com',
+    fallbackCategory: 'community',
+    mode: 'html',
+    cityLabel: 'Raytown',
+  },
+  {
+    name: 'City of Oak Grove',
+    url: 'https://cityofoakgrove.com/calendar.aspx',
+    allowedHost: 'cityofoakgrove.com',
+    fallbackCategory: 'community',
+    mode: 'html',
+    cityLabel: 'Oak Grove',
+  },
+  {
+    name: 'Mid-Continent Public Library',
+    url: 'https://www.mymcpl.org/programs',
+    allowedHost: 'mymcpl.org',
+    fallbackCategory: 'family',
+    mode: 'html',
   },
 ]
 
@@ -125,7 +190,7 @@ export async function runEventGatherer(
   let insertedCount = 0
   let skippedCount = 0
 
-  for (const src of INDEPENDENCE_SOURCES) {
+  async function processSource(src: GatherSource): Promise<void> {
     try {
       const res = await fetch(src.url, {
         headers: {
@@ -133,12 +198,12 @@ export async function runEventGatherer(
             'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
           Accept: src.mode === 'json' ? 'application/json,text/html' : 'text/html,application/xhtml+xml',
         },
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(8000),
       })
 
       if (!res.ok) {
         details.push({ source: src.name, ok: false, extracted: 0, inserted: 0, note: `HTTP ${res.status}` })
-        continue
+        return
       }
 
       const rawText = (await res.text()).slice(0, 180000)
@@ -151,7 +216,7 @@ export async function runEventGatherer(
           inserted: 0,
           note: 'Quarantined: prompt-injection pattern detected in source page',
         })
-        continue
+        return
       }
 
       let extracted: Array<Record<string, unknown>> = []
@@ -161,7 +226,7 @@ export async function runEventGatherer(
         const cleanedText = cleanSourceBody(rawText, src.mode, src.url).slice(0, 16000)
         if (cleanedText.length < 40) {
           details.push({ source: src.name, ok: true, extracted: 0, inserted: 0, note: 'No readable text' })
-          continue
+          return
         }
 
         extracted = keys.geminiApiKey
@@ -179,7 +244,14 @@ export async function runEventGatherer(
         const title = cleanField(item.title, 140)
         const startDate = parseIsoDate(item.start_date)
         const dateDisplay = cleanField(item.date_display || startDate || '', 120)
-        const venue = cleanField(item.venue || src.name, 160)
+        let venue = cleanField(item.venue || src.name, 160)
+        if (
+          src.cityLabel &&
+          !venue.toLowerCase().includes(src.cityLabel.toLowerCase()) &&
+          venue.length + src.cityLabel.length + 2 <= 160
+        ) {
+          venue = `${venue}, ${src.cityLabel}`
+        }
         const price = cleanField(item.price || 'Check venue', 80)
         const description = cleanField(item.description || '', 450)
         const category = VALID_CATEGORIES.has(String(item.category_slug || ''))
@@ -198,8 +270,8 @@ export async function runEventGatherer(
         }
 
         // If the listing feed didn't expose a per-event image and we have a specific event detail URL,
-        // fetch the event detail page (capped at 6 per source) to import its real photo.
-        if (!imageUrl && verifyUrl !== src.url && detailFetches < 6) {
+        // fetch the event detail page (capped at 3 per source) to import its real photo.
+        if (!imageUrl && verifyUrl !== src.url && detailFetches < 3) {
           detailFetches++
           imageUrl = await fetchEventDetailImage(verifyUrl)
         }
@@ -250,7 +322,6 @@ export async function runEventGatherer(
             verifyUrl,
           })
         } else {
-          // If the event already exists without an image, backfill its imported source photo
           if (imageUrl) {
             await db
               .prepare(
@@ -283,6 +354,11 @@ export async function runEventGatherer(
         note: String(err?.message || 'Fetch error').slice(0, 120),
       })
     }
+  }
+
+  const BATCH_SIZE = 3
+  for (let i = 0; i < INDEPENDENCE_SOURCES.length; i += BATCH_SIZE) {
+    await Promise.all(INDEPENDENCE_SOURCES.slice(i, i + BATCH_SIZE).map(processSource))
   }
 
   return {
