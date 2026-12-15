@@ -259,7 +259,7 @@ async function extractEventsWithGemini(
 ): Promise<Array<Record<string, unknown>>> {
   const { systemPrompt, userPrompt } = buildExtractionPrompts(cleanedText, src)
   const url =
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
 
   const res = await fetch(url, {
     method: 'POST',
@@ -272,7 +272,7 @@ async function extractEventsWithGemini(
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       generationConfig: {
         temperature: 0,
-        maxOutputTokens: 2048,
+        maxOutputTokens: 4096,
         responseMimeType: 'application/json',
       },
     }),
@@ -284,9 +284,10 @@ async function extractEventsWithGemini(
   }
 
   const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>
   }
   const text = (data.candidates?.[0]?.content?.parts || [])
+    .filter((p) => !p.thought)
     .map((p) => p.text || '')
     .join('\n')
     .trim()
