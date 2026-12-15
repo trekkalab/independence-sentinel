@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reader Preferences — The Independence Sentinel</title>
+  <meta name="description" content="Choose which types of Independence, Missouri weekend events you want to hear about in The Independence Sentinel." />
+  <link rel="canonical" href="https://independencesentinel.com/preferences" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--sentinel-paper-canvas);
+      background-image: radial-gradient(rgba(28, 26, 23, 0.035) 1px, transparent 0);
+      background-size: 20px 20px;
+      color: var(--sentinel-ink-primary);
+      font-family: var(--sentinel-font-serif);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a {
+      color: var(--sentinel-brass);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    a:hover { color: var(--sentinel-ink-black); }
+
+    .shell {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 28px 16px 56px;
+    }
+    .sheet {
+      background-color: var(--sentinel-paper-email);
+      background-image: linear-gradient(180deg, #fcf9f2 0%, #faf6ee 100%);
+      border: 1px solid var(--sentinel-rule-soft);
+      box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09);
+      padding: 36px 42px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--sentinel-rule-soft);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-subtle);
+    }
+    .top-bar a {
+      text-decoration: none;
+      color: var(--sentinel-brass);
+    }
+    .top-bar a:hover { color: var(--sentinel-ink-black); }
+
+    .header {
+      padding: 24px 0 22px;
+      border-bottom: 3px double var(--sentinel-rule-strong);
+    }
+    .header-kicker {
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass);
+    }
+    .header h1 {
+      margin: 8px 0 0;
+      font-size: clamp(1.75rem, 4.5vw, 2.35rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      color: var(--sentinel-ink-black);
+    }
+    .header p {
+      margin: 10px 0 0;
+      font-size: 1rem;
+      color: var(--sentinel-ink-body);
+    }
+
+    form {
+      margin-top: 24px;
+      display: grid;
+      gap: 22px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label.text-label {
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-heading);
+    }
+    input[type="email"] {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--sentinel-rule-medium);
+      background-color: var(--sentinel-paper-bright);
+      color: var(--sentinel-ink-black);
+      font-family: var(--sentinel-font-sans);
+      font-size: 15px;
+      border-radius: 2px;
+    }
+    input[type="email"]:focus {
+      outline: none;
+      border-color: var(--sentinel-brass);
+      box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.16);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+    }
+    .toolbar-count {
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sentinel-ink-muted);
+    }
+    .toolbar-actions {
+      display: flex;
+      gap: 14px;
+    }
+    .text-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .text-btn:hover { color: var(--sentinel-ink-black); }
+
+    /* Category Toggle List */
+    .cat-list {
+      display: grid;
+      gap: 10px;
+    }
+    .cat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 16px;
+      border: 1px solid var(--sentinel-rule-soft);
+      background: var(--sentinel-paper-bright);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      user-select: none;
+    }
+    .cat-row:hover {
+      border-color: var(--sentinel-brass);
+    }
+    .cat-row.is-off {
+      background: var(--sentinel-paper-warm);
+      opacity: 0.78;
+    }
+    .cat-info {
+      min-width: 0;
+    }
+    .cat-title {
+      font-family: var(--sentinel-font-serif);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--sentinel-ink-black);
+      line-height: 1.25;
+    }
+    .cat-desc {
+      margin-top: 3px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--sentinel-ink-subtle);
+    }
+
+    /* Accessible Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: #cfc4b0;
+      border: 1px solid #b8aa90;
+      border-radius: 999px;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 2px;
+      top: 2px;
+      background-color: #faf6ee;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(24, 21, 18, 0.25);
+      transition: transform 0.18s ease;
+    }
+    .switch input:checked + .slider {
+      background-color: var(--sentinel-ink-primary);
+      border-color: var(--sentinel-ink-black);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+    .switch input:focus-visible + .slider {
+      box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.35);
+    }
+
+    /* Pause / Unsubscribe box */
+    .pause-box {
+      padding: 14px 16px;
+      border: 1px dashed var(--sentinel-rule-medium);
+      background: var(--sentinel-paper-warm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: pointer;
+    }
+
+    .hp {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+
+    .save-btn {
+      width: 100%;
+      padding: 14px 20px;
+      background-color: var(--sentinel-ink-primary);
+      color: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-ink-black);
+      font-family: var(--sentinel-font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .save-btn:hover {
+      background-color: var(--sentinel-brass);
+      border-color: var(--sentinel-brass);
+    }
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status-box {
+      display: none;
+      padding: 14px 16px;
+      border: 1px solid var(--sentinel-rule-medium);
+      font-family: var(--sentinel-font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .status-box.error {
+      display: block;
+      background: #fdf0ed;
+      border-color: #c86452;
+      color: #7c2415;
+    }
+    .status-box.success {
+      display: block;
+      background: var(--sentinel-paper-sponsor);
+      border-color: var(--sentinel-brass);
+      color: var(--sentinel-ink-black);
+    }
+
+    .policy {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--sentinel-rule-hairline);
+      font-family: var(--sentinel-font-sans);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--sentinel-ink-subtle);
+    }
+
+    @media (max-width: 600px) {
+      .shell { padding: 14px 10px 36px; }
+      .sheet { padding: 24px 18px; }
+      .cat-row { padding: 12px 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <main class="sheet">
+      <div class="top-bar">
+        <a href="/">&larr; The Independence Sentinel</a>
+        <span>Reader Preferences</span>
+      </div>
+
+      <header class="header">
+        <div class="header-kicker">Thursday Weekend Edition</div>
+        <h1>Choose what you want to hear about</h1>
+        <p>
+          Turn event types on or off below. Every Thursday still stays short &mdash; just tailored to the kinds of Independence outings you actually leave the house for.
+        </p>
+      </header>
+
+      <div id="status-box" class="status-box" role="status" aria-live="polite"></div>
+
+      <form id="pref-form" novalidate>
+        <div class="hp" aria-hidden="true">
+          <label for="website">Website</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label class="text-label" for="email">Subscriber email address</label>
+          <input id="email" name="email" type="email" required maxlength="160" placeholder="you@example.com" />
+        </div>
+
+        <div>
+          <div class="toolbar">
+            <span id="selected-count" class="toolbar-count">8 of 8 categories on</span>
+            <div class="toolbar-actions">
+              <button type="button" class="text-btn" onclick="setAll(true)">Turn all on</button>
+              <button type="button" class="text-btn" onclick="setAll(false)">Turn all off</button>
+            </div>
+          </div>
+
+          <div id="cat-list" class="cat-list" style="margin-top:12px;"></div>
+        </div>
+
+        <label class="pause-box" for="unsubscribe-toggle">
+          <div class="cat-info">
+            <div class="cat-title" style="font-size:0.98rem;">Unsubscribe from all Thursday emails</div>
+            <div class="cat-desc">Turn this on to stop receiving The Independence Sentinel altogether.</div>
+          </div>
+          <span class="switch">
+            <input id="unsubscribe-toggle" type="checkbox" onchange="onUnsubToggle()" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <button id="save-btn" type="submit" class="save-btn">
+          Save Preferences
+        </button>
+      </form>
+
+      <div class="policy">
+        One email a week on Thursday morning. Unsubscribe with one click anytime. We never sell or share the list. Have an event to add? <a href="/submit">Submit it for approval</a>.
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      { id: 'arts-culture', title: 'Arts & Live Performances', desc: 'Artwalks, theater, puppetry, gallery openings, and live shows.' },
+      { id: 'food-markets', title: 'Food, Drink & Markets', desc: 'Pop-ups, tastings, holiday markets, farmers markets, and local makers.' },
+      { id: 'family', title: 'Family & Kids', desc: 'Kid-friendly weekend outings, youth clubs, library programs, and matinees.' },
+      { id: 'outdoors', title: 'Parks & Outdoors', desc: 'George Owens Nature Park programs, seasonal trails, and walks.' },
+      { id: 'community', title: 'Civic & Community', desc: 'Neighborhood gatherings, Wreaths Across America, service events, and town happenings.' },
+      { id: 'music', title: 'Live Music & Nightlife', desc: 'Bands, acoustic nights, trivia, and evening spots on the Square & Englewood.' },
+      { id: 'history', title: 'Historic Sites & Tours', desc: 'Vaile Mansion, Bingham-Waggoner Estate, Truman historic programs, and heritage tours.' },
+      { id: 'schools', title: 'High School Sports & Performances', desc: 'Student-covered games, concerts, and theater from Independence-area high schools.' }
+    ];
+
+    const STORAGE_KEY = 'sentinel_reader_prefs_v1';
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token') || '';
+    const emailParam = params.get('email') || '';
+
+    const state = {
+      selected: new Set(CATEGORIES.map(c => c.id)),
+      unsubscribed: false,
+    };
+
+    const emailInput = document.getElementById('email');
+    const unsubToggle = document.getElementById('unsubscribe-toggle');
+    const statusBox = document.getElementById('status-box');
+    const saveBtn = document.getElementById('save-btn');
+    const catList = document.getElementById('cat-list');
+    const selectedCount = document.getElementById('selected-count');
+
+    function renderCategories() {
+      catList.innerHTML = CATEGORIES.map(cat => {
+        const on = !state.unsubscribed && state.selected.has(cat.id);
+        return `
+          <label class="cat-row ${on ? '' : 'is-off'}" for="cat-${cat.id}">
+            <div class="cat-info">
+              <div class="cat-title">${cat.title}</div>
+              <div class="cat-desc">${cat.desc}</div>
+            </div>
+            <span class="switch">
+              <input id="cat-${cat.id}" type="checkbox" ${on ? 'checked' : ''} onchange="toggleCategory('${cat.id}', this.checked)" />
+              <span class="slider"></span>
+            </span>
+          </label>
+        `;
+      }).join('');
+
+      unsubToggle.checked = state.unsubscribed;
+      if (state.unsubscribed) {
+        selectedCount.textContent = 'Unsubscribed (all emails off)';
+      } else {
+        selectedCount.textContent = `${state.selected.size} of ${CATEGORIES.length} categories on`;
+      }
+    }
+
+    function toggleCategory(id, checked) {
+      if (checked) {
+        state.unsubscribed = false;
+        state.selected.add(id);
+      } else {
+        state.selected.delete(id);
+      }
+      renderCategories();
+    }
+
+    function setAll(on) {
+      state.unsubscribed = false;
+      state.selected = on ? new Set(CATEGORIES.map(c => c.id)) : new Set();
+      renderCategories();
+    }
+
+    function onUnsubToggle() {
+      state.unsubscribed = unsubToggle.checked;
+      renderCategories();
+    }
+
+    function showStatus(type, msg) {
+      statusBox.className = `status-box ${type}`;
+      statusBox.textContent = msg;
+      statusBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function loadInitialPreferences() {
+      if (emailParam) emailInput.value = emailParam;
+
+      try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (cached) {
+          if (!emailInput.value && cached.email) emailInput.value = cached.email;
+          if (Array.isArray(cached.categories)) state.selected = new Set(cached.categories);
+          state.unsubscribed = Boolean(cached.unsubscribed);
+        }
+      } catch {}
+
+      if (token) {
+        try {
+          const res = await fetch(`/api/preferences?token=${encodeURIComponent(token)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.email) emailInput.value = data.email;
+            if (Array.isArray(data.categories)) state.selected = new Set(data.categories);
+            if (typeof data.unsubscribed === 'boolean') state.unsubscribed = data.unsubscribed;
+          }
+        } catch {}
+      }
+
+      renderCategories();
+    }
+
+    document.getElementById('pref-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      statusBox.className = 'status-box';
+      statusBox.textContent = '';
+
+      const email = emailInput.value.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showStatus('error', 'Please enter a valid subscriber email address.');
+        return;
+      }
+
+      const categories = state.unsubscribed ? [] : Array.from(state.selected);
+      if (!state.unsubscribed && categories.length === 0) {
+        showStatus('error', 'Select at least one event category, or switch on "Unsubscribe from all Thursday emails".');
+        return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      try {
+        const res = await fetch('/api/preferences', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email,
+            token,
+            categories,
+            unsubscribed: state.unsubscribed,
+            website: document.getElementById('website').value.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showStatus('error', data.error || 'Could not save preferences right now. Please try again.');
+          return;
+        }
+
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ email, categories, unsubscribed: state.unsubscribed })
+          );
+        } catch {}
+
+        if (state.unsubscribed) {
+          showStatus('success', `Saved. ${email} is unsubscribed from The Independence Sentinel Thursday edition.`);
+        } else {
+          showStatus(
+            'success',
+            `Preferences saved for ${email} (${categories.length} of ${CATEGORIES.length} event types enabled).`
+          );
+        }
+      } catch {
+        showStatus('error', 'Network error while saving preferences. Please try again.');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Preferences';
+      }
+    });
+
+    loadInitialPreferences();
+  </script>
+</body>
+</html>

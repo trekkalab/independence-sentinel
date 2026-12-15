@@ -212,10 +212,16 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
   for (let i = 0; i < recipients.length; i += POSTMARK_BATCH_SIZE) {
     const chunk = recipients.slice(i, i + POSTMARK_BATCH_SIZE)
     const messages = chunk.map((sub) => {
-      const unsubUrl = `${env.SITE_URL.replace(/\/$/, '')}/unsubscribe?token=${encodeURIComponent(
+      const baseUrl = env.SITE_URL.replace(/\/$/, '')
+      const unsubUrl = `${baseUrl}/unsubscribe?token=${encodeURIComponent(
         sub.unsubscribe_token
       )}`
-      const personalizedHtml = payload.htmlBody.replaceAll('{{UNSUBSCRIBE_URL}}', unsubUrl)
+      const prefsUrl = `${baseUrl}/preferences?email=${encodeURIComponent(
+        sub.email
+      )}&token=${encodeURIComponent(sub.unsubscribe_token)}`
+      const personalizedHtml = payload.htmlBody
+        .replaceAll('{{UNSUBSCRIBE_URL}}', unsubUrl)
+        .replaceAll('{{PREFERENCES_URL}}', prefsUrl)
 
       return {
         From: env.FROM_EMAIL,

@@ -58,10 +58,15 @@ async function main() {
   }
 
   const rawHtml = fs.readFileSync(filePath, 'utf8')
-  const htmlBody = rawHtml.replaceAll(
-    '{{UNSUBSCRIBE_URL}}',
-    'https://independencesentinel.com/unsubscribe?token=test-preview'
-  )
+  const htmlBody = rawHtml
+    .replaceAll(
+      '{{UNSUBSCRIBE_URL}}',
+      'https://independencesentinel.com/unsubscribe?token=test-preview'
+    )
+    .replaceAll(
+      '{{PREFERENCES_URL}}',
+      `https://independencesentinel.com/preferences?email=${encodeURIComponent(args.to)}`
+    )
 
   const payload = {
     From: args.from,

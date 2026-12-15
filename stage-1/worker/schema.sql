@@ -13,8 +13,9 @@ CREATE TABLE IF NOT EXISTS subscribers (
   status TEXT NOT NULL DEFAULT 'active' CHECK (
     status IN ('active', 'unsubscribed', 'bounced', 'complained')
   ),
-  source TEXT NOT NULL DEFAULT 'web',          -- e.g. 'qr_bar', 'web', 'import'
+  source TEXT NOT NULL DEFAULT 'web',          -- e.g. 'qr_bar', 'web', 'import', 'preferences'
   unsubscribe_token TEXT NOT NULL UNIQUE,
+  preferences_json TEXT,                       -- JSON array of enabled event category slugs
   subscribed_at TEXT NOT NULL DEFAULT (datetime('now')),
   unsubscribed_at TEXT,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -62,3 +63,21 @@ CREATE TABLE IF NOT EXISTS inbound_submissions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_inbound_status ON inbound_submissions(status, received_at DESC);
+
+CREATE TABLE IF NOT EXISTS event_submissions (
+  id TEXT PRIMARY KEY,
+  event_name TEXT NOT NULL,
+  date_time TEXT NOT NULL,
+  venue TEXT NOT NULL,
+  price TEXT NOT NULL,
+  verify_url TEXT NOT NULL,
+  description TEXT,
+  submitter_name TEXT NOT NULL,
+  submitter_email TEXT NOT NULL COLLATE NOCASE,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  reviewed_by TEXT,
+  reviewed_at TEXT,
+  submitted_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_submissions_status ON event_submissions(status, submitted_at DESC);
