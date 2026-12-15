@@ -5,6 +5,8 @@
  * Independence, MO event leaf page (/events/<slug>) with accurate lastmod dates.
  */
 
+import { getSiteSettings, isSettingEnabled } from './lib/site-settings.js'
+
 const SITE_ORIGIN = 'https://independencesentinel.com'
 
 const STATIC_URLS = [
@@ -21,6 +23,7 @@ const STATIC_URLS = [
 export async function onRequestGet({ env }) {
   const today = new Date().toISOString().slice(0, 10)
   let eventRows = []
+  const settings = await getSiteSettings(env)
 
   if (env.DB) {
     try {
@@ -39,9 +42,20 @@ export async function onRequestGet({ env }) {
     }
   }
 
+  const dynamicStatic = [...STATIC_URLS]
+  if (isSettingEnabled(settings, 'publish_groups_directory')) {
+    dynamicStatic.splice(2, 0, { loc: '/groups', changefreq: 'weekly', priority: '0.8' })
+  }
+  if (isSettingEnabled(settings, 'publish_business_directory')) {
+    dynamicStatic.splice(2, 0, { loc: '/directory', changefreq: 'weekly', priority: '0.8' })
+  }
+  if (isSettingEnabled(settings, 'publish_advertise')) {
+    dynamicStatic.push({ loc: '/advertise', changefreq: 'monthly', priority: '0.6' })
+  }
+
   const lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 
-  for (const item of STATIC_URLS) {
+  for (const item of dynamicStatic) {
     lines.push(
       `  <url>\n    <loc>${SITE_ORIGIN}${item.loc}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${item.changefreq}</changefreq>\n    <priority>${item.priority}</priority>\n  </url>`
     )

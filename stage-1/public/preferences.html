@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sentinel" />
   <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
-  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/tokens.css?v=20261215f" />
   <link rel="stylesheet" href="/site.css?v=20261215e" />
   <script src="/clarity.js" defer></script>
   <link rel="stylesheet" href="/forms.css" />
@@ -348,6 +348,98 @@
           <span id="email-error" class="field-error" role="alert"></span>
         </div>
 
+        <!-- City Preferences: Focus on Independence or include Eastern Jackson County neighbors -->
+        <fieldset class="cat-fieldset" style="margin-bottom:24px;">
+          <legend>
+            <div class="toolbar">
+              <span id="city-selected-count" class="toolbar-count">7 of 7 cities on (All Eastern Jackson County)</span>
+              <div class="toolbar-actions">
+                <button id="btn-cities-indep" type="button" class="text-btn">Independence only</button>
+                <button id="btn-cities-all" type="button" class="text-btn">All Eastern Jackson County</button>
+              </div>
+            </div>
+          </legend>
+
+          <div class="cat-list">
+            <label class="cat-row" for="city-independence">
+              <div class="cat-info">
+                <div class="cat-title">Independence</div>
+                <div class="cat-desc">The Square, Englewood, Noland Rd, George Owens Park, Vaile &amp; Bingham-Waggoner.</div>
+              </div>
+              <span class="switch">
+                <input id="city-independence" name="cities" type="checkbox" value="independence" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="city-blue-springs">
+              <div class="cat-info">
+                <div class="cat-title">Blue Springs</div>
+                <div class="cat-desc">Downtown Blue Springs, parks, concerts, and community festivals.</div>
+              </div>
+              <span class="switch">
+                <input id="city-blue-springs" name="cities" type="checkbox" value="blue-springs" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="city-lees-summit">
+              <div class="cat-info">
+                <div class="cat-title">Lee&rsquo;s Summit</div>
+                <div class="cat-desc">Explore Lee&rsquo;s Summit markets, arts, and family events.</div>
+              </div>
+              <span class="switch">
+                <input id="city-lees-summit" name="cities" type="checkbox" value="lees-summit" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="city-sugar-creek">
+              <div class="cat-info">
+                <div class="cat-title">Sugar Creek</div>
+                <div class="cat-desc">Slavic Festival, park programs, and Sugar Creek community gatherings.</div>
+              </div>
+              <span class="switch">
+                <input id="city-sugar-creek" name="cities" type="checkbox" value="sugar-creek" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="city-grain-valley">
+              <div class="cat-info">
+                <div class="cat-title">Grain Valley</div>
+                <div class="cat-desc">City parks, community fairs, and family nights in Grain Valley.</div>
+              </div>
+              <span class="switch">
+                <input id="city-grain-valley" name="cities" type="checkbox" value="grain-valley" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="city-raytown">
+              <div class="cat-info">
+                <div class="cat-title">Raytown</div>
+                <div class="cat-desc">Raytown civic events, parks, and library programming.</div>
+              </div>
+              <span class="switch">
+                <input id="city-raytown" name="cities" type="checkbox" value="raytown" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="cat-row" for="city-oak-grove">
+              <div class="cat-info">
+                <div class="cat-title">Oak Grove</div>
+                <div class="cat-desc">Oak Grove community calendars, outdoor markets, and seasonal events.</div>
+              </div>
+              <span class="switch">
+                <input id="city-oak-grove" name="cities" type="checkbox" value="oak-grove" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
         <fieldset class="cat-fieldset">
           <legend>
             <div class="toolbar">
@@ -450,6 +542,19 @@
           </div>
         </fieldset>
 
+        <!-- Push Notifications & Install App Channel (this device) -->
+        <div class="consent-card" style="margin-top:20px;">
+          <div class="consent-card-kicker">Install App &amp; Instant Push Notifications (This Device)</div>
+          <p style="margin:6px 0 12px;font-family:var(--sentinel-font-sans);font-size:13px;color:var(--sentinel-ink-muted);line-height:1.55;">
+            Add <strong>The Independence Sentinel</strong> to your phone or desktop home screen for one-tap weekend browsing, and turn on optional browser/app push notifications when Thursday&rsquo;s edition drops.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <button type="button" class="pwa-btn" data-pwa-install data-always-show="true" data-status-target="pwa-pref-status">Install Sentinel App</button>
+            <button type="button" class="pwa-btn secondary" data-pwa-push="reader" data-status-target="pwa-pref-status" data-label-off="Enable Push Notifications" data-label-on="Push Notifications On (Disable)">Enable Push Notifications</button>
+          </div>
+          <div id="pwa-pref-status" class="pwa-status" role="status" aria-live="polite" hidden style="margin-top:10px;"></div>
+        </div>
+
         <!-- Separate unchecked Newsletter SMS Notifications opt-in (independent of event verification) -->
         <div class="consent-card">
           <div class="consent-card-kicker">Optional Weekly Newsletter SMS Notifications</div>
@@ -509,7 +614,7 @@
     </main>
   </div>
 
-  <script src="/forms.js" defer></script>
-  <script src="/pwa.js" defer></script>
+  <script src="/forms.js?v=20261215b" defer></script>
+  <script src="/pwa.js?v=20261215b" defer></script>
 </body>
 </html>

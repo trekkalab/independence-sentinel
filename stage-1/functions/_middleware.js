@@ -4,6 +4,8 @@
  * - Enforces all 6 security headers (with Turnstile CSP allowlist) on both static & Function responses
  * - Applies X-Robots-Tag: noindex ONLY to /api/* and *.pages.dev (never public canonical pages)
  */
+import { getSiteSettings, isSettingEnabled } from './lib/site-settings.js'
+
 export async function onRequest(context) {
   const url = new URL(context.request.url)
 
@@ -18,7 +20,7 @@ export async function onRequest(context) {
 
   headers.set(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.clarity.ms https://scripts.clarity.ms https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com https://*.clarity.ms https://c.bing.com https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.clarity.ms https://scripts.clarity.ms https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com https://*.clarity.ms https://c.bing.com https://cloudflareinsights.com; frame-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
   )
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload')
   headers.set('X-Content-Type-Options', 'nosniff')
@@ -34,7 +36,7 @@ export async function onRequest(context) {
     url.hostname.endsWith('.pages.dev')
   ) {
     headers.set('X-Robots-Tag', 'noindex, nofollow')
-  } else {
+  } else if (url.pathname !== '/groups' && url.pathname !== '/directory' && url.pathname !== '/advertise') {
     headers.delete('X-Robots-Tag')
   }
 
@@ -44,51 +46,87 @@ export async function onRequest(context) {
     headers,
   })
 
-  // Render today's live Independence, MO (America/Chicago) date and D1-backed Volume / Issue No.
-  // into the masthead on the edge (zero JS flash, CLS = 0, always fresh in served HTML)
   const contentType = (headers.get('Content-Type') || '').toLowerCase()
-  if (
-    (url.pathname === '/' || url.pathname === '/index.html') &&
-    contentType.includes('text/html') &&
-    typeof HTMLRewriter !== 'undefined'
-  ) {
-    const now = new Date()
-    const displayDate = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/Chicago',
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    }).format(now)
-    const isoParts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Chicago',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(now)
+  const isHtml = contentType.includes('text/html') && typeof HTMLRewriter !== 'undefined'
+  const isHome = url.pathname === '/' || url.pathname === '/index.html'
+  const isEditorPage = url.pathname.startsWith('/editor') || url.pathname.startsWith('/admin')
 
-    const volLabel = await resolveMastheadVolume(context.env)
+  if (isHtml && !isEditorPage) {
+    const settings = await getSiteSettings(context.env)
+    const showGroups = isSettingEnabled(settings, 'publish_groups_directory')
+    const showDirectory = isSettingEnabled(settings, 'publish_business_directory')
+    const showAdvertise = isSettingEnabled(settings, 'publish_advertise')
 
-    headers.set('Cache-Control', 'public, max-age=300')
-    finalResponse = new HTMLRewriter()
-      .on('#masthead-date', {
+    const extraNavLinks = [
+      showGroups
+        ? `<a href="/groups"${url.pathname === '/groups' ? ' aria-current="page"' : ''}>Groups</a>`
+        : '',
+      showDirectory
+        ? `<a href="/directory"${url.pathname === '/directory' ? ' aria-current="page"' : ''}>Directory</a>`
+        : '',
+      showAdvertise
+        ? `<a href="/advertise"${url.pathname === '/advertise' ? ' aria-current="page"' : ''}>Sponsor</a>`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('')
+
+    let rewriter = new HTMLRewriter()
+    let needsTransform = false
+
+    if (extraNavLinks) {
+      needsTransform = true
+      rewriter = rewriter.on('.site-nav-links a[href="/events"]', {
         element(el) {
-          el.setAttribute('datetime', isoParts)
-          el.setInnerContent(displayDate)
+          el.after(extraNavLinks, { html: true })
         },
       })
-      .on('#masthead-vol', {
-        element(el) {
-          el.setInnerContent(volLabel)
-        },
-      })
-      .transform(
+    }
+
+    // Render today's live Independence, MO (America/Chicago) date and D1-backed Volume / Issue No.
+    // into the masthead on the edge (zero JS flash, CLS = 0, always fresh in served HTML)
+    if (isHome) {
+      needsTransform = true
+      const now = new Date()
+      const displayDate = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Chicago',
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      }).format(now)
+      const isoParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Chicago',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(now)
+      const volLabel = await resolveMastheadVolume(context.env)
+
+      headers.set('Cache-Control', 'public, max-age=300')
+      rewriter = rewriter
+        .on('#masthead-date', {
+          element(el) {
+            el.setAttribute('datetime', isoParts)
+            el.setInnerContent(displayDate)
+          },
+        })
+        .on('#masthead-vol', {
+          element(el) {
+            el.setInnerContent(volLabel)
+          },
+        })
+    }
+
+    if (needsTransform) {
+      finalResponse = rewriter.transform(
         new Response(finalResponse.body, {
           status: finalResponse.status,
           statusText: finalResponse.statusText,
           headers,
         })
       )
+    }
   }
 
   return finalResponse

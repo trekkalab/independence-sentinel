@@ -154,10 +154,18 @@
     var installed = isStandalone()
     var showIosHint = !installed && !deferredPrompt && isIosSafari()
     Array.prototype.forEach.call(btns, function (btn) {
+      var alwaysShow = btn.getAttribute('data-always-show') === 'true'
       if (installed) {
-        btn.hidden = true
-      } else if (deferredPrompt || showIosHint) {
+        if (alwaysShow) {
+          btn.hidden = false
+          btn.disabled = true
+          btn.textContent = 'Sentinel App Installed ✓'
+        } else {
+          btn.hidden = true
+        }
+      } else if (deferredPrompt || showIosHint || alwaysShow) {
         btn.hidden = false
+        btn.disabled = false
         if (showIosHint && !btn.getAttribute('data-ios-labeled')) {
           btn.setAttribute('data-ios-labeled', '1')
           btn.textContent = btn.getAttribute('data-ios-label') || 'Install App (iOS)'
@@ -179,18 +187,16 @@
       }
       return choice
     }
-    if (isIosSafari() && !isStandalone()) {
-      var msg =
-        'To install on iPhone/iPad: tap the Share button in Safari, then tap "Add to Home Screen".'
-      if (statusTarget) {
-        statusTarget.textContent = msg
-        statusTarget.hidden = false
-      } else {
-        window.alert(msg)
-      }
-      return { outcome: 'ios_instructions' }
+    var msg = isIosSafari()
+      ? 'To install on iPhone/iPad: tap the Share button in Safari, then tap "Add to Home Screen".'
+      : 'To install the Sentinel app: open your browser menu (⋮ or Share) and choose "Install app" or "Add to Home Screen".'
+    if (statusTarget) {
+      statusTarget.textContent = msg
+      statusTarget.hidden = false
+    } else {
+      window.alert(msg)
     }
-    return { outcome: 'unavailable' }
+    return { outcome: isIosSafari() ? 'ios_instructions' : 'browser_instructions' }
   }
 
   window.addEventListener('beforeinstallprompt', function (e) {

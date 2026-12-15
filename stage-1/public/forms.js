@@ -340,8 +340,12 @@
     var prefStatus = document.getElementById('status-box');
     var saveBtn = document.getElementById('save-btn');
     var selectedCount = document.getElementById('selected-count');
+    var citySelectedCount = document.getElementById('city-selected-count');
     var checkboxes = Array.prototype.slice.call(
       prefForm.querySelectorAll('input[name="categories"]')
+    );
+    var cityCheckboxes = Array.prototype.slice.call(
+      prefForm.querySelectorAll('input[name="cities"]')
     );
 
     if (tokenInput && params.get('token')) tokenInput.value = params.get('token');
@@ -359,14 +363,38 @@
         if (row) row.classList.toggle('is-off', !cb.checked);
       });
 
+      var cityCount = 0;
+      cityCheckboxes.forEach(function (cb) {
+        var row = cb.closest('.cat-row');
+        if (unsub) {
+          cb.checked = false;
+        }
+        if (cb.checked) cityCount++;
+        if (row) row.classList.toggle('is-off', !cb.checked);
+      });
+
       if (unsub) {
         selectedCount.textContent = 'Unsubscribed (all emails off)';
+        if (citySelectedCount) citySelectedCount.textContent = 'Unsubscribed';
       } else {
         selectedCount.textContent = count + ' of ' + checkboxes.length + ' categories on';
+        if (citySelectedCount) {
+          citySelectedCount.textContent =
+            cityCount === cityCheckboxes.length
+              ? cityCount + ' of ' + cityCheckboxes.length + ' cities on (All Eastern Jackson County)'
+              : cityCount + ' of ' + cityCheckboxes.length + ' cities on';
+        }
       }
     }
 
     checkboxes.forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        if (cb.checked) unsubToggle.checked = false;
+        syncVisualState();
+      });
+    });
+
+    cityCheckboxes.forEach(function (cb) {
       cb.addEventListener('change', function () {
         if (cb.checked) unsubToggle.checked = false;
         syncVisualState();
@@ -392,6 +420,23 @@
       });
     }
 
+    var btnCitiesIndep = document.getElementById('btn-cities-indep');
+    var btnCitiesAll = document.getElementById('btn-cities-all');
+    if (btnCitiesIndep) {
+      btnCitiesIndep.addEventListener('click', function () {
+        unsubToggle.checked = false;
+        cityCheckboxes.forEach(function (cb) { cb.checked = cb.value === 'independence'; });
+        syncVisualState();
+      });
+    }
+    if (btnCitiesAll) {
+      btnCitiesAll.addEventListener('click', function () {
+        unsubToggle.checked = false;
+        cityCheckboxes.forEach(function (cb) { cb.checked = true; });
+        syncVisualState();
+      });
+    }
+
     // Restore localStorage or token preferences
     (async function hydratePrefs() {
       try {
@@ -401,6 +446,11 @@
           if (Array.isArray(cached.categories)) {
             checkboxes.forEach(function (cb) {
               cb.checked = cached.categories.indexOf(cb.value) !== -1;
+            });
+          }
+          if (Array.isArray(cached.cities) && cached.cities.length > 0) {
+            cityCheckboxes.forEach(function (cb) {
+              cb.checked = cached.cities.indexOf(cb.value) !== -1;
             });
           }
           unsubToggle.checked = Boolean(cached.unsubscribed);
@@ -418,6 +468,17 @@
               checkboxes.forEach(function (cb) {
                 cb.checked = d.categories.indexOf(cb.value) !== -1;
               });
+            }
+            if (Array.isArray(d.cities) && d.cities.length > 0) {
+              cityCheckboxes.forEach(function (cb) {
+                cb.checked = d.cities.indexOf(cb.value) !== -1;
+              });
+            }
+            var smsPhoneInputEl = document.getElementById('smsPhone');
+            var smsConsentEl = document.getElementById('smsNewsletterConsent');
+            if (smsPhoneInputEl && d.smsPhone) smsPhoneInputEl.value = d.smsPhone;
+            if (smsConsentEl && typeof d.smsNewsletterConsent === 'boolean') {
+              smsConsentEl.checked = d.smsNewsletterConsent;
             }
             if (typeof d.unsubscribed === 'boolean') unsubToggle.checked = d.unsubscribed;
           }
@@ -444,12 +505,24 @@
       var categories = unsubscribed
         ? []
         : checkboxes.filter(function (cb) { return cb.checked; }).map(function (cb) { return cb.value; });
+      var cities = unsubscribed
+        ? []
+        : cityCheckboxes.filter(function (cb) { return cb.checked; }).map(function (cb) { return cb.value; });
 
       if (!unsubscribed && categories.length === 0) {
         showBanner(
           prefStatus,
           'error',
           'Select at least one event category, or switch on "Unsubscribe from all Thursday emails".'
+        );
+        return;
+      }
+
+      if (!unsubscribed && cityCheckboxes.length > 0 && cities.length === 0) {
+        showBanner(
+          prefStatus,
+          'error',
+          'Select at least one city (for example, Independence) to focus your updates.'
         );
         return;
       }
@@ -482,6 +555,7 @@
             email: email,
             token: tokenInput ? tokenInput.value.trim() : '',
             categories: categories,
+            cities: cities,
             unsubscribed: unsubscribed,
             smsPhone: smsNewsletterConsent ? smsPhone : '',
             smsNewsletterConsent: smsNewsletterConsent,
@@ -499,7 +573,7 @@
         try {
           localStorage.setItem(
             STORAGE_KEY,
-            JSON.stringify({ email: email, categories: categories, unsubscribed: unsubscribed })
+            JSON.stringify({ email: email, categories: categories, cities: cities, unsubscribed: unsubscribed })
           );
         } catch (_e) {}
 
@@ -513,7 +587,7 @@
           showBanner(
             prefStatus,
             'success',
-            'Preferences saved for ' + email + ' (' + categories.length + ' of ' + checkboxes.length + ' event types enabled' + (smsNewsletterConsent ? ', weekly SMS notifications ON' : '') + ').'
+            'Preferences saved for ' + email + ' (' + cities.length + ' ' + (cities.length === 1 ? 'city' : 'cities') + ', ' + categories.length + ' of ' + checkboxes.length + ' event types' + (smsNewsletterConsent ? ', weekly SMS ON' : '') + ').'
           );
         }
       } catch (_err) {

@@ -18,6 +18,16 @@ const VALID_CATEGORIES = [
   'schools',
 ]
 
+const VALID_CITIES = [
+  'independence',
+  'blue-springs',
+  'lees-summit',
+  'sugar-creek',
+  'grain-valley',
+  'raytown',
+  'oak-grove',
+]
+
 export async function onRequestGet(context) {
   const { request, env } = context
   const url = new URL(request.url)
@@ -26,23 +36,39 @@ export async function onRequestGet(context) {
   if (!token || !env.DB) {
     return json({
       categories: VALID_CATEGORIES,
+      cities: VALID_CITIES,
       unsubscribed: false,
+      smsNewsletterConsent: false,
+      smsPhone: '',
       availableCategories: VALID_CATEGORIES,
+      availableCities: VALID_CITIES,
     })
   }
 
   try {
     const row = await env.DB.prepare(
-      `SELECT email, status, preferences_json FROM subscribers WHERE unsubscribe_token = ? LIMIT 1`
+      `SELECT email, status, preferences_json, cities_json, sms_newsletter_opt_in, sms_phone
+         FROM subscribers WHERE unsubscribe_token = ? LIMIT 1`
     )
       .bind(token)
       .first()
+      .catch(() =>
+        env.DB.prepare(
+          `SELECT email, status, preferences_json FROM subscribers WHERE unsubscribe_token = ? LIMIT 1`
+        )
+          .bind(token)
+          .first()
+      )
 
     if (!row) {
       return json({
         categories: VALID_CATEGORIES,
+        cities: VALID_CITIES,
         unsubscribed: false,
+        smsNewsletterConsent: false,
+        smsPhone: '',
         availableCategories: VALID_CATEGORIES,
+        availableCities: VALID_CITIES,
       })
     }
 
@@ -56,18 +82,36 @@ export async function onRequestGet(context) {
       } catch {}
     }
 
+    let cities = VALID_CITIES
+    if (row.cities_json) {
+      try {
+        const parsed = JSON.parse(row.cities_json)
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          cities = parsed.filter((c) => VALID_CITIES.includes(c))
+        }
+      } catch {}
+    }
+
     return json({
       email: row.email,
       categories,
+      cities,
       unsubscribed: row.status === 'unsubscribed',
+      smsNewsletterConsent: Boolean(row.sms_newsletter_opt_in),
+      smsPhone: row.sms_phone || '',
       availableCategories: VALID_CATEGORIES,
+      availableCities: VALID_CITIES,
     })
   } catch (err) {
     console.error('Preferences GET D1 error:', err)
     return json({
       categories: VALID_CATEGORIES,
+      cities: VALID_CITIES,
       unsubscribed: false,
+      smsNewsletterConsent: false,
+      smsPhone: '',
       availableCategories: VALID_CATEGORIES,
+      availableCities: VALID_CITIES,
     })
   }
 }
@@ -91,6 +135,7 @@ export async function onRequestPost(context) {
         website: fd.get('website'),
         unsubscribed: fd.get('unsubscribed') === 'true' || fd.get('unsubscribed') === 'on',
         categories: fd.getAll('categories'),
+        cities: fd.getAll('cities'),
         smsPhone: fd.get('smsPhone'),
         smsNewsletterConsent: fd.get('smsNewsletterConsent') === 'true' || fd.get('smsNewsletterConsent') === 'on',
         'cf-turnstile-response': fd.get('cf-turnstile-response'),
@@ -125,6 +170,10 @@ export async function onRequestPost(context) {
   const categories = unsubscribed
     ? []
     : Array.from(new Set(rawCategories.filter((c) => VALID_CATEGORIES.includes(c))))
+  const rawCities = Array.isArray(body.cities) ? body.cities : VALID_CITIES
+  const cities = unsubscribed
+    ? []
+    : Array.from(new Set(rawCities.filter((c) => VALID_CITIES.includes(c))))
   const smsNewsletterConsent = !unsubscribed && Boolean(body.smsNewsletterConsent)
   const smsPhone = smsNewsletterConsent ? String(body.smsPhone || '').trim().slice(0, 24) : ''
 
@@ -158,8 +207,19 @@ export async function onRequestPost(context) {
     )
   }
 
+  if (!unsubscribed && cities.length === 0) {
+    return respond(
+      wantsJson,
+      { error: 'Choose at least one city to follow (for example, Independence).' },
+      400,
+      'Select a city',
+      'Please go back and select at least one city to follow.'
+    )
+  }
+
   const updatedAt = new Date().toISOString()
   const prefsJson = JSON.stringify(categories)
+  const citiesJson = JSON.stringify(cities)
   let savedToDb = false
 
   if (env.DB) {
@@ -177,19 +237,44 @@ export async function onRequestPost(context) {
         await env.DB.prepare(
           `UPDATE subscribers
              SET preferences_json = ?,
+                 cities_json = ?,
+                 sms_newsletter_opt_in = ?,
+                 sms_phone = CASE WHEN ? = 1 THEN ? ELSE sms_phone END,
+                 sms_consent_at = CASE WHEN ? = 1 THEN COALESCE(sms_consent_at, datetime('now')) ELSE sms_consent_at END,
                  status = ?,
                  unsubscribed_at = CASE WHEN ? = 'unsubscribed' THEN datetime('now') ELSE NULL END,
                  updated_at = datetime('now')
            WHERE id = ?`
         )
-          .bind(prefsJson, nextStatus, nextStatus, existing.id)
+          .bind(
+            prefsJson,
+            citiesJson,
+            smsNewsletterConsent ? 1 : 0,
+            smsNewsletterConsent ? 1 : 0,
+            smsPhone || null,
+            smsNewsletterConsent ? 1 : 0,
+            nextStatus,
+            nextStatus,
+            existing.id
+          )
           .run()
       } else {
         await env.DB.prepare(
-          `INSERT INTO subscribers (email, status, source, unsubscribe_token, preferences_json)
-           VALUES (?, ?, 'preferences', ?, ?)`
+          `INSERT INTO subscribers
+             (email, status, source, unsubscribe_token, preferences_json, cities_json,
+              sms_newsletter_opt_in, sms_phone, sms_consent_at)
+           VALUES (?, ?, 'preferences', ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END)`
         )
-          .bind(email, nextStatus, crypto.randomUUID(), prefsJson)
+          .bind(
+            email,
+            nextStatus,
+            crypto.randomUUID(),
+            prefsJson,
+            citiesJson,
+            smsNewsletterConsent ? 1 : 0,
+            smsPhone || null,
+            smsNewsletterConsent ? 1 : 0
+          )
           .run()
       }
       savedToDb = true

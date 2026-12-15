@@ -12,6 +12,7 @@
 
 import { runEventGatherer, draftSentinelTake, INDEPENDENCE_SOURCES, type GatherSummary } from './gatherer'
 import { sendPushToRole } from './webpush'
+import { isFacebookConfigured, publishEventToFacebook, type EventForFacebook } from './facebook'
 
 interface Env {
   DB: D1Database
@@ -26,6 +27,8 @@ interface Env {
   POSTMARK_WEBHOOK_SECRET?: string
   GEMINI_API_KEY?: string
   ANTHROPIC_API_KEY?: string
+  FACEBOOK_PAGE_ID?: string
+  FACEBOOK_PAGE_ACCESS_TOKEN?: string
 }
 
 interface SendIssuePayload {
@@ -35,6 +38,7 @@ interface SendIssuePayload {
   textBody?: string
   testEmail?: string
   dryRun?: boolean
+  sendPushNotification?: boolean
 }
 
 const POSTMARK_BATCH_URL = 'https://api.postmarkapp.com/email/batch'
@@ -141,6 +145,47 @@ export default {
           tag: role === 'editor' ? 'sentinel-editor-test' : 'sentinel-reader-alert',
         })
         return json({ ok: true, role, ...result })
+      }
+
+      if (url.pathname === '/api/admin/facebook-status' && request.method === 'GET') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const pageId = (env.FACEBOOK_PAGE_ID || '').trim()
+        const masked = pageId ? `${pageId.slice(0, 4)}…${pageId.slice(-4)}` : null
+        return json({
+          ok: true,
+          configured: isFacebookConfigured(env),
+          pageIdMasked: masked,
+        })
+      }
+
+      if (url.pathname === '/api/admin/publish-facebook' && request.method === 'POST') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const payload = (await request.json()) as Record<string, any>
+        const eventId = String(payload.eventId || '').trim()
+        if (!eventId) {
+          return json({ error: 'eventId is required.' }, 400)
+        }
+        const ev = await env.DB.prepare(
+          `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
+                  description, sentinel_take, age_restricted, fb_post_id
+             FROM events
+            WHERE id = ?
+            LIMIT 1`
+        )
+          .bind(eventId)
+          .first<EventForFacebook>()
+        if (!ev) {
+          return json({ error: 'Event not found.' }, 404)
+        }
+        const result = await publishEventToFacebook(env, ev, {
+          customMessage: typeof payload.customMessage === 'string' ? payload.customMessage : undefined,
+          force: Boolean(payload.force),
+        })
+        return json(result, result.ok ? 200 : result.configured ? 502 : 400)
       }
 
       return json({ error: 'Not found' }, 404)
@@ -276,12 +321,28 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
     return json({ error: 'issueSlug, subject, and htmlBody are required.' }, 400)
   }
 
-  const recipients: Array<{ email: string; unsubscribe_token: string }> = payload.testEmail
-    ? [{ email: payload.testEmail.trim(), unsubscribe_token: 'test-preview-token' }]
+  const recipients: Array<{
+    email: string
+    unsubscribe_token: string
+    preferences_json?: string | null
+    cities_json?: string | null
+  }> = payload.testEmail
+    ? [{ email: payload.testEmail.trim(), unsubscribe_token: 'test-preview-token', preferences_json: null, cities_json: null }]
     : (
         await env.DB.prepare(
-          `SELECT email, unsubscribe_token FROM subscribers WHERE status = 'active' ORDER BY id ASC`
-        ).all<{ email: string; unsubscribe_token: string }>()
+          `SELECT email, unsubscribe_token, preferences_json, cities_json FROM subscribers WHERE status = 'active' ORDER BY id ASC`
+        )
+          .all<{
+            email: string
+            unsubscribe_token: string
+            preferences_json: string | null
+            cities_json: string | null
+          }>()
+          .catch(() =>
+            env.DB.prepare(
+              `SELECT email, unsubscribe_token, preferences_json FROM subscribers WHERE status = 'active' ORDER BY id ASC`
+            ).all<{ email: string; unsubscribe_token: string; preferences_json: string | null }>()
+          )
       ).results
 
   if (recipients.length === 0) {
@@ -311,7 +372,15 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
       const prefsUrl = `${baseUrl}/preferences?email=${encodeURIComponent(
         sub.email
       )}&token=${encodeURIComponent(sub.unsubscribe_token)}`
-      const personalizedHtml = payload.htmlBody
+      const personalizedHtml = personalizeEmailHtml(
+        payload.htmlBody,
+        sub.cities_json,
+        sub.preferences_json,
+        baseUrl
+      )
+        .replaceAll('{{UNSUBSCRIBE_URL}}', unsubUrl)
+        .replaceAll('{{PREFERENCES_URL}}', prefsUrl)
+      const personalizedText = (payload.textBody || '')
         .replaceAll('{{UNSUBSCRIBE_URL}}', unsubUrl)
         .replaceAll('{{PREFERENCES_URL}}', prefsUrl)
 
@@ -320,7 +389,7 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
         To: sub.email,
         Subject: payload.subject,
         HtmlBody: personalizedHtml,
-        TextBody: payload.textBody,
+        TextBody: personalizedText || undefined,
         Tag: payload.issueSlug,
         MessageStream: env.POSTMARK_MESSAGE_STREAM,
         TrackOpens: true,
@@ -364,6 +433,7 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
     }
   }
 
+  let pushResult: { sent?: number; failed?: number; removed?: number } | null = null
   if (!payload.testEmail) {
     await env.DB.prepare(
       `INSERT INTO issue_sends (issue_slug, subject, message_stream, recipient_count)
@@ -374,6 +444,15 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
     )
       .bind(payload.issueSlug, payload.subject, env.POSTMARK_MESSAGE_STREAM, sentCount)
       .run()
+
+    if (payload.sendPushNotification) {
+      pushResult = await sendPushToRole(env, 'reader', {
+        title: 'New Edition — The Independence Sentinel',
+        body: payload.subject.slice(0, 180),
+        url: '/events',
+        tag: `sentinel-issue-${payload.issueSlug}`,
+      }).catch(() => null)
+    }
   }
 
   return json({
@@ -384,7 +463,104 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
     sentCount,
     errorCount: errors.length,
     errors,
+    pushResult,
   })
+}
+
+const CITY_DISPLAY_NAMES: Record<string, string> = {
+  independence: 'Independence',
+  'blue-springs': 'Blue Springs',
+  'lees-summit': "Lee's Summit",
+  'sugar-creek': 'Sugar Creek',
+  'grain-valley': 'Grain Valley',
+  raytown: 'Raytown',
+  'oak-grove': 'Oak Grove',
+}
+
+function parseJsonStringArray(raw?: string | null): string[] | null {
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.map((x) => String(x).toLowerCase())
+    }
+  } catch {}
+  return null
+}
+
+function personalizeEmailHtml(
+  html: string,
+  citiesJson: string | null | undefined,
+  categoriesJson: string | null | undefined,
+  baseUrl: string
+): string {
+  const chosenCities = parseJsonStringArray(citiesJson)
+  const chosenCats = parseJsonStringArray(categoriesJson)
+  const allCitiesCount = Object.keys(CITY_DISPLAY_NAMES).length
+
+  let cityLabel = 'Independence &amp; Eastern Jackson County'
+  if (chosenCities && chosenCities.length > 0 && chosenCities.length < allCitiesCount) {
+    const names = chosenCities.map((c) => CITY_DISPLAY_NAMES[c] || c).slice(0, 3)
+    cityLabel =
+      chosenCities.length === 1
+        ? `${names[0]} (Your City Edition)`
+        : `${names.join(', ')}${chosenCities.length > 3 ? ' &amp; More' : ''}`
+  }
+
+  let out = html.replaceAll('{{EDITION_CITY_LABEL}}', cityLabel)
+
+  const eventBlockRe =
+    /<!-- SENTINEL_EVENT_START city="([^"]+)" cat="([^"]+)" paid="([01])" -->([\s\S]*?)<!-- SENTINEL_EVENT_END -->/g
+
+  if (!eventBlockRe.test(out)) return out
+  eventBlockRe.lastIndex = 0
+
+  if (!chosenCities && !chosenCats) {
+    return out
+  }
+
+  const citySet = chosenCities ? new Set(chosenCities) : null
+  const catSet = chosenCats ? new Set(chosenCats) : null
+
+  const blocks: Array<{ full: string; city: string; cat: string; paid: boolean }> = []
+  let m: RegExpExecArray | null
+  while ((m = eventBlockRe.exec(out)) !== null) {
+    blocks.push({ full: m[0], city: m[1].toLowerCase(), cat: m[2].toLowerCase(), paid: m[3] === '1' })
+  }
+  if (blocks.length === 0) return out
+
+  const strictMatches = blocks.filter((b) => {
+    const okCity = !citySet || citySet.has(b.city)
+    const okCat = !catSet || catSet.has(b.cat) || b.paid
+    return okCity && okCat
+  })
+
+  // If strict city+category filter yields 0 picks this week, fall back to city-only matches
+  // so the reader still gets local picks from their chosen city before showing a friendly note.
+  const keepList =
+    strictMatches.length > 0
+      ? strictMatches
+      : blocks.filter((b) => !citySet || citySet.has(b.city))
+
+  const keepSet = new Set(keepList.map((b) => b.full))
+  let keptAny = false
+  out = out.replace(eventBlockRe, (match) => {
+    if (keepSet.has(match)) {
+      keptAny = true
+      return match
+    }
+    return ''
+  })
+
+  if (!keptAny) {
+    const fallbackNotice = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;background:#fffdf8;border:1px solid #d6cab5;border-left:4px solid #8b6b2e;"><tr><td style="padding:16px 18px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.6;color:#2a241d;">Quiet week for your exact city filter! Browse all upcoming events across Independence &amp; Eastern Jackson County on our <a href="${baseUrl}/events" style="color:#5f4718;font-weight:700;">live events calendar</a>, or adjust your <a href="{{PREFERENCES_URL}}" style="color:#5f4718;font-weight:700;">city preferences</a>.</td></tr></table>`
+    out = out.replace(
+      /<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11\.5px;font-weight:700;letter-spacing:0\.2em;text-transform:uppercase;color:#5f4718;margin-bottom:16px;">[\s\S]*?<\/div>/,
+      (hdr) => `${hdr}\n${fallbackNotice}`
+    )
+  }
+
+  return out
 }
 
 async function handleStats(env: Env): Promise<Response> {

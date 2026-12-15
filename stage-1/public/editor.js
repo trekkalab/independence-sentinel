@@ -724,6 +724,26 @@
     })
     actions.appendChild(btnStar)
 
+    if (ev.status === 'approved') {
+      var btnFb = document.createElement('button')
+      btnFb.type = 'button'
+      btnFb.className = 'btn secondary'
+      btnFb.textContent = ev.fb_post_id ? '✓ On Facebook' : 'Post to Facebook'
+      btnFb.addEventListener('click', async function () {
+        btnFb.disabled = true
+        btnFb.textContent = 'Posting...'
+        var r = await apiPost({ action: 'publish_facebook', eventId: ev.id, force: Boolean(ev.fb_post_id) })
+        btnFb.disabled = false
+        if (r && r.ok) {
+          showMsg('Posted "' + ev.title + '" to Facebook Page!')
+          apiGet()
+        } else {
+          btnFb.textContent = ev.fb_post_id ? '✓ On Facebook' : 'Post to Facebook'
+        }
+      })
+      actions.appendChild(btnFb)
+    }
+
     var btnRej = document.createElement('button')
     btnRej.type = 'button'
     btnRej.className = 'btn danger'
@@ -744,6 +764,31 @@
   function renderTab() {
     tabContent.innerHTML = ''
     var items = []
+    var growth = window.SentinelEditorGrowth
+    var growthCtx = {
+      tabContent: tabContent,
+      state: state,
+      apiPost: apiPost,
+      apiGet: apiGet,
+      showMsg: showMsg,
+    }
+
+    if (activeTab === 'compose' && growth) {
+      growth.renderComposeTab(growthCtx)
+      return
+    } else if (activeTab === 'facebook' && growth) {
+      growth.renderFacebookTab(growthCtx)
+      return
+    } else if (activeTab === 'groups' && growth) {
+      growth.renderGroupsTab(growthCtx)
+      return
+    } else if (activeTab === 'directory' && growth) {
+      growth.renderDirectoryTab(growthCtx)
+      return
+    } else if (activeTab === 'sponsorships' && growth) {
+      growth.renderSponsorshipsTab(growthCtx)
+      return
+    }
 
     if (activeTab === 'submissions') {
       items = state.submissions.filter(function (s) {

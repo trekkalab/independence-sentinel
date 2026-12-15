@@ -1,0 +1,1233 @@
+/**
+ * The Independence Sentinel — Editorial Desk Growth Modules
+ * Renders the 5 new tabs in /editor:
+ *   1. Compose & Send (auto-built Thursday HTML email + preview + Test / One-Click Live Send)
+ *   2. Facebook (Page Auto-Publish switch, manual per-event push, post log)
+ *   3. Groups & Clubs (CRUD + Live Publish Switch + Editor Preview)
+ *   4. Business Directory (CRUD + Live Publish Switch + Editor Preview)
+ *   5. Sponsors & Stripe (Live rates, Thursday bookings, Featured Event orders, Stripe status)
+ */
+(function () {
+  'use strict'
+
+  var GROUP_CATS = [
+    ['civic', 'Civic & History'],
+    ['arts', 'Arts & Culture'],
+    ['outdoors', 'Parks & Outdoors'],
+    ['hobby', 'Hobbies & Games'],
+    ['youth', 'Youth & Family'],
+    ['service', 'Service & Volunteer'],
+    ['sports', 'Sports & Rec'],
+    ['faith', 'Faith & Fellowship'],
+    ['business', 'Business & Trade'],
+  ]
+
+  var DIR_CATS = [
+    ['dining', 'Dining & Coffee'],
+    ['retail', 'Local Retail'],
+    ['professional', 'Professional Services'],
+    ['healthcare', 'Healthcare & Wellness'],
+    ['home', 'Home & Trades'],
+    ['automotive', 'Automotive'],
+    ['arts', 'Arts & Entertainment'],
+    ['nonprofit', 'Nonprofits'],
+    ['religious', 'Faith Communities'],
+    ['government', 'Civic & Government'],
+    ['education', 'Education'],
+    ['other', 'Lodging & Local'],
+  ]
+
+  var CITIES = [
+    'Independence',
+    'Blue Springs',
+    "Lee's Summit",
+    'Sugar Creek',
+    'Grain Valley',
+    'Raytown',
+    'Oak Grove',
+  ]
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag)
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === 'className') node.className = attrs[k]
+        else if (k === 'textContent') node.textContent = attrs[k]
+        else if (k === 'style') node.style.cssText = attrs[k]
+        else if (k.indexOf('on') === 0 && typeof attrs[k] === 'function') {
+          node.addEventListener(k.slice(2).toLowerCase(), attrs[k])
+        } else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) {
+          node.setAttribute(k, attrs[k] === true ? '' : String(attrs[k]))
+        }
+      })
+    }
+    if (Array.isArray(children)) {
+      children.forEach(function (c) {
+        if (c === null || c === undefined || c === false) return
+        node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c)
+      })
+    }
+    return node
+  }
+
+  function makeSelect(options, selectedVal) {
+    var sel = el('select', { className: 'select' })
+    options.forEach(function (opt) {
+      var val = Array.isArray(opt) ? opt[0] : opt
+      var label = Array.isArray(opt) ? opt[1] : opt
+      var o = el('option', { value: val, textContent: label })
+      if (String(val) === String(selectedVal)) o.selected = true
+      sel.appendChild(o)
+    })
+    return sel
+  }
+
+  function fieldBox(labelText, inputEl) {
+    return el('div', { className: 'field' }, [el('label', { textContent: labelText }), inputEl])
+  }
+
+  function makePublishSwitchCard(opts) {
+    var isOn = String((opts.settings && opts.settings[opts.settingKey]) || '0') === '1'
+    var badge = el('span', {
+      className: 'badge ' + (isOn ? 'ok' : 'warn'),
+      textContent: isOn ? 'LIVE TO PUBLIC' : 'OFF (HIDDEN FROM PUBLIC)',
+    })
+    var toggleBtn = el('button', {
+      type: 'button',
+      className: 'btn ' + (isOn ? 'danger' : ''),
+      textContent: isOn ? 'Turn Section OFF' : 'Flip Switch LIVE',
+      onClick: async function () {
+        toggleBtn.disabled = true
+        var r = await opts.apiPost({
+          action: 'update_setting',
+          key: opts.settingKey,
+          value: isOn ? '0' : '1',
+        })
+        if (r) {
+          opts.showMsg(
+            opts.title + (isOn ? ' is now HIDDEN from the public.' : ' is now LIVE on the website (and pinged to IndexNow)!')
+          )
+          await opts.apiGet()
+        } else {
+          toggleBtn.disabled = false
+        }
+      },
+    })
+
+    var previewLink = el('a', {
+      href: opts.previewHref,
+      target: '_blank',
+      rel: 'noopener',
+      className: 'btn secondary',
+      style: 'text-decoration:none;display:inline-flex;align-items:center;',
+      textContent: (isOn ? 'View Live ' : 'Editor Preview ') + opts.previewHref + ' ↗',
+    })
+
+    return el(
+      'div',
+      {
+        className: 'card',
+        style:
+          'border-top:3px solid ' +
+          (isOn ? '#1f5c35' : '#8b6b2e') +
+          ';background:' +
+          (isOn ? '#f4faf6' : 'var(--sentinel-paper-warm)') +
+          ';',
+      },
+      [
+        el(
+          'div',
+          {
+            style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;',
+          },
+          [
+            el('div', {}, [
+              el('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;' }, [
+                el('strong', { style: 'font-size:17px;', textContent: opts.title + ' Publish Switch' }),
+                badge,
+              ]),
+              el('p', {
+                className: 'meta',
+                style: 'margin:6px 0 0;',
+                textContent: opts.subtitle,
+              }),
+            ]),
+            el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;' }, [previewLink, toggleBtn]),
+          ]
+        ),
+      ]
+    )
+  }
+
+  /* =========================================================================
+     1. COMPOSE & SEND THURSDAY NEWSLETTER TAB
+     ========================================================================= */
+  function renderComposeTab(ctx) {
+    var container = ctx.tabContent
+    var state = ctx.state
+    var starred = (state.events || []).filter(function (e) {
+      return e.status === 'approved' && e.featured_in_newsletter === 1
+    })
+    var subs = (state.stats && state.stats.subscribers) || []
+    var activeSubs = 0
+    subs.forEach(function (r) {
+      if (r.status === 'active') activeSubs = r.count
+    })
+
+    var issueNumIn = el('input', {
+      type: 'number',
+      min: '1',
+      className: 'input',
+      value: String(state.nextIssueNumber || 1),
+    })
+    var dateIn = el('input', {
+      type: 'date',
+      className: 'input',
+      value: state.nextThursdayDate || '',
+    })
+    var subjectIn = el('input', {
+      type: 'text',
+      className: 'input',
+      placeholder: 'Leave blank to auto-generate from Thursday date & pick count',
+      value: '',
+    })
+    var previewTextIn = el('input', {
+      type: 'text',
+      className: 'input',
+      placeholder: 'Inbox preview snippet (optional — auto-fills from top picks)',
+      value: '',
+    })
+    var introIn = el('textarea', {
+      className: 'input',
+      rows: '4',
+      placeholder: "Optional Editor's Note (blank = classic Sentinel welcome note)",
+      style: 'resize:vertical;',
+    })
+
+    var sponsorOpts = [
+      ['auto', 'Auto (Paid Thursday Sponsor → Fallback: Three Trails Lofts)'],
+      ['house', 'Force House Sponsor (Three Trails Lofts)'],
+    ]
+    ;(state.sponsorships || []).forEach(function (s) {
+      if (s.status === 'paid' || s.status === 'comped') {
+        sponsorOpts.push([s.id, s.issue_date + ' — ' + s.business_name + ' (' + s.status + ')'])
+      }
+    })
+    var sponsorSel = makeSelect(sponsorOpts, 'auto')
+
+    var testEmailIn = el('input', {
+      type: 'email',
+      className: 'input',
+      value: 'travisgensler@gmail.com',
+      placeholder: 'test@example.com',
+    })
+    var pushCheck = el('input', {
+      type: 'checkbox',
+      checked: true,
+      style: 'width:16px;height:16px;accent-color:#181512;',
+    })
+
+    var previewMeta = el('div', {
+      className: 'meta',
+      style: 'margin:8px 0;font-weight:700;',
+      textContent:
+        'Ready to compose from ' +
+        starred.length +
+        ' starred Thursday event(s). Readers who picked a specific city in /preferences automatically receive a city-tailored edition!',
+    })
+    var iframe = el('iframe', {
+      title: 'Thursday Newsletter Preview',
+      sandbox: 'allow-same-origin',
+      style:
+        'width:100%;height:720px;border:1.5px solid var(--sentinel-rule-medium);background:#e9dfcd;',
+    })
+
+    function collectPayload(extra) {
+      return Object.assign(
+        {
+          issueNumber: parseInt(issueNumIn.value, 10) || state.nextIssueNumber || 1,
+          issueDate: dateIn.value || state.nextThursdayDate,
+          subject: subjectIn.value,
+          previewText: previewTextIn.value,
+          introNote: introIn.value,
+          sponsorId: sponsorSel.value === 'auto' ? '' : sponsorSel.value,
+        },
+        extra || {}
+      )
+    }
+
+    async function loadPreview() {
+      previewMeta.textContent = 'Building live Thursday HTML email preview...'
+      var r = await ctx.apiPost(collectPayload({ action: 'preview_newsletter' }))
+      if (!r) return
+      if (!subjectIn.value && r.subject) subjectIn.value = r.subject
+      if (!previewTextIn.value && r.previewText) previewTextIn.value = r.previewText
+      if (!introIn.value && r.introNote) introIn.value = r.introNote
+      iframe.srcdoc = r.htmlBody || ''
+      previewMeta.textContent =
+        r.volLabel +
+        ' (' +
+        r.issueSlug +
+        ') · ' +
+        r.eventCount +
+        ' starred picks · Sponsor: ' +
+        ((r.sponsor && r.sponsor.business_name) || 'Three Trails Lofts') +
+        ' · Dynamic per-city & per-category filtering active on send.'
+      ctx.showMsg('')
+    }
+
+    var btnPreview = el('button', {
+      type: 'button',
+      className: 'btn secondary',
+      textContent: 'Refresh HTML Preview',
+      onClick: loadPreview,
+    })
+
+    var btnTest = el('button', {
+      type: 'button',
+      className: 'btn secondary',
+      textContent: 'Send Test Email',
+      onClick: async function () {
+        var addr = (testEmailIn.value || '').trim()
+        if (!addr || addr.indexOf('@') === -1) {
+          ctx.showMsg('Enter a valid test email address first.')
+          return
+        }
+        btnTest.disabled = true
+        var r = await ctx.apiPost(collectPayload({ action: 'send_newsletter', testEmail: addr }))
+        btnTest.disabled = false
+        if (r) {
+          ctx.showMsg('Test email sent to ' + addr + ' via Postmark!')
+        }
+      },
+    })
+
+    var btnSendLive = el('button', {
+      type: 'button',
+      className: 'btn',
+      textContent: 'Send Live Edition to ' + activeSubs + ' Active Subscriber(s)',
+      onClick: async function () {
+        if (activeSubs === 0) {
+          ctx.showMsg('You have 0 active subscribers right now — use "Send Test Email" to preview in your inbox!')
+          return
+        }
+        var ok = window.confirm(
+          'Send "' +
+            (subjectIn.value || 'Thursday Edition') +
+            '" live to ' +
+            activeSubs +
+            ' active subscriber(s)? This will increment the Masthead VOL/NO counter.'
+        )
+        if (!ok) return
+        btnSendLive.disabled = true
+        var r = await ctx.apiPost(
+          collectPayload({
+            action: 'send_newsletter',
+            sendPushNotification: pushCheck.checked,
+          })
+        )
+        btnSendLive.disabled = false
+        if (r) {
+          ctx.showMsg(
+            'Broadcast complete! Sent to ' +
+              (r.sentCount || 0) +
+              ' subscriber(s)' +
+              (r.pushResult ? ' + ' + (r.pushResult.sent || 0) + ' push alert(s).' : '.')
+          )
+          ctx.apiGet()
+        }
+      },
+    })
+
+    var formCard = el('div', { className: 'card' }, [
+      el('h3', { textContent: 'Thursday Newsletter Composer & One-Click Issue Send' }),
+      previewMeta,
+      el('div', { className: 'edit-row' }, [
+        fieldBox('Issue Number', issueNumIn),
+        fieldBox('Thursday Issue Date', dateIn),
+        fieldBox('Sponsor Slot', sponsorSel),
+      ]),
+      el('div', { className: 'edit-row', style: 'margin-top:10px;' }, [
+        fieldBox('Email Subject Line', subjectIn),
+        fieldBox('Inbox Preview Snippet', previewTextIn),
+      ]),
+      el('div', { style: 'margin-top:10px;' }, [fieldBox("Editor's Note", introIn)]),
+      el(
+        'div',
+        {
+          style:
+            'margin-top:14px;padding:12px;background:var(--sentinel-paper-warm);border:1px solid var(--sentinel-rule-soft);display:grid;gap:10px;',
+        },
+        [
+          el('div', { className: 'edit-row' }, [
+            fieldBox('Send Test Preview To', testEmailIn),
+            el(
+              'label',
+              {
+                style:
+                  'display:flex;align-items:center;gap:8px;padding-top:18px;font-family:var(--sentinel-font-sans);font-size:13px;font-weight:700;cursor:pointer;',
+              },
+              [pushCheck, 'Also fire Reader Web Push alert on live send']
+            ),
+          ]),
+          el('div', { className: 'actions', style: 'margin-top:0;' }, [btnPreview, btnTest, btnSendLive]),
+        ]
+      ),
+    ])
+
+    var previewCard = el('div', { className: 'card' }, [
+      el('h3', { style: 'margin-bottom:10px;', textContent: 'Live Email Preview (600px Broadsheet)' }),
+      iframe,
+    ])
+
+    container.appendChild(formCard)
+    container.appendChild(previewCard)
+
+    // Sent issues history
+    var pastIssues = (state.stats && state.stats.issues) || []
+    if (pastIssues.length > 0) {
+      var histCard = el('div', { className: 'card' }, [
+        el('h3', { style: 'margin-bottom:8px;', textContent: 'Sent Editions & Open Rates' }),
+      ])
+      pastIssues.forEach(function (iss) {
+        histCard.appendChild(
+          el('div', {
+            className: 'meta',
+            style: 'padding:6px 0;border-bottom:1px solid var(--sentinel-rule-hairline);',
+            textContent:
+              iss.issue_slug +
+              ' · "' +
+              iss.subject +
+              '" · ' +
+              iss.recipient_count +
+              ' sent · ' +
+              iss.openRatePct +
+              '% opens (' +
+              iss.unique_opens +
+              ') · ' +
+              iss.unique_clicks +
+              ' clicks',
+          })
+        )
+      })
+      container.appendChild(histCard)
+    }
+
+    loadPreview()
+  }
+
+  /* =========================================================================
+     2. FACEBOOK PAGE AUTO-PUBLISHING TAB
+     ========================================================================= */
+  function renderFacebookTab(ctx) {
+    var container = ctx.tabContent
+    var state = ctx.state
+    var settings = state.settings || {}
+    var fb = state.facebookStatus || {}
+    var autoOn = String(settings.facebook_auto_publish || '0') === '1'
+    var skipAlc = String(settings.facebook_skip_alcohol || '1') === '1'
+
+    var statusCard = el(
+      'div',
+      {
+        className: 'card',
+        style: 'border-top:3px solid ' + (fb.configured ? '#1f5c35' : '#8b6b2e') + ';',
+      },
+      [
+        el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;' }, [
+          el('div', {}, [
+            el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;' }, [
+              el('h3', { textContent: 'Facebook Page Auto-Publishing' }),
+              el('span', {
+                className: 'badge ' + (fb.configured ? 'ok' : 'warn'),
+                textContent: fb.configured
+                  ? 'CONNECTED (' + (fb.pageIdMasked || 'Page Ready') + ')'
+                  : 'NEEDS WORKER SECRETS',
+              }),
+            ]),
+            el('p', {
+              className: 'meta',
+              style: 'margin:6px 0 0;',
+              textContent: fb.configured
+                ? 'Meta Graph API v21.0 is connected. Posts link straight to independencesentinel.com/events/<slug> with full OG image cards.'
+                : 'To activate live posting, add FACEBOOK_PAGE_ID and FACEBOOK_PAGE_ACCESS_TOKEN (long-lived Page token with pages_manage_posts) as Worker secrets.',
+            }),
+          ]),
+        ]),
+        el('div', { className: 'actions', style: 'margin-top:14px;' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn ' + (autoOn ? '' : 'secondary'),
+            textContent: autoOn
+              ? '✓ Auto-Publish on Approval: ON (Turn Off)'
+              : 'Auto-Publish on Approval: OFF (Turn On)',
+            onClick: async function () {
+              var r = await ctx.apiPost({
+                action: 'update_setting',
+                key: 'facebook_auto_publish',
+                value: autoOn ? '0' : '1',
+              })
+              if (r) {
+                ctx.showMsg('Facebook auto-publish turned ' + (autoOn ? 'OFF.' : 'ON!'))
+                ctx.apiGet()
+              }
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'btn secondary',
+            textContent: skipAlc
+              ? '✓ Skip 21+ Alcohol Events: ON'
+              : 'Skip 21+ Alcohol Events: OFF',
+            onClick: async function () {
+              var r = await ctx.apiPost({
+                action: 'update_setting',
+                key: 'facebook_skip_alcohol',
+                value: skipAlc ? '0' : '1',
+              })
+              if (r) {
+                ctx.showMsg('Updated Facebook 21+ safety rule.')
+                ctx.apiGet()
+              }
+            },
+          }),
+        ]),
+      ]
+    )
+    container.appendChild(statusCard)
+
+    var approved = (state.events || []).filter(function (e) {
+      return e.status === 'approved' && e.publish_to_site === 1
+    })
+
+    var listCard = el('div', { className: 'card' }, [
+      el('h3', {
+        style: 'margin-bottom:10px;',
+        textContent: 'Approved Events — One-Click Facebook Publish (' + approved.length + ')',
+      }),
+    ])
+
+    approved.slice(0, 40).forEach(function (ev) {
+      var posted = Boolean(ev.fb_post_id)
+      var btn = el('button', {
+        type: 'button',
+        className: 'btn ' + (posted ? 'secondary' : ''),
+        textContent: posted ? '✓ Posted (Re-post)' : 'Post to Facebook',
+        onClick: async function () {
+          btn.disabled = true
+          btn.textContent = 'Posting...'
+          var r = await ctx.apiPost({
+            action: 'publish_facebook',
+            eventId: ev.id,
+            force: posted,
+          })
+          btn.disabled = false
+          if (r && r.ok) {
+            ctx.showMsg('Posted "' + ev.title + '" to Facebook Page! Post ID: ' + (r.postId || 'ok'))
+            ctx.apiGet()
+          } else {
+            btn.textContent = posted ? '✓ Posted (Re-post)' : 'Post to Facebook'
+          }
+        },
+      })
+
+      listCard.appendChild(
+        el(
+          'div',
+          {
+            style:
+              'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--sentinel-rule-hairline);',
+          },
+          [
+            el('div', {}, [
+              el('strong', { textContent: ev.title }),
+              ev.age_restricted
+                ? el('span', { className: 'badge danger', style: 'margin-left:6px;', textContent: '21+' })
+                : null,
+              el('div', {
+                className: 'meta',
+                textContent:
+                  ev.date_display +
+                  ' · ' +
+                  ev.venue +
+                  (ev.fb_posted_at ? ' · Posted ' + ev.fb_posted_at : ''),
+              }),
+            ]),
+            btn,
+          ]
+        )
+      )
+    })
+    container.appendChild(listCard)
+
+    var posts = state.socialPosts || []
+    if (posts.length > 0) {
+      var logCard = el('div', { className: 'card' }, [
+        el('h3', { style: 'margin-bottom:8px;', textContent: 'Recent Facebook Activity Log' }),
+      ])
+      posts.forEach(function (p) {
+        logCard.appendChild(
+          el('div', {
+            className: 'meta',
+            style: 'padding:5px 0;border-bottom:1px solid var(--sentinel-rule-hairline);',
+            textContent:
+              '[' +
+              p.status.toUpperCase() +
+              '] ' +
+              p.created_at +
+              ' · ' +
+              (p.link_url || '') +
+              (p.error_message ? ' — ' + p.error_message : p.external_post_id ? ' (ID ' + p.external_post_id + ')' : ''),
+          })
+        )
+      })
+      container.appendChild(logCard)
+    }
+  }
+
+  /* =========================================================================
+     3. COMMUNITY GROUPS & CLUBS DIRECTORY TAB (WITH PUBLISH SWITCH)
+     ========================================================================= */
+  function renderGroupsTab(ctx) {
+    var container = ctx.tabContent
+    var state = ctx.state
+    container.appendChild(
+      makePublishSwitchCard({
+        title: 'Community Groups & Clubs Directory',
+        subtitle:
+          'When OFF, /groups shows a clean Coming Soon page and stays hidden from site navigation and sitemap. Flip ON whenever you are ready!',
+        settingKey: 'publish_groups_directory',
+        previewHref: '/groups',
+        settings: state.settings,
+        apiPost: ctx.apiPost,
+        apiGet: ctx.apiGet,
+        showMsg: ctx.showMsg,
+      })
+    )
+
+    var editingId = ''
+    var nameIn = el('input', { type: 'text', className: 'input', placeholder: 'e.g. Independence Garden Club' })
+    var catSel = makeSelect(GROUP_CATS, 'civic')
+    var citySel = makeSelect(CITIES, 'Independence')
+    var schedIn = el('input', { type: 'text', className: 'input', placeholder: '1st & 3rd Tuesdays · 6:30 p.m.' })
+    var locIn = el('input', { type: 'text', className: 'input', placeholder: 'Venue or neighborhood' })
+    var webIn = el('input', { type: 'url', className: 'input', placeholder: 'https://...' })
+    var emailIn = el('input', { type: 'email', className: 'input', placeholder: 'contact@group.org' })
+    var descIn = el('textarea', { className: 'input', rows: '2', placeholder: '1–2 sentences about the club' })
+    var formTitle = el('h3', { textContent: 'Add Community Group / Club' })
+
+    var btnSave = el('button', {
+      type: 'button',
+      className: 'btn',
+      textContent: 'Save Group',
+      onClick: async function () {
+        var r = await ctx.apiPost({
+          action: 'save_group',
+          id: editingId || undefined,
+          name: nameIn.value,
+          category: catSel.value,
+          city: citySel.value,
+          meetingSchedule: schedIn.value,
+          location: locIn.value,
+          website: webIn.value,
+          contactEmail: emailIn.value,
+          description: descIn.value,
+          active: true,
+        })
+        if (r) {
+          ctx.showMsg('Saved community group "' + nameIn.value + '".')
+          ctx.apiGet()
+        }
+      },
+    })
+
+    var btnReset = el('button', {
+      type: 'button',
+      className: 'btn secondary',
+      textContent: 'Clear Form',
+      onClick: function () {
+        editingId = ''
+        formTitle.textContent = 'Add Community Group / Club'
+        nameIn.value = ''
+        schedIn.value = ''
+        locIn.value = ''
+        webIn.value = ''
+        emailIn.value = ''
+        descIn.value = ''
+      },
+    })
+
+    container.appendChild(
+      el('div', { className: 'card' }, [
+        formTitle,
+        el('div', { className: 'edit-row', style: 'margin-top:10px;' }, [
+          fieldBox('Group Name *', nameIn),
+          fieldBox('Category', catSel),
+          fieldBox('City', citySel),
+        ]),
+        el('div', { className: 'edit-row', style: 'margin-top:10px;' }, [
+          fieldBox('Meeting Schedule', schedIn),
+          fieldBox('Location', locIn),
+          fieldBox('Website (https://)', webIn),
+          fieldBox('Contact Email', emailIn),
+        ]),
+        el('div', { style: 'margin-top:10px;' }, [fieldBox('Description', descIn)]),
+        el('div', { className: 'actions' }, [btnSave, btnReset]),
+      ])
+    )
+
+    var groups = state.groups || []
+    groups.forEach(function (g) {
+      container.appendChild(
+        el('div', { className: 'card' }, [
+          el('div', { style: 'display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;' }, [
+            el('div', {}, [
+              el('h3', { textContent: g.name }),
+              el('div', {
+                className: 'meta',
+                textContent:
+                  g.category +
+                  ' · ' +
+                  (g.city || 'Independence') +
+                  (g.meeting_schedule ? ' · ' + g.meeting_schedule : '') +
+                  (g.location ? ' · ' + g.location : ''),
+              }),
+              g.description ? el('p', { style: 'margin:6px 0 0;font-size:14px;', textContent: g.description }) : null,
+            ]),
+            el('span', {
+              className: 'badge ' + (g.active ? 'ok' : 'warn'),
+              textContent: g.active ? 'Active' : 'Hidden',
+            }),
+          ]),
+          el('div', { className: 'actions' }, [
+            el('button', {
+              type: 'button',
+              className: 'btn secondary',
+              textContent: 'Edit',
+              onClick: function () {
+                editingId = g.id
+                formTitle.textContent = 'Editing: ' + g.name
+                nameIn.value = g.name || ''
+                catSel.value = g.category || 'civic'
+                citySel.value = g.city || 'Independence'
+                schedIn.value = g.meeting_schedule || ''
+                locIn.value = g.location || ''
+                webIn.value = g.website || ''
+                emailIn.value = g.contact_email || ''
+                descIn.value = g.description || ''
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              },
+            }),
+            el('button', {
+              type: 'button',
+              className: 'btn secondary',
+              textContent: g.active ? 'Hide' : 'Restore',
+              onClick: async function () {
+                var r = await ctx.apiPost({
+                  action: 'save_group',
+                  id: g.id,
+                  name: g.name,
+                  category: g.category,
+                  city: g.city,
+                  meetingSchedule: g.meeting_schedule,
+                  location: g.location,
+                  website: g.website,
+                  contactEmail: g.contact_email,
+                  description: g.description,
+                  active: !g.active,
+                })
+                if (r) ctx.apiGet()
+              },
+            }),
+            el('button', {
+              type: 'button',
+              className: 'btn danger',
+              textContent: 'Delete',
+              onClick: async function () {
+                if (!window.confirm('Delete "' + g.name + '"?')) return
+                var r = await ctx.apiPost({ action: 'delete_group', id: g.id })
+                if (r) ctx.apiGet()
+              },
+            }),
+          ]),
+        ])
+      )
+    })
+  }
+
+  /* =========================================================================
+     4. LOCAL BUSINESS DIRECTORY TAB (WITH PUBLISH SWITCH — DEFAULT OFF)
+     ========================================================================= */
+  function renderDirectoryTab(ctx) {
+    var container = ctx.tabContent
+    var state = ctx.state
+    container.appendChild(
+      makePublishSwitchCard({
+        title: 'Local Business Directory',
+        subtitle:
+          'Starts OFF so the business directory stays hidden until you build out listings and flip this switch ON. Signed-in editors can always preview /directory.',
+        settingKey: 'publish_business_directory',
+        previewHref: '/directory',
+        settings: state.settings,
+        apiPost: ctx.apiPost,
+        apiGet: ctx.apiGet,
+        showMsg: ctx.showMsg,
+      })
+    )
+
+    var editingId = ''
+    var nameIn = el('input', { type: 'text', className: 'input', placeholder: 'e.g. Courthouse Exchange' })
+    var catSel = makeSelect(DIR_CATS, 'dining')
+    var citySel = makeSelect(CITIES, 'Independence')
+    var tierSel = makeSelect(
+      [
+        ['verified', 'Verified (Free / Basic)'],
+        ['enhanced', 'Enhanced (Photo, Hours, Link)'],
+        ['sponsor', 'Sponsor (Featured Placement)'],
+      ],
+      'verified'
+    )
+    var addrIn = el('input', { type: 'text', className: 'input', placeholder: 'Street address, Independence, MO' })
+    var phoneIn = el('input', { type: 'tel', className: 'input', placeholder: '(816) 555-0100' })
+    var webIn = el('input', { type: 'url', className: 'input', placeholder: 'https://...' })
+    var hoursIn = el('input', { type: 'text', className: 'input', placeholder: 'Tue–Sun 11 a.m.–9 p.m.' })
+    var imgIn = el('input', { type: 'url', className: 'input', placeholder: 'https://... or /images/...' })
+    var taglineIn = el('input', { type: 'text', className: 'input', placeholder: 'Short sponsor tagline (optional)' })
+    var descIn = el('textarea', { className: 'input', rows: '2', placeholder: 'Business description' })
+    var featCheck = el('input', { type: 'checkbox', style: 'width:16px;height:16px;accent-color:#181512;' })
+    var alcCheck = el('input', { type: 'checkbox', style: 'width:16px;height:16px;accent-color:#181512;' })
+    var formTitle = el('h3', { textContent: 'Add Local Business Listing' })
+
+    var btnSave = el('button', {
+      type: 'button',
+      className: 'btn',
+      textContent: 'Save Business Listing',
+      onClick: async function () {
+        var r = await ctx.apiPost({
+          action: 'save_directory_listing',
+          id: editingId || undefined,
+          name: nameIn.value,
+          category: catSel.value,
+          city: citySel.value,
+          tier: tierSel.value,
+          address: addrIn.value,
+          phone: phoneIn.value,
+          website: webIn.value,
+          hours: hoursIn.value,
+          imageUrl: imgIn.value,
+          tagline: taglineIn.value,
+          description: descIn.value,
+          featuredSponsor: featCheck.checked,
+          isAlcoholBusiness: alcCheck.checked,
+          active: true,
+        })
+        if (r) {
+          ctx.showMsg('Saved business listing "' + nameIn.value + '".')
+          ctx.apiGet()
+        }
+      },
+    })
+
+    var btnReset = el('button', {
+      type: 'button',
+      className: 'btn secondary',
+      textContent: 'Clear Form',
+      onClick: function () {
+        editingId = ''
+        formTitle.textContent = 'Add Local Business Listing'
+        nameIn.value = ''
+        addrIn.value = ''
+        phoneIn.value = ''
+        webIn.value = ''
+        hoursIn.value = ''
+        imgIn.value = ''
+        taglineIn.value = ''
+        descIn.value = ''
+        featCheck.checked = false
+        alcCheck.checked = false
+      },
+    })
+
+    container.appendChild(
+      el('div', { className: 'card' }, [
+        formTitle,
+        el('div', { className: 'edit-row', style: 'margin-top:10px;' }, [
+          fieldBox('Business Name *', nameIn),
+          fieldBox('Category', catSel),
+          fieldBox('City', citySel),
+          fieldBox('Listing Tier', tierSel),
+        ]),
+        el('div', { className: 'edit-row', style: 'margin-top:10px;' }, [
+          fieldBox('Address', addrIn),
+          fieldBox('Phone', phoneIn),
+          fieldBox('Website (https://)', webIn),
+          fieldBox('Hours', hoursIn),
+        ]),
+        el('div', { className: 'edit-row', style: 'margin-top:10px;' }, [
+          fieldBox('Photo / Logo URL (auto-mirrored to R2)', imgIn),
+          fieldBox('Sponsor Tagline', taglineIn),
+        ]),
+        el('div', { style: 'margin-top:10px;' }, [fieldBox('Description', descIn)]),
+        el('div', { style: 'display:flex;flex-wrap:wrap;gap:18px;margin-top:10px;font-family:var(--sentinel-font-sans);font-size:13px;font-weight:700;' }, [
+          el('label', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer;' }, [
+            featCheck,
+            'Pin as Featured Sponsor',
+          ]),
+          el('label', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer;' }, [
+            alcCheck,
+            'Alcohol Business (excluded from student sections)',
+          ]),
+        ]),
+        el('div', { className: 'actions' }, [btnSave, btnReset]),
+      ])
+    )
+
+    ;(state.directoryListings || []).forEach(function (b) {
+      container.appendChild(
+        el('div', { className: 'card' }, [
+          el('div', { style: 'display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;' }, [
+            el('div', {}, [
+              el('h3', { textContent: b.name }),
+              el('div', {
+                className: 'meta',
+                textContent:
+                  b.tier.toUpperCase() +
+                  ' · ' +
+                  b.category +
+                  ' · ' +
+                  (b.city || 'Independence') +
+                  (b.address ? ' · ' + b.address : ''),
+              }),
+              b.tagline ? el('p', { style: 'margin:4px 0 0;font-style:italic;font-size:13.5px;', textContent: b.tagline }) : null,
+            ]),
+            el('span', {
+              className: 'badge ' + (b.active ? 'ok' : 'warn'),
+              textContent: b.active ? 'Active' : 'Hidden',
+            }),
+          ]),
+          el('div', { className: 'actions' }, [
+            el('button', {
+              type: 'button',
+              className: 'btn secondary',
+              textContent: 'Edit',
+              onClick: function () {
+                editingId = b.id
+                formTitle.textContent = 'Editing: ' + b.name
+                nameIn.value = b.name || ''
+                catSel.value = b.category || 'other'
+                citySel.value = b.city || 'Independence'
+                tierSel.value = b.tier || 'verified'
+                addrIn.value = b.address || ''
+                phoneIn.value = b.phone || ''
+                webIn.value = b.website || ''
+                hoursIn.value = b.hours || ''
+                imgIn.value = b.image_url || ''
+                taglineIn.value = b.tagline || ''
+                descIn.value = b.description || ''
+                featCheck.checked = Boolean(b.featured_sponsor)
+                alcCheck.checked = Boolean(b.is_alcohol_business)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              },
+            }),
+            el('button', {
+              type: 'button',
+              className: 'btn danger',
+              textContent: 'Delete',
+              onClick: async function () {
+                if (!window.confirm('Delete "' + b.name + '" from the directory?')) return
+                var r = await ctx.apiPost({ action: 'delete_directory_listing', id: b.id })
+                if (r) ctx.apiGet()
+              },
+            }),
+          ]),
+        ])
+      )
+    })
+  }
+
+  /* =========================================================================
+     5. STRIPE SPONSORSHIPS & SELF-SERVE FEATURED EVENTS TAB
+     ========================================================================= */
+  function renderSponsorshipsTab(ctx) {
+    var container = ctx.tabContent
+    var state = ctx.state
+    var settings = state.settings || {}
+    var stripe = state.stripeStatus || {}
+
+    container.appendChild(
+      makePublishSwitchCard({
+        title: 'Self-Serve Sponsorships & Featured Events (/advertise)',
+        subtitle:
+          'Controls public access to /advertise and the "Sponsor" nav link. Turn OFF anytime to pause bookings.',
+        settingKey: 'publish_advertise',
+        previewHref: '/advertise',
+        settings: settings,
+        apiPost: ctx.apiPost,
+        apiGet: ctx.apiGet,
+        showMsg: ctx.showMsg,
+      })
+    )
+
+    // Stripe status + configurable published rates
+    var issuePriceDollars = ((parseInt(settings.issue_sponsor_price_cents, 10) || 15000) / 100).toFixed(0)
+    var featPriceDollars = ((parseInt(settings.featured_event_price_cents, 10) || 3500) / 100).toFixed(0)
+    var issuePriceIn = el('input', { type: 'number', min: '5', className: 'input', value: issuePriceDollars })
+    var featPriceIn = el('input', { type: 'number', min: '5', className: 'input', value: featPriceDollars })
+
+    container.appendChild(
+      el('div', { className: 'card' }, [
+        el('div', { style: 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;' }, [
+          el('h3', { textContent: 'Stripe Billing & Published Rate Card' }),
+          el('span', {
+            className: 'badge ' + (stripe.secretConfigured ? 'ok' : 'warn'),
+            textContent: stripe.secretConfigured ? 'STRIPE CHECKOUT LIVE' : 'NEEDS STRIPE_SECRET_KEY',
+          }),
+          el('span', {
+            className: 'badge ' + (stripe.webhookConfigured ? 'ok' : 'warn'),
+            textContent: stripe.webhookConfigured ? 'WEBHOOK VERIFIED' : 'NEEDS STRIPE_WEBHOOK_SECRET',
+          }),
+        ]),
+        el('p', {
+          className: 'meta',
+          style: 'margin:0 0 12px;',
+          textContent:
+            'Stripe Webhook URL: https://independencesentinel.com/api/stripe-webhook (events: checkout.session.completed, charge.refunded). Add STRIPE_SECRET_KEY & STRIPE_WEBHOOK_SECRET in Cloudflare Pages settings to activate live card checkout.',
+        }),
+        el('div', { className: 'edit-row' }, [
+          fieldBox('Issue Sponsorship Price (USD $)', issuePriceIn),
+          fieldBox('Self-Serve Featured Event Price (USD $)', featPriceIn),
+        ]),
+        el('div', { className: 'actions' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn',
+            textContent: 'Save Published Prices',
+            onClick: async function () {
+              var c1 = Math.round(Number(issuePriceIn.value) * 100)
+              var c2 = Math.round(Number(featPriceIn.value) * 100)
+              await ctx.apiPost({ action: 'update_setting', key: 'issue_sponsor_price_cents', value: c1 })
+              var r = await ctx.apiPost({ action: 'update_setting', key: 'featured_event_price_cents', value: c2 })
+              if (r) {
+                ctx.showMsg('Updated published prices ($' + (c1 / 100) + ' / $' + (c2 / 100) + ').')
+                ctx.apiGet()
+              }
+            },
+          }),
+        ]),
+      ])
+    )
+
+    // Add manual / comped Thursday sponsor form
+    var thursdayOpts = (state.upcomingThursdays || []).map(function (t) {
+      return [t.iso, t.label]
+    })
+    var spDateSel = makeSelect(thursdayOpts, state.nextThursdayDate)
+    var spBizIn = el('input', { type: 'text', className: 'input', placeholder: 'e.g. Three Trails Lofts' })
+    var spWebIn = el('input', { type: 'url', className: 'input', placeholder: 'https://...' })
+    var spAddrIn = el('input', { type: 'text', className: 'input', placeholder: 'Address / Square location' })
+    var spImgIn = el('input', { type: 'url', className: 'input', placeholder: 'https://... or /images/...' })
+    var spCopyIn = el('textarea', { className: 'input', rows: '2', placeholder: '2–3 sentences of sponsor copy' })
+    var spHouseCheck = el('input', { type: 'checkbox', style: 'width:16px;height:16px;accent-color:#181512;' })
+    var spStatusSel = makeSelect(
+      [
+        ['comped', 'Comped / House'],
+        ['paid', 'Paid'],
+      ],
+      'comped'
+    )
+
+    container.appendChild(
+      el('div', { className: 'card' }, [
+        el('h3', { textContent: 'Assign Manual / Comped Thursday Issue Sponsor' }),
+        el('div', { className: 'edit-row', style: 'margin-top:10px;' }, [
+          fieldBox('Thursday Edition', spDateSel),
+          fieldBox('Business Name *', spBizIn),
+          fieldBox('Website *', spWebIn),
+          fieldBox('Status', spStatusSel),
+        ]),
+        el('div', { className: 'edit-row', style: 'margin-top:10px;' }, [
+          fieldBox('Address', spAddrIn),
+          fieldBox('Image URL (auto-mirrored)', spImgIn),
+        ]),
+        el('div', { style: 'margin-top:10px;' }, [fieldBox('Sponsor Message *', spCopyIn)]),
+        el('label', {
+          style: 'display:flex;align-items:center;gap:8px;margin-top:8px;font-family:var(--sentinel-font-sans);font-size:13px;font-weight:700;',
+        }, [spHouseCheck, 'House business (auto-adds shared-ownership disclosure)']),
+        el('div', { className: 'actions' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn',
+            textContent: 'Book Thursday Sponsor Slot',
+            onClick: async function () {
+              var r = await ctx.apiPost({
+                action: 'save_sponsorship',
+                issueDate: spDateSel.value,
+                businessName: spBizIn.value,
+                website: spWebIn.value,
+                address: spAddrIn.value,
+                imageUrl: spImgIn.value,
+                offerCopy: spCopyIn.value,
+                isHouseBusiness: spHouseCheck.checked,
+                status: spStatusSel.value,
+              })
+              if (r) {
+                ctx.showMsg('Booked sponsor slot for ' + spDateSel.value + '!')
+                ctx.apiGet()
+              }
+            },
+          }),
+        ]),
+      ])
+    )
+
+    // Existing Thursday Sponsorship bookings
+    var sponsorships = state.sponsorships || []
+    var spCard = el('div', { className: 'card' }, [
+      el('h3', { style: 'margin-bottom:8px;', textContent: 'Thursday Issue Sponsorships (' + sponsorships.length + ')' }),
+    ])
+    if (sponsorships.length === 0) {
+      spCard.appendChild(
+        el('p', {
+          className: 'meta',
+          textContent: 'No booked sponsorships yet — Thursdays default to Three Trails Lofts house sponsor automatically.',
+        })
+      )
+    }
+    sponsorships.forEach(function (s) {
+      spCard.appendChild(
+        el(
+          'div',
+          {
+            style: 'padding:10px 0;border-bottom:1px solid var(--sentinel-rule-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;',
+          },
+          [
+            el('div', {}, [
+              el('strong', { textContent: s.issue_date + ' — ' + s.business_name }),
+              el('span', {
+                className: 'badge ' + (s.status === 'paid' || s.status === 'comped' ? 'ok' : 'warn'),
+                style: 'margin-left:8px;',
+                textContent: s.status.toUpperCase(),
+              }),
+              el('div', {
+                className: 'meta',
+                textContent:
+                  '$' +
+                  ((s.amount_cents || 0) / 100).toFixed(0) +
+                  ' · ' +
+                  s.contact_email +
+                  ' · ' +
+                  s.website,
+              }),
+            ]),
+            el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;' }, [
+              s.status !== 'paid'
+                ? el('button', {
+                    type: 'button',
+                    className: 'btn secondary',
+                    textContent: 'Mark Paid',
+                    onClick: async function () {
+                      await ctx.apiPost({ action: 'save_sponsorship', id: s.id, statusOnly: true, status: 'paid' })
+                      ctx.apiGet()
+                    },
+                  })
+                : null,
+              s.status !== 'cancelled'
+                ? el('button', {
+                    type: 'button',
+                    className: 'btn danger',
+                    textContent: 'Cancel Slot',
+                    onClick: async function () {
+                      await ctx.apiPost({ action: 'save_sponsorship', id: s.id, statusOnly: true, status: 'cancelled' })
+                      ctx.apiGet()
+                    },
+                  })
+                : null,
+            ]),
+          ]
+        )
+      )
+    })
+    container.appendChild(spCard)
+
+    // Self-serve Featured Event Orders
+    var orders = state.featuredOrders || []
+    var foCard = el('div', { className: 'card' }, [
+      el('h3', { style: 'margin-bottom:8px;', textContent: 'Self-Serve Featured Event Orders (' + orders.length + ')' }),
+    ])
+    if (orders.length === 0) {
+      foCard.appendChild(
+        el('p', {
+          className: 'meta',
+          textContent: 'No self-serve featured event orders yet. Paid orders from /advertise appear here automatically.',
+        })
+      )
+    }
+    orders.forEach(function (o) {
+      foCard.appendChild(
+        el(
+          'div',
+          {
+            style: 'padding:10px 0;border-bottom:1px solid var(--sentinel-rule-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;',
+          },
+          [
+            el('div', {}, [
+              el('strong', { textContent: o.title }),
+              el('span', {
+                className: 'badge ' + (o.status === 'approved' || o.status === 'paid' ? 'ok' : 'warn'),
+                style: 'margin-left:8px;',
+                textContent: o.status.toUpperCase(),
+              }),
+              el('div', {
+                className: 'meta',
+                textContent:
+                  o.date_display +
+                  ' · ' +
+                  o.venue +
+                  ' · $' +
+                  ((o.amount_cents || 0) / 100).toFixed(0) +
+                  ' · ' +
+                  o.purchaser_email,
+              }),
+            ]),
+            el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;' }, [
+              o.status !== 'approved'
+                ? el('button', {
+                    type: 'button',
+                    className: 'btn',
+                    textContent: 'Approve & Feature Now',
+                    onClick: async function () {
+                      var r = await ctx.apiPost({ action: 'update_featured_order', id: o.id, status: 'approved' })
+                      if (r) {
+                        ctx.showMsg('Published "' + o.title + '" as a Featured Event!')
+                        ctx.apiGet()
+                      }
+                    },
+                  })
+                : null,
+              o.status !== 'rejected' && o.status !== 'refunded'
+                ? el('button', {
+                    type: 'button',
+                    className: 'btn danger',
+                    textContent: 'Reject / Refund',
+                    onClick: async function () {
+                      await ctx.apiPost({ action: 'update_featured_order', id: o.id, status: 'rejected' })
+                      ctx.apiGet()
+                    },
+                  })
+                : null,
+            ]),
+          ]
+        )
+      )
+    })
+    container.appendChild(foCard)
+  }
+
+  window.SentinelEditorGrowth = {
+    renderComposeTab: renderComposeTab,
+    renderFacebookTab: renderFacebookTab,
+    renderGroupsTab: renderGroupsTab,
+    renderDirectoryTab: renderDirectoryTab,
+    renderSponsorshipsTab: renderSponsorshipsTab,
+  }
+})()
