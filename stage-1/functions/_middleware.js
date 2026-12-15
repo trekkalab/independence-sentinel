@@ -55,17 +55,12 @@ export async function onRequest(context) {
     const settings = await getSiteSettings(context.env)
     const showGroups = isSettingEnabled(settings, 'publish_groups_directory')
     const showDirectory = isSettingEnabled(settings, 'publish_business_directory')
-    const showAdvertise = isSettingEnabled(settings, 'publish_advertise')
-
     const extraNavLinks = [
       showGroups
         ? `<a href="/groups"${url.pathname === '/groups' ? ' aria-current="page"' : ''}>Groups</a>`
         : '',
       showDirectory
         ? `<a href="/directory"${url.pathname === '/directory' ? ' aria-current="page"' : ''}>Directory</a>`
-        : '',
-      showAdvertise
-        ? `<a href="/advertise"${url.pathname === '/advertise' ? ' aria-current="page"' : ''}>Sponsor</a>`
         : '',
     ]
       .filter(Boolean)

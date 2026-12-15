@@ -33,13 +33,26 @@ export async function onRequestGet({ request, params, env }) {
     const ev = await env.DB.prepare(
       `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
               verify_url, image_url, description, sentinel_take, source_name,
-              featured_in_newsletter, age_restricted, verified_at, updated_at
+              featured_in_newsletter, age_restricted, verified_at, updated_at,
+              freshness_status, freshness_notes
          FROM events
         WHERE slug = ? AND status = 'approved' AND publish_to_site = 1
         LIMIT 1`
     )
       .bind(slug)
       .first()
+      .catch(() =>
+        env.DB.prepare(
+          `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
+                  verify_url, image_url, description, sentinel_take, source_name,
+                  featured_in_newsletter, age_restricted, verified_at, updated_at
+             FROM events
+            WHERE slug = ? AND status = 'approved' AND publish_to_site = 1
+            LIMIT 1`
+        )
+          .bind(slug)
+          .first()
+      )
 
     if (!ev) {
       return renderNotFound()
@@ -240,8 +253,8 @@ function renderEventHtml(ev, related) {
   <link rel="preload" href="/fonts/newsreader-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215g" />
+  <link rel="stylesheet" href="/tokens.css?v=20261215h" />
+  <link rel="stylesheet" href="/site.css?v=20261215h" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -318,6 +331,7 @@ function renderEventHtml(ev, related) {
   <nav class="site-nav" aria-label="Site navigation">
     <div class="site-nav-inner">
       <a class="site-nav-brand" href="/"><img class="site-nav-logo" src="/favicon.svg" alt="" width="28" height="28" decoding="async" /><span>The Independence Sentinel</span></a>
+      <a class="site-nav-account" href="/preferences" aria-label="Reader Preferences" title="Reader Preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
       <div class="site-nav-links">
         <a href="/events" aria-current="page">Events</a>
         <a href="/submit">Submit Event</a>
@@ -342,11 +356,25 @@ function renderEventHtml(ev, related) {
           </div>
           <div>
             <div class="badge-row">
+              ${
+                ev.freshness_status === 'canceled'
+                  ? '<span style="background:#8f1d1d;color:#fffdf8;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;">Canceled / Postponed</span>'
+                  : ev.freshness_status === 'sold_out'
+                    ? '<span style="background:#332e28;color:#fffdf8;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;">Sold Out</span>'
+                    : ev.freshness_status === 'broken_link' || ev.freshness_status === 'changed'
+                      ? '<span style="background:#fef3c7;color:#78350f;border:1px solid #b45309;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;">Details Updated &mdash; Confirm w/ Venue</span>'
+                      : ''
+              }
               ${isAgeRestricted ? '<span class="badge-21">21+ Only</span>' : ''}
               ${isFree ? '<span class="badge-free">Free</span>' : ''}
               ${ev.featured_in_newsletter ? '<span class="pick-pill">Thursday&rsquo;s Pick</span>' : ''}
               <a class="cat-pill" href="/events?cat=${encodeURIComponent(ev.category_slug)}">${escHtml(categoryLabel)}</a>
             </div>
+            ${
+              ev.freshness_status && ev.freshness_status !== 'ok'
+                ? `<div role="alert" style="margin:0 0 12px;padding:10px 14px;background:${ev.freshness_status === 'canceled' ? '#fdf2f2' : '#fffbeb'};border:1px solid ${ev.freshness_status === 'canceled' ? '#8f1d1d' : '#b45309'};border-left:4px solid ${ev.freshness_status === 'canceled' ? '#8f1d1d' : '#b45309'};font-family:var(--sentinel-font-sans);font-size:13px;line-height:1.5;color:#181512;"><strong>Live Status Notice:</strong> ${escHtml(ev.freshness_notes || 'Recent change detected on the official event page. Please confirm directly with the venue before heading out.')}</div>`
+                : ''
+            }
             <h1>${escHtml(ev.title)}</h1>
             <div class="sub-meta">${escHtml(ev.date_display || formattedDay)} &middot; ${escHtml(ev.venue)}</div>
 
@@ -396,6 +424,7 @@ function renderEventHtml(ev, related) {
           <a href="/join">Subscribe Free</a>
           <a href="/submit">Submit an Event</a>
           <a href="/preferences">Event Preferences</a>
+          <a href="/advertise">Sponsor</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Service</a>
           <a href="/sms-terms">SMS Terms</a>
@@ -425,8 +454,8 @@ function renderAgeGatePage(ev) {
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215g" />
+  <link rel="stylesheet" href="/tokens.css?v=20261215h" />
+  <link rel="stylesheet" href="/site.css?v=20261215h" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -475,8 +504,8 @@ function renderNotFound() {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
   <title>Event Not Found — The Independence Sentinel</title>
-  <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215g" />
+  <link rel="stylesheet" href="/tokens.css?v=20261215h" />
+  <link rel="stylesheet" href="/site.css?v=20261215h" />
   <script src="/clarity.js" defer></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
@@ -490,6 +519,7 @@ function renderNotFound() {
   <nav class="site-nav" aria-label="Site navigation">
     <div class="site-nav-inner">
       <a class="site-nav-brand" href="/"><img class="site-nav-logo" src="/favicon.svg" alt="" width="28" height="28" decoding="async" /><span>The Independence Sentinel</span></a>
+      <a class="site-nav-account" href="/preferences" aria-label="Reader Preferences" title="Reader Preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
       <div class="site-nav-links">
         <a href="/events">Events</a>
         <a href="/submit">Submit Event</a>

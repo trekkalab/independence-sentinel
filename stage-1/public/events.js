@@ -395,6 +395,23 @@
     var tags = document.createElement('span')
     tags.className = 'card-tags'
 
+    if (ev.freshness_status === 'canceled') {
+      var cancelBadge = document.createElement('span')
+      cancelBadge.className = 'badge-alert-cancel'
+      cancelBadge.textContent = 'Canceled / Postponed'
+      tags.appendChild(cancelBadge)
+    } else if (ev.freshness_status === 'sold_out') {
+      var soldBadge = document.createElement('span')
+      soldBadge.className = 'badge-alert-sold'
+      soldBadge.textContent = 'Sold Out'
+      tags.appendChild(soldBadge)
+    } else if (ev.freshness_status === 'broken_link' || ev.freshness_status === 'changed') {
+      var chgBadge = document.createElement('span')
+      chgBadge.className = 'badge-alert-changed'
+      chgBadge.textContent = 'Confirm w/ Venue'
+      tags.appendChild(chgBadge)
+    }
+
     if (isAgeGated) {
       var ageBadge = document.createElement('span')
       ageBadge.className = 'badge-21'

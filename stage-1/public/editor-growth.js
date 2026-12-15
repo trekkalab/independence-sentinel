@@ -276,6 +276,30 @@
       ctx.showMsg('')
     }
 
+    var btnAutoPick = el('button', {
+      type: 'button',
+      className: 'btn secondary',
+      textContent: "Auto-Pick This Weekend's 8 Lineup",
+      onClick: async function () {
+        btnAutoPick.disabled = true
+        btnAutoPick.textContent = 'Scoring weekend events...'
+        var r = await ctx.apiPost({ action: 'auto_pick_lineup', targetCount: 8, apply: true })
+        btnAutoPick.disabled = false
+        btnAutoPick.textContent = "Auto-Pick This Weekend's 8 Lineup"
+        if (r) {
+          ctx.showMsg(
+            'Auto-starred ' +
+              (r.featuredCount || 0) +
+              ' balanced picks for ' +
+              ((r.window && r.window.startIso) || 'this weekend') +
+              ' (Independence-first + category diversity + reader click demand)! Refreshing preview...'
+          )
+          await ctx.apiGet()
+          await loadPreview()
+        }
+      },
+    })
+
     var btnPreview = el('button', {
       type: 'button',
       className: 'btn secondary',
@@ -370,7 +394,7 @@
               [pushCheck, 'Also fire Reader Web Push alert on live send']
             ),
           ]),
-          el('div', { className: 'actions', style: 'margin-top:0;' }, [btnPreview, btnTest, btnSendLive]),
+          el('div', { className: 'actions', style: 'margin-top:0;' }, [btnAutoPick, btnPreview, btnTest, btnSendLive]),
         ]
       ),
     ])

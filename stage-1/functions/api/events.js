@@ -48,16 +48,26 @@ export async function onRequestGet({ request, env }) {
   }
 
   try {
-    const stmt = env.DB.prepare(
-      `SELECT id, slug, title, start_date, date_display, venue, price,
+    const queryFull = `SELECT id, slug, title, start_date, date_display, venue, price,
+              category_slug, verify_url, image_url, description, sentinel_take,
+              source_name, featured_in_newsletter, age_restricted, verified_at,
+              verification_status, auto_published, freshness_status, freshness_notes
+         FROM events
+        WHERE ${where.join(' AND ')}
+        ORDER BY start_date ASC, featured_in_newsletter DESC, title ASC
+        LIMIT 120`
+    const queryFallback = `SELECT id, slug, title, start_date, date_display, venue, price,
               category_slug, verify_url, image_url, description, sentinel_take,
               source_name, featured_in_newsletter, age_restricted, verified_at
          FROM events
         WHERE ${where.join(' AND ')}
         ORDER BY start_date ASC, featured_in_newsletter DESC, title ASC
         LIMIT 120`
-    )
-    const result = params.length ? await stmt.bind(...params).all() : await stmt.all()
+    const runQ = async (sql) => {
+      const stmt = env.DB.prepare(sql)
+      return params.length ? stmt.bind(...params).all() : stmt.all()
+    }
+    const result = await runQ(queryFull).catch(() => runQ(queryFallback))
     const events = result.results || []
 
     return new Response(JSON.stringify({ count: events.length, events }), {

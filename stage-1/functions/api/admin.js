@@ -15,6 +15,7 @@ import { submitIndexNow } from '../lib/indexnow.js'
 import { getSiteSettings, isSettingEnabled, updateSiteSetting } from '../lib/site-settings.js'
 import { fetchIndependenceWeekendWeather } from '../lib/weather.js'
 import { buildEditorialInsights, parseAnalyticsImport } from '../lib/editorial-insights.js'
+import { pickWeeklyNewsletterLineup } from '../lib/lineup-picker.js'
 import {
   buildNewsletterIssue,
   getNextThursdayIso,
@@ -130,7 +131,9 @@ export async function onRequestGet({ request, env }) {
                 verify_url, image_url, description, sentinel_take, source_type, source_name,
                 status, publish_to_site, featured_in_newsletter, age_restricted, ai_flags,
                 is_paid_featured, fb_post_id, fb_posted_at,
-                verified_by, verified_at, created_at
+                verified_by, verified_at, verification_status, verification_confidence,
+                verification_notes, auto_published, last_freshness_check_at,
+                freshness_status, freshness_notes, created_at
            FROM events
           ORDER BY CASE status WHEN 'quarantined' THEN 0 WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 ELSE 3 END,
                    start_date ASC
@@ -682,7 +685,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
         key === 'publish_business_directory' ||
         key === 'publish_advertise' ||
         key === 'facebook_auto_publish' ||
-        key === 'facebook_skip_alcohol'
+        key === 'facebook_skip_alcohol' ||
+        key === 'auto_verify_publish' ||
+        key === 'auto_freshness_check'
       ) {
         value = rawVal === true || rawVal === '1' || rawVal === 1 ? '1' : '0'
       } else if (key === 'issue_sponsor_price_cents' || key === 'featured_event_price_cents') {
@@ -704,6 +709,62 @@ export async function onRequestPost({ request, env, waitUntil }) {
       }
 
       return json({ ok: true, key, value })
+    }
+
+    // -----------------------------------------------------------------------
+    // Sanitized Auto-Verify + Auto-Publish Gate (on-demand run)
+    // -----------------------------------------------------------------------
+    if (action === 'run_auto_verify') {
+      const workerUrl =
+        env.WORKER_URL || 'https://independence-sentinel-mailer.1-travis-personal-projects.workers.dev'
+      const res = await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/auto-verify`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.ADMIN_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          limit: Number(body.limit) || 6,
+          forceEnableAutoPublish: body.forceEnableAutoPublish === true,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && Number(data.autoPublished) > 0) {
+        queueIndexNow(waitUntil, ['/', '/events'])
+      }
+      return json(data, res.ok ? 200 : 502)
+    }
+
+    // -----------------------------------------------------------------------
+    // Tiered Published-Event Freshness Checker (on-demand run)
+    // -----------------------------------------------------------------------
+    if (action === 'run_freshness_check') {
+      const workerUrl =
+        env.WORKER_URL || 'https://independence-sentinel-mailer.1-travis-personal-projects.workers.dev'
+      const res = await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/check-freshness`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.ADMIN_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          limit: Number(body.limit) || 10,
+          forceAll: Boolean(body.forceAll),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      return json(data, res.ok ? 200 : 502)
+    }
+
+    // -----------------------------------------------------------------------
+    // 1-Click Weekly Thursday Lineup Auto-Picker (6-10 picks + Quick Hits)
+    // -----------------------------------------------------------------------
+    if (action === 'auto_pick_lineup') {
+      const result = await pickWeeklyNewsletterLineup(env, {
+        targetCount: Number(body.targetCount) || 8,
+        apply: body.apply !== false,
+      })
+      return json({ ok: true, ...result })
     }
 
     // -----------------------------------------------------------------------

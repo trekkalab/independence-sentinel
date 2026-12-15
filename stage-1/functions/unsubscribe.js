@@ -74,7 +74,7 @@ function htmlPage(title, message, status = 200) {
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
   <title>${esc(title)} — The Independence Sentinel</title>
-  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/tokens.css?v=20261215h" />
 </head>
 <body style="margin:0;padding:48px 16px;background:#e9dfcd;color:#181512;font-family:Georgia,serif;">
   <main style="max-width:560px;margin:0 auto;background:#faf6ee;border:1px solid #d6cab5;border-top:3px solid #181512;padding:34px 28px;text-align:center;">

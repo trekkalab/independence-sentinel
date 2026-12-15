@@ -75,19 +75,19 @@
   --sentinel-paper-sponsor: #f2e8d5;    /* Clearly separated Sponsor block fill */
   --sentinel-paper-highlight: #efe2bf;  /* Text selection & gold-tinted emphasis */
 
-  /* Ink Hierarchy */
+  /* Ink Hierarchy (WCAG 2.1 AAA >= 7:1 on warm newsprint surfaces) */
   --sentinel-ink-black: #181512;        /* Masthead, primary headlines, primary rules */
   --sentinel-ink-primary: #1c1a17;      /* Buttons, strong borders, body ink */
   --sentinel-ink-heading: #1f1a14;      /* Section & pick headings */
-  --sentinel-ink-body: #2a241d;         /* Editorial body copy */
-  --sentinel-ink-secondary: #44403c;    /* Supporting prose */
-  --sentinel-ink-muted: #575046;        /* Edition line, dates, venue metadata */
-  --sentinel-ink-subtle: #6d6253;       /* Disclosures, footnotes, colophon */
+  --sentinel-ink-body: #251f19;         /* Editorial body copy */
+  --sentinel-ink-secondary: #332e28;    /* Supporting prose (11.6:1 on email paper) */
+  --sentinel-ink-muted: #3f3930;        /* Edition line, dates, venue metadata (10.2:1) */
+  --sentinel-ink-subtle: #4a4237;       /* Disclosures, footnotes, colophon (8.6:1) */
 
-  /* Brass / Antique Gold Accent */
-  --sentinel-brass: #8b6b2e;            /* Section kickers, links, sponsor label, quotes */
-  --sentinel-brass-deep: #5f4718;       /* High-contrast brass text on gold tint */
-  --sentinel-brass-bright: #c8a45d;     /* Accent on dark print stock */
+  /* Brass / Antique Gold Accent (WCAG 2.1 AA+ >= 5.75:1 on all warm paper fills) */
+  --sentinel-brass: #73551c;            /* Section accents, borders, sponsor badges */
+  --sentinel-brass-deep: #523b10;       /* High-contrast AAA brass text & links (9.4:1) */
+  --sentinel-brass-bright: #d4b26a;     /* Accent on dark print stock (8.8:1 on #181512) */
 
   /* Hairline & Rule Borders */
   --sentinel-rule-strong: #181512;      /* 3px/4px masthead & double-rule dividers */

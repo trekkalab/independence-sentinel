@@ -21,8 +21,8 @@
   <link rel="preload" href="/fonts/newsreader-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215g" />
+  <link rel="stylesheet" href="/tokens.css?v=20261215h" />
+  <link rel="stylesheet" href="/site.css?v=20261215h" />
   <script src="/clarity.js" defer></script>
 
   <!-- Google 2026 Event Guidelines: CollectionPage + BreadcrumbList (single-event Event JSON-LD reserved for leaf pages) -->
@@ -322,7 +322,8 @@
       background: var(--sentinel-ink-black);
       color: var(--sentinel-paper-warm);
       padding: 2px 7px;
-      font-size: 10px;
+      font-size: 11px;
+      font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
     }
@@ -330,7 +331,36 @@
       background: var(--sentinel-paper-sponsor);
       color: var(--sentinel-brass-deep);
       padding: 2px 7px;
-      font-size: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .badge-alert-cancel {
+      background: #8f1d1d;
+      color: #fffdf8;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .badge-alert-sold {
+      background: #332e28;
+      color: #fffdf8;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .badge-alert-changed {
+      background: #fef3c7;
+      color: #78350f;
+      border: 1px solid #b45309;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
@@ -360,9 +390,9 @@
     .card-take-label {
       display: block;
       font-family: var(--sentinel-font-sans);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--sentinel-brass-deep);
       margin-bottom: 2px;
@@ -535,6 +565,7 @@
   <nav class="site-nav" aria-label="Site navigation">
     <div class="site-nav-inner">
       <a class="site-nav-brand" href="/"><img class="site-nav-logo" src="/favicon.svg" alt="" width="28" height="28" decoding="async" /><span>The Independence Sentinel</span></a>
+      <a class="site-nav-account" href="/preferences" aria-label="Reader Preferences" title="Reader Preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
       <div class="site-nav-links">
         <a href="/events" aria-current="page">Events</a>
         <a href="/submit">Submit Event</a>
@@ -681,7 +712,7 @@
   <script src="/share.js" defer></script>
   <script src="/sentinel-track.js?v=20261215a" defer></script>
   <script src="/age-gate.js?v=20261215c" defer></script>
-  <script src="/events.js?v=20261215i" defer></script>
+  <script src="/events.js?v=20261215j" defer></script>
   <script src="/pwa.js?v=20261215b" defer></script>
 </body>
 </html>

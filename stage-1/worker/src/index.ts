@@ -11,6 +11,8 @@
  */
 
 import { runEventGatherer, draftSentinelTake, INDEPENDENCE_SOURCES, type GatherSummary } from './gatherer'
+import { runAutoVerifyPendingEvents } from './verifier'
+import { runPublishedEventFreshnessCheck } from './freshness'
 import { sendPushToRole } from './webpush'
 import { isFacebookConfigured, publishEventToFacebook, type EventForFacebook } from './facebook'
 
@@ -188,6 +190,34 @@ export default {
         return json(result, result.ok ? 200 : result.configured ? 502 : 400)
       }
 
+      if (url.pathname === '/api/admin/auto-verify' && request.method === 'POST') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const payload = ((await request.json().catch(() => ({}))) || {}) as Record<string, any>
+        const summary = await runAutoVerifyPendingEvents(
+          env.DB,
+          { geminiApiKey: env.GEMINI_API_KEY, anthropicApiKey: env.ANTHROPIC_API_KEY },
+          {
+            limit: Number(payload.limit) || 6,
+            forceEnableAutoPublish: payload.forceEnableAutoPublish === true,
+          }
+        )
+        return json({ ok: true, ...summary })
+      }
+
+      if (url.pathname === '/api/admin/check-freshness' && request.method === 'POST') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const payload = ((await request.json().catch(() => ({}))) || {}) as Record<string, any>
+        const summary = await runPublishedEventFreshnessCheck(env.DB, {
+          limit: Number(payload.limit) || 10,
+          forceAll: Boolean(payload.forceAll),
+        })
+        return json({ ok: true, ...summary })
+      }
+
       return json({ error: 'Not found' }, 404)
     } catch (err) {
       console.error('Worker error:', err)
@@ -197,21 +227,66 @@ export default {
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(
-      runEventGatherer(env.DB, {
-        geminiApiKey: env.GEMINI_API_KEY,
-        anthropicApiKey: env.ANTHROPIC_API_KEY,
-      })
-        .then(async (summary) => {
+      (async () => {
+        try {
+          const summary = await runEventGatherer(env.DB, {
+            geminiApiKey: env.GEMINI_API_KEY,
+            anthropicApiKey: env.ANTHROPIC_API_KEY,
+          })
           console.log('Scheduled gatherer complete:', JSON.stringify({
             sourcesScanned: summary.sourcesScanned,
             insertedCount: summary.insertedCount,
             skippedCount: summary.skippedCount,
           }))
+
+          // Run Sanitized Auto-Verify & Auto-Publish Gate on pending events
+          const verifySummary = await runAutoVerifyPendingEvents(
+            env.DB,
+            { geminiApiKey: env.GEMINI_API_KEY, anthropicApiKey: env.ANTHROPIC_API_KEY },
+            { limit: 6 }
+          ).catch((err) => {
+            console.error('Scheduled auto-verify failed:', err)
+            return null
+          })
+
+          if (verifySummary && verifySummary.quarantined > 0) {
+            await sendPushToRole(env, 'editor', {
+              title: `Sentinel Security Quarantine (${verifySummary.quarantined})`,
+              body: `${verifySummary.quarantined} event(s) flagged for Quarantined (Manual Only) review.`,
+              url: '/editor',
+              tag: 'sentinel-quarantine-alert',
+            }).catch(() => {})
+          }
+
           if (summary.insertedCount > 0) {
             await notifyEditorOfNewEvents(summary, env)
           }
-        })
-        .catch((err) => console.error('Scheduled gatherer failed:', err))
+
+          // Run Tiered Published-Event Freshness Checker (if enabled, default ON)
+          const freshSetting = await env.DB.prepare(
+            `SELECT value FROM site_settings WHERE key = 'auto_freshness_check' LIMIT 1`
+          )
+            .first<{ value: string }>()
+            .catch(() => null)
+          if (!freshSetting || freshSetting.value !== '0') {
+            const freshSummary = await runPublishedEventFreshnessCheck(env.DB, { limit: 8 }).catch((err) => {
+              console.error('Scheduled freshness check failed:', err)
+              return null
+            })
+            if (freshSummary && freshSummary.flaggedItems.length > 0) {
+              const first = freshSummary.flaggedItems[0]
+              await sendPushToRole(env, 'editor', {
+                title: `Published Event Changed (${freshSummary.flaggedItems.length})`,
+                body: `${first.title}: ${first.status.replace('_', ' ')} — auto-badged on site.`,
+                url: '/editor',
+                tag: 'sentinel-freshness-alert',
+              }).catch(() => {})
+            }
+          }
+        } catch (err) {
+          console.error('Scheduled job failed:', err)
+        }
+      })()
     )
   },
 }

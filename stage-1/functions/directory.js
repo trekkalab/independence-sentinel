@@ -48,8 +48,8 @@ function renderComingSoonHtml() {
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215g" />
+  <link rel="stylesheet" href="/tokens.css?v=20261215h" />
+  <link rel="stylesheet" href="/site.css?v=20261215h" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body { margin:0; background:var(--sentinel-paper-canvas); color:var(--sentinel-ink-primary); font-family:var(--sentinel-font-serif); line-height:1.65; }
@@ -65,6 +65,7 @@ function renderComingSoonHtml() {
   <nav class="site-nav" aria-label="Site navigation">
     <div class="site-nav-inner">
       <a class="site-nav-brand" href="/"><img class="site-nav-logo" src="/favicon.svg" alt="" width="28" height="28" decoding="async" /><span>The Independence Sentinel</span></a>
+      <a class="site-nav-account" href="/preferences" aria-label="Reader Preferences" title="Reader Preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
       <div class="site-nav-links">
         <a href="/events">Events</a>
         <a href="/submit">Submit Event</a>
@@ -220,8 +221,8 @@ export async function onRequestGet({ request, env }) {
   <link rel="preload" href="/fonts/newsreader-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215g" />
+  <link rel="stylesheet" href="/tokens.css?v=20261215h" />
+  <link rel="stylesheet" href="/site.css?v=20261215h" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -288,6 +289,7 @@ export async function onRequestGet({ request, env }) {
   <nav class="site-nav" aria-label="Site navigation">
     <div class="site-nav-inner">
       <a class="site-nav-brand" href="/"><img class="site-nav-logo" src="/favicon.svg" alt="" width="28" height="28" decoding="async" /><span>The Independence Sentinel</span></a>
+      <a class="site-nav-account" href="/preferences" aria-label="Reader Preferences" title="Reader Preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
       <div class="site-nav-links">
         <a href="/events">Events</a>
         <a href="/submit">Submit Event</a>

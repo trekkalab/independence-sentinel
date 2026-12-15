@@ -513,8 +513,48 @@
       (ev.age_restricted ? ' · 21+ GATE' : '') +
       (ev.featured_in_newsletter ? ' · ★ THURSDAY' : '')
     badgeWrap.appendChild(badge)
+
+    if (ev.auto_published) {
+      var apChip = document.createElement('span')
+      apChip.className = 'badge origin-human'
+      apChip.textContent = 'Auto-Published'
+      badgeWrap.appendChild(apChip)
+    }
+    if (ev.verification_status === 'verified') {
+      var vChip = document.createElement('span')
+      vChip.className = 'badge origin-human'
+      vChip.textContent = 'Claude Verified' + (ev.verification_confidence ? ' ' + ev.verification_confidence + '%' : '')
+      badgeWrap.appendChild(vChip)
+    } else if (ev.verification_status === 'quarantined') {
+      var qChip = document.createElement('span')
+      qChip.className = 'badge warn'
+      qChip.textContent = 'Security Quarantined'
+      badgeWrap.appendChild(qChip)
+    }
+    if (ev.freshness_status && ev.freshness_status !== 'ok') {
+      var fChip = document.createElement('span')
+      fChip.className = 'badge warn'
+      fChip.textContent = 'AUTO-BADGED: ' + String(ev.freshness_status).replace(/_/g, ' ').toUpperCase()
+      badgeWrap.appendChild(fChip)
+    }
+
     head.appendChild(badgeWrap)
     card.appendChild(head)
+
+    if (ev.verification_notes) {
+      var vNote = document.createElement('div')
+      vNote.className = 'meta'
+      vNote.style.color = ev.verification_status === 'quarantined' ? '#92400e' : '#1f5c35'
+      vNote.textContent = 'AI Fact-Check: ' + ev.verification_notes
+      card.appendChild(vNote)
+    }
+    if (ev.freshness_status && ev.freshness_status !== 'ok' && ev.freshness_notes) {
+      var fNote = document.createElement('div')
+      fNote.className = 'meta'
+      fNote.style.cssText = 'color:#8f1d1d;font-weight:700;'
+      fNote.textContent = 'Freshness Alert (' + ev.freshness_status + '): ' + ev.freshness_notes
+      card.appendChild(fNote)
+    }
 
     var topInfo = document.createElement('div')
     topInfo.className = 'img-preview-row'
@@ -809,6 +849,79 @@
     }
 
     if (activeTab === 'pending' || activeTab === 'submissions' || activeTab === 'drafts') {
+      var autoPubOn = String((state.settings && state.settings.auto_verify_publish) || '0') === '1'
+      var verifyBar = document.createElement('div')
+      verifyBar.className = 'item-card'
+      verifyBar.style.cssText =
+        'border-top:3px solid ' +
+        (autoPubOn ? '#1f5c35' : '#73551c') +
+        ';background:' +
+        (autoPubOn ? '#f4faf6' : 'var(--sentinel-paper-warm)') +
+        ';margin-bottom:12px;'
+      var vh = document.createElement('div')
+      vh.className = 'item-head'
+      var vt = document.createElement('strong')
+      vt.textContent = 'Sanitized Auto-Verify & Auto-Publish Gate'
+      var vb = document.createElement('span')
+      vb.className = 'badge ' + (autoPubOn ? 'origin-human' : 'origin-scraped')
+      vb.textContent = autoPubOn ? 'AUTO-PUBLISH: ON (TRUSTED SOURCES >= 90%)' : 'AUTO-PUBLISH: OFF (VERIFY ONLY)'
+      vh.appendChild(vt)
+      vh.appendChild(vb)
+      verifyBar.appendChild(vh)
+
+      var vm = document.createElement('div')
+      vm.className = 'meta'
+      vm.textContent =
+        'Sanitizes every third-party page before AI runs (blocks prompt injections & shorteners straight to Quarantined). When ON, official trusted local sources verified >= 90% by Claude auto-publish to /events within 65 days (never auto-starred for Thursday).'
+      verifyBar.appendChild(vm)
+
+      var va = document.createElement('div')
+      va.className = 'actions'
+      var btnToggleAuto = document.createElement('button')
+      btnToggleAuto.type = 'button'
+      btnToggleAuto.className = 'btn ' + (autoPubOn ? 'danger' : '')
+      btnToggleAuto.textContent = autoPubOn ? 'Turn Auto-Publish OFF' : 'Enable Auto-Publish Gate'
+      btnToggleAuto.addEventListener('click', async function () {
+        btnToggleAuto.disabled = true
+        var r = await apiPost({ action: 'update_setting', key: 'auto_verify_publish', value: autoPubOn ? '0' : '1' })
+        if (r) {
+          showMsg('Auto-Verify & Auto-Publish Gate is now ' + (autoPubOn ? 'OFF (manual approve only).' : 'ON for trusted official sources (>= 90% Claude verified).'))
+          apiGet()
+        } else {
+          btnToggleAuto.disabled = false
+        }
+      })
+      va.appendChild(btnToggleAuto)
+
+      var btnRunVerify = document.createElement('button')
+      btnRunVerify.type = 'button'
+      btnRunVerify.className = 'btn secondary'
+      btnRunVerify.textContent = 'Run Sanitized AI Verify Now'
+      btnRunVerify.addEventListener('click', async function () {
+        btnRunVerify.disabled = true
+        btnRunVerify.textContent = 'Sanitizing & fact-checking...'
+        var r = await apiPost({ action: 'run_auto_verify', limit: 6 })
+        btnRunVerify.disabled = false
+        btnRunVerify.textContent = 'Run Sanitized AI Verify Now'
+        if (r) {
+          showMsg(
+            'Auto-Verify checked ' +
+              (r.checked || 0) +
+              ' event(s): ' +
+              (r.autoPublished || 0) +
+              ' auto-published, ' +
+              (r.quarantined || 0) +
+              ' quarantined, ' +
+              (r.leftPending || 0) +
+              ' left in Pending Review.'
+          )
+          apiGet()
+        }
+      })
+      va.appendChild(btnRunVerify)
+      verifyBar.appendChild(va)
+      tabContent.appendChild(verifyBar)
+
       var pSubs = state.submissions.filter(function (s) {
         return s.status === 'pending'
       })
@@ -859,6 +972,63 @@
         tabContent.appendChild(renderEventCard(e))
       })
     } else if (activeTab === 'published') {
+      var freshOn = String((state.settings && state.settings.auto_freshness_check) || '1') !== '0'
+      var freshBar = document.createElement('div')
+      freshBar.className = 'item-card'
+      freshBar.style.cssText = 'border-top:3px solid #181512;background:var(--sentinel-paper-warm);margin-bottom:12px;'
+      var fh = document.createElement('div')
+      fh.className = 'item-head'
+      var ft = document.createElement('strong')
+      ft.textContent = 'Tiered Published-Event Freshness Monitor'
+      var fb = document.createElement('span')
+      fb.className = 'badge ' + (freshOn ? 'origin-human' : 'warn')
+      fb.textContent = freshOn ? 'AUTO-CHECK: ON (4H DAY-OF · 24H 2WK · 7D 60D)' : 'AUTO-CHECK: PAUSED'
+      fh.appendChild(ft)
+      fh.appendChild(fb)
+      freshBar.appendChild(fh)
+      var fm = document.createElement('div')
+      fm.className = 'meta'
+      fm.textContent =
+        'Re-checks live events on a proximity schedule and automatically displays a live badge on /events & /events/<slug> (plus alerts you) if an official source shows Canceled, Sold Out, or 404.'
+      freshBar.appendChild(fm)
+      var fa = document.createElement('div')
+      fa.className = 'actions'
+      var btnCheckFresh = document.createElement('button')
+      btnCheckFresh.type = 'button'
+      btnCheckFresh.className = 'btn'
+      btnCheckFresh.textContent = 'Check Published Freshness Now'
+      btnCheckFresh.addEventListener('click', async function () {
+        btnCheckFresh.disabled = true
+        btnCheckFresh.textContent = 'Checking official links...'
+        var r = await apiPost({ action: 'run_freshness_check', limit: 10, forceAll: true })
+        btnCheckFresh.disabled = false
+        btnCheckFresh.textContent = 'Check Published Freshness Now'
+        if (r) {
+          showMsg(
+            'Freshness check scanned ' +
+              (r.checked || 0) +
+              ' live event(s): ' +
+              (r.okCount || 0) +
+              ' OK, ' +
+              (r.flaggedCount || 0) +
+              ' flagged & auto-badged.'
+          )
+          apiGet()
+        }
+      })
+      fa.appendChild(btnCheckFresh)
+      var btnToggleFresh = document.createElement('button')
+      btnToggleFresh.type = 'button'
+      btnToggleFresh.className = 'btn secondary'
+      btnToggleFresh.textContent = freshOn ? 'Pause Auto-Checks' : 'Resume Auto-Checks'
+      btnToggleFresh.addEventListener('click', async function () {
+        await apiPost({ action: 'update_setting', key: 'auto_freshness_check', value: freshOn ? '0' : '1' })
+        apiGet()
+      })
+      fa.appendChild(btnToggleFresh)
+      freshBar.appendChild(fa)
+      tabContent.appendChild(freshBar)
+
       items = state.events.filter(function (e) {
         return e.status === 'approved' && e.publish_to_site === 1
       })
@@ -866,6 +1036,51 @@
         tabContent.appendChild(renderEventCard(e))
       })
     } else if (activeTab === 'newsletter') {
+      var pickBar = document.createElement('div')
+      pickBar.className = 'item-card'
+      pickBar.style.cssText = 'border-top:3px solid var(--sentinel-brass);background:var(--sentinel-paper-warm);margin-bottom:12px;'
+      var ph = document.createElement('div')
+      ph.className = 'item-head'
+      var pt = document.createElement('strong')
+      pt.textContent = "1-Click Weekly Thursday Lineup Auto-Picker"
+      var pb = document.createElement('span')
+      pb.className = 'badge origin-scraped'
+      pb.textContent = 'SWEET SPOT: 6–8 FULL PICKS'
+      ph.appendChild(pt)
+      ph.appendChild(pb)
+      pickBar.appendChild(ph)
+      var pm = document.createElement('div')
+      pm.className = 'meta'
+      pm.textContent =
+        'Automatically scores this coming weekend’s approved events by Paid Sponsored Events + Independence priority + category/day balance + 30-day first-party click demand + photo & Take readiness, and stars the top 8 for Thursday.'
+      pickBar.appendChild(pm)
+      var pa = document.createElement('div')
+      pa.className = 'actions'
+      ;[6, 8, 10].forEach(function (cnt) {
+        var b = document.createElement('button')
+        b.type = 'button'
+        b.className = cnt === 8 ? 'btn' : 'btn secondary'
+        b.textContent = 'Auto-Pick Top ' + cnt + ' for This Weekend'
+        b.addEventListener('click', async function () {
+          b.disabled = true
+          var r = await apiPost({ action: 'auto_pick_lineup', targetCount: cnt, apply: true })
+          b.disabled = false
+          if (r) {
+            showMsg(
+              'Auto-picked & starred ' +
+                (r.featuredCount || 0) +
+                ' balanced events for ' +
+                ((r.window && r.window.startIso) || 'this weekend') +
+                '!'
+            )
+            apiGet()
+          }
+        })
+        pa.appendChild(b)
+      })
+      pickBar.appendChild(pa)
+      tabContent.appendChild(pickBar)
+
       items = state.events.filter(function (e) {
         return e.status === 'approved' && e.featured_in_newsletter === 1
       })

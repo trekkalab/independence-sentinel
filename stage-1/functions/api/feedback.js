@@ -44,8 +44,8 @@ function renderFeedbackPage({ issueSlug, rating, voterHash, commentSaved, errorM
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215g" />
+  <link rel="stylesheet" href="/tokens.css?v=20261215h" />
+  <link rel="stylesheet" href="/site.css?v=20261215h" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body { margin:0; background:var(--sentinel-paper-canvas); color:var(--sentinel-ink-primary); font-family:var(--sentinel-font-serif); line-height:1.65; }
