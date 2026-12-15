@@ -46,3 +46,19 @@ CREATE TABLE IF NOT EXISTS postmark_events (
 
 CREATE INDEX IF NOT EXISTS idx_pm_events_issue_type ON postmark_events(issue_slug, record_type, recipient);
 CREATE INDEX IF NOT EXISTS idx_pm_events_message_id ON postmark_events(message_id);
+
+CREATE TABLE IF NOT EXISTS inbound_submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  message_id TEXT NOT NULL UNIQUE,
+  from_email TEXT NOT NULL COLLATE NOCASE,
+  from_name TEXT,
+  to_email TEXT NOT NULL COLLATE NOCASE,
+  subject TEXT,
+  text_body TEXT,
+  stripped_reply TEXT,
+  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'reviewed', 'archived', 'spam')),
+  raw_json TEXT,
+  received_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_inbound_status ON inbound_submissions(status, received_at DESC);

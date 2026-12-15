@@ -2,10 +2,12 @@
  * The Independence Sentinel — Stage 1 Postmark Broadcast Worker
  *
  * Routes:
- *   GET/POST /unsubscribe?token=...    RFC 8058 one-click unsubscribe
- *   POST     /api/webhooks/postmark    Postmark Open / Click / Bounce / Spam / SubscriptionChange webhooks
- *   POST     /api/admin/send-issue     Send an issue via Postmark /email/batch (supports dryRun & testEmail)
- *   GET      /api/admin/stats          Subscriber count + per-issue unique open rate (Stage 1 40%+ gate)
+ *   GET/POST /unsubscribe?token=...           RFC 8058 one-click unsubscribe
+ *   POST     /api/webhooks/postmark           Postmark Open / Click / Bounce / Spam / SubscriptionChange webhooks
+ *   POST     /api/webhooks/postmark/inbound   Postmark Inbound webhook (events@independencesentinel.com & replies)
+ *   POST     /api/admin/send-issue            Send an issue via Postmark /email/batch (supports dryRun & testEmail)
+ *   GET      /api/admin/stats                 Subscriber count + per-issue unique open rate (Stage 1 40%+ gate)
+ *   GET      /api/admin/submissions           List inbound event tips & replies received via Postmark Inbound
  */
 
 interface Env {
@@ -13,7 +15,7 @@ interface Env {
   POSTMARK_SERVER_TOKEN: string
   POSTMARK_MESSAGE_STREAM: string
   FROM_EMAIL: string
-  REPLY_TO: string
+  INBOUND_ALLOWED_RECIPIENT?: string
   SITE_URL: string
   ADMIN_API_KEY: string
   POSTMARK_WEBHOOK_SECRET?: string
@@ -44,6 +46,10 @@ export default {
         return handlePostmarkWebhook(request, url, env)
       }
 
+      if (url.pathname === '/api/webhooks/postmark/inbound' && request.method === 'POST') {
+        return handlePostmarkInbound(request, url, env)
+      }
+
       if (url.pathname === '/api/admin/send-issue' && request.method === 'POST') {
         if (!isAdminAuthorized(request, env)) {
           return json({ error: 'Unauthorized' }, 401)
@@ -56,6 +62,13 @@ export default {
           return json({ error: 'Unauthorized' }, 401)
         }
         return handleStats(env)
+      }
+
+      if (url.pathname === '/api/admin/submissions' && request.method === 'GET') {
+        if (!isAdminAuthorized(request, env)) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        return handleListSubmissions(url, env)
       }
 
       return json({ error: 'Not found' }, 404)
@@ -207,7 +220,6 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
       return {
         From: env.FROM_EMAIL,
         To: sub.email,
-        ReplyTo: env.REPLY_TO,
         Subject: payload.subject,
         HtmlBody: personalizedHtml,
         TextBody: payload.textBody,
@@ -218,6 +230,8 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
         Headers: [
           { Name: 'List-Unsubscribe', Value: `<${unsubUrl}>` },
           { Name: 'List-Unsubscribe-Post', Value: 'List-Unsubscribe=One-Click' },
+          { Name: 'X-Auto-Response-Suppress', Value: 'OOF, AutoReply' },
+          { Name: 'Precedence', Value: 'bulk' },
         ],
       }
     })
@@ -313,6 +327,88 @@ async function handleStats(env: Env): Promise<Response> {
           : 0,
     })),
   })
+}
+
+async function handlePostmarkInbound(request: Request, url: URL, env: Env): Promise<Response> {
+  if (env.POSTMARK_WEBHOOK_SECRET) {
+    const provided =
+      url.searchParams.get('secret') || request.headers.get('X-Webhook-Secret') || ''
+    if (provided !== env.POSTMARK_WEBHOOK_SECRET) {
+      return json({ error: 'Invalid webhook secret' }, 401)
+    }
+  }
+
+  const msg = (await request.json()) as Record<string, any>
+  const messageId = String(msg.MessageID || crypto.randomUUID())
+  const fromEmail = String(msg.FromFull?.Email || msg.From || '').toLowerCase()
+  const fromName = String(msg.FromFull?.Name || msg.FromName || '')
+  const toEmail = String(msg.OriginalRecipient || msg.To || '').toLowerCase()
+  const subject = String(msg.Subject || '')
+  const textBody = String(msg.TextBody || '')
+  const strippedReply = String(msg.StrippedTextReply || '')
+
+  // Ignore stray replies to noreply@ or any non-events@ address
+  const allowedRecipient = (
+    env.INBOUND_ALLOWED_RECIPIENT || 'events@independencesentinel.com'
+  ).toLowerCase()
+  if (!toEmail.includes(allowedRecipient)) {
+    return json({ ok: true, ignored: true, reason: 'recipient_not_allowed' })
+  }
+
+  // Drop Out-of-Office and automated replies
+  if (isAutoReply(msg, subject)) {
+    return json({ ok: true, ignored: true, reason: 'auto_reply' })
+  }
+
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO inbound_submissions
+       (message_id, from_email, from_name, to_email, subject, text_body, stripped_reply, raw_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      messageId,
+      fromEmail,
+      fromName,
+      toEmail,
+      subject,
+      textBody,
+      strippedReply,
+      JSON.stringify(msg)
+    )
+    .run()
+
+  return json({ ok: true, messageId })
+}
+
+function isAutoReply(msg: Record<string, any>, subject: string): boolean {
+  const headers: Array<{ Name?: string; Value?: string }> = Array.isArray(msg.Headers)
+    ? msg.Headers
+    : []
+  for (const h of headers) {
+    const name = String(h.Name || '').toLowerCase()
+    const value = String(h.Value || '').toLowerCase()
+    if (name === 'auto-submitted' && value !== 'no') return true
+    if (name === 'x-autoreply' || name === 'x-autorespond') return true
+    if (name === 'precedence' && /^(auto_reply|bulk|junk|list)$/.test(value.trim())) return true
+  }
+  return /^(automatic reply|out of office|auto[- ]?reply|ooo\b)/i.test(subject.trim())
+}
+
+async function handleListSubmissions(url: URL, env: Env): Promise<Response> {
+  const status = url.searchParams.get('status') || 'new'
+  const rows = await env.DB.prepare(
+    `SELECT id, message_id, from_email, from_name, to_email, subject,
+            COALESCE(NULLIF(stripped_reply, ''), text_body) AS body,
+            status, received_at
+     FROM inbound_submissions
+     WHERE status = ?
+     ORDER BY received_at DESC
+     LIMIT 50`
+  )
+    .bind(status)
+    .all()
+
+  return json({ status, count: rows.results.length, submissions: rows.results })
 }
 
 function json(body: unknown, status = 200): Response {

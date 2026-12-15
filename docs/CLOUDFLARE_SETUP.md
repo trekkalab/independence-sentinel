@@ -20,17 +20,21 @@
 3. **Postmark DNS Added (DNS only):**
    - `TXT 20260411162109pm._domainkey.independencesentinel.com` (DKIM key)
    - `CNAME pm-bounces.independencesentinel.com` → `pm.mtasv.net` (Return-Path for apex)
+   - `MX independencesentinel.com` → `10 inbound.postmarkapp.com` (Postmark Inbound for `events@independencesentinel.com` & newsletter replies)
    - `CNAME pm-bounces.mail.independencesentinel.com` → `pm.mtasv.net` (Return-Path for `mail.` subdomain if added later)
    - `TXT _dmarc.mail.independencesentinel.com` → `"v=DMARC1; p=quarantine; rua=mailto:dmarc@trekka.io"`
-4. **Legacy Apex Email & Verification Records Preserved:** Untouched (`_dmarc`, SPF, MX, `facebook-domain-verification`).
+4. **Legacy Apex Verification & DMARC/SPF Records Preserved:** Untouched (`_dmarc`, SPF, `facebook-domain-verification`).
 
 ---
 
 ## Remaining Manual / Token-Scoped Items
 
-1. ~~**Postmark Verification (`independencesentinel.com`):**~~ **Verified** (DKIM + Return-Path live; `FROM_EMAIL` set to `thursday@independencesentinel.com`).
-   - Optional later: if you move broadcasts to `mail.independencesentinel.com`, add that subdomain in Postmark and drop its DKIM TXT record into Cloudflare (`pm-bounces.mail` and `_dmarc.mail` are already set).
-2. **Cloudflare D1 Database (`independence-sentinel-stage1`):**
+1. ~~**Postmark Outbound Verification (`independencesentinel.com`):**~~ **Verified** (DKIM + Return-Path live; `FROM_EMAIL` set to `thursday@independencesentinel.com`).
+2. **Postmark Inbound Domain & Webhook (10 seconds in Postmark UI):**
+   - Open Postmark → Server → **Default Inbound Stream** → **Settings**:
+     - Set **Inbound Domain** to `independencesentinel.com` *(if your shared `sentinelroom.com` server already uses a different Inbound Domain, create a free second Postmark server for `Independence Sentinel`'s inbound stream)*.
+     - Once the Worker is deployed, set **Webhook URL** to `https://<your-worker-url>/api/webhooks/postmark/inbound?secret=<POSTMARK_WEBHOOK_SECRET>`.
+3. **Cloudflare D1 Database (`independence-sentinel-stage1`):**
    - The current API token does not include `Account > D1: Edit` permission. Run once with a D1-enabled token or Wrangler login:
      ```bash
      cd stage-1/worker
@@ -39,7 +43,6 @@
      npx wrangler d1 execute independence-sentinel-stage1 --remote --file=./schema.sql
      npx wrangler secret put POSTMARK_SERVER_TOKEN
      npx wrangler secret put ADMIN_API_KEY
+     npx wrangler secret put POSTMARK_WEBHOOK_SECRET
      npx wrangler deploy
      ```
-3. **Cloudflare Email Routing (`events@independencesentinel.com`):**
-   - Pick the destination inbox to forward `events@independencesentinel.com` to, verify it under *Email Routing → Destination addresses*, and enable Email Routing on `independencesentinel.com`.

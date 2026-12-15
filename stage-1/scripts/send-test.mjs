@@ -18,8 +18,7 @@ function parseArgs(argv) {
   const args = {
     file: 'stage-1/issue-001.html',
     subject: 'Eight reasons to put on real pants this weekend',
-    from: 'The Sentinel <thursday@independencesentinel.com>',
-    replyTo: 'events@independencesentinel.com',
+    from: 'The Sentinel <noreply@independencesentinel.com>',
     stream: process.env.POSTMARK_MESSAGE_STREAM || 'IndependenceSentinelBroadcast',
     tag: 'issue-001-test',
     dryRun: false,
@@ -37,7 +36,6 @@ function parseArgs(argv) {
       else if (key === 'file') args.file = val
       else if (key === 'subject') args.subject = val
       else if (key === 'from') args.from = val
-      else if (key === 'reply-to') args.replyTo = val
       else if (key === 'stream') args.stream = val
       else if (key === 'tag') args.tag = val
     }
@@ -68,13 +66,16 @@ async function main() {
   const payload = {
     From: args.from,
     To: args.to,
-    ReplyTo: args.replyTo,
     Subject: `[TEST] ${args.subject}`,
     HtmlBody: htmlBody,
     Tag: args.tag,
     MessageStream: args.stream,
     TrackOpens: true,
     TrackLinks: 'HtmlOnly',
+    Headers: [
+      { Name: 'X-Auto-Response-Suppress', Value: 'OOF, AutoReply' },
+      { Name: 'Precedence', Value: 'bulk' },
+    ],
   }
 
   if (args.dryRun) {
@@ -84,7 +85,6 @@ async function main() {
           dryRun: true,
           from: payload.From,
           to: payload.To,
-          replyTo: payload.ReplyTo,
           subject: payload.Subject,
           stream: payload.MessageStream,
           htmlBytes: Buffer.byteLength(payload.HtmlBody, 'utf8'),
