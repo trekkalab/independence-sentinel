@@ -8,6 +8,7 @@
   <link rel="canonical" href="https://independencesentinel.com/submit" />
   <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
   <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/site.css" />
   <script src="/clarity.js" defer></script>
   <link rel="stylesheet" href="/forms.css" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -192,6 +193,18 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to form</a>
 
+  <nav class="site-nav" aria-label="Site navigation">
+    <div class="site-nav-inner">
+      <a class="site-nav-brand" href="/">The Independence Sentinel</a>
+      <div class="site-nav-links">
+        <a href="/events">Events</a>
+        <a href="/submit" aria-current="page">Submit Event</a>
+        <a href="/preferences">Preferences</a>
+        <a class="site-nav-cta" href="/join">Subscribe Free</a>
+      </div>
+    </div>
+  </nav>
+
   <div class="shell">
     <main id="main-content" class="sheet">
       <div class="top-bar">
@@ -200,7 +213,7 @@
           <span aria-hidden="true">/</span>
           <span aria-current="page">Submit an Event</span>
         </nav>
-        <a href="/preferences">Event Preferences</a>
+        <a href="/events">Browse Events Calendar</a>
       </div>
 
       <header class="header">
@@ -213,6 +226,11 @@
 
       <div class="content-grid">
         <div>
+          <ol class="stepper" aria-label="Submission steps">
+            <li id="stepper-step-1" class="step is-active"><span class="step-num">1</span> Event Details</li>
+            <li id="stepper-step-2" class="step"><span class="step-num">2</span> 6-Digit Verification</li>
+          </ol>
+
           <div id="status-box" class="status-banner" role="status" aria-live="polite"></div>
 
           <!-- Step 136: Submits cleanly with or without JS via standard POST + Turnstile -->
@@ -265,7 +283,7 @@
                 <input id="verifyUrl" name="verifyUrl" type="url" inputmode="url" placeholder=" " required maxlength="500" autocomplete="url" aria-describedby="verifyUrl-hint verifyUrl-error" />
                 <label for="verifyUrl">Verification link (required)</label>
               </div>
-              <span id="verifyUrl-hint" class="field-hint">Full https:// link to a public venue page, city calendar, ticketing page, or Facebook event.</span>
+              <span id="verifyUrl-hint" class="field-hint">Full https:// link to a public venue page, city calendar, ticketing page, or Facebook event. We also import the event photo from this page.</span>
               <span id="verifyUrl-error" class="field-error" role="alert"></span>
             </div>
 
@@ -274,7 +292,10 @@
                 <textarea id="description" name="description" placeholder=" " maxlength="500" aria-describedby="description-hint"></textarea>
                 <label for="description">Short description (optional)</label>
               </div>
-              <span id="description-hint" class="field-hint">One or two sentences on what is happening and who would enjoy it.</span>
+              <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;">
+                <span id="description-hint" class="field-hint">One or two sentences on what is happening and who would enjoy it.</span>
+                <span id="description-count" class="field-hint" style="white-space:nowrap;font-weight:700;">0 / 500</span>
+              </div>
             </div>
 
             <hr class="divider" />

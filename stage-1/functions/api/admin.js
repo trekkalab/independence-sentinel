@@ -9,6 +9,7 @@
  */
 
 import { sanitizeText, validatePublicUrl } from '../lib/sanitize.js'
+import { validateEventImageUrl, extractEventImageFromUrl } from '../lib/extract-image.js'
 import {
   verifyAdminApiKey,
   createAdminSessionToken,
@@ -62,7 +63,7 @@ export async function onRequestGet({ request, env }) {
       ).all(),
       env.DB.prepare(
         `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
-                verify_url, description, sentinel_take, source_type, source_name,
+                verify_url, image_url, description, sentinel_take, source_type, source_name,
                 status, publish_to_site, featured_in_newsletter, ai_flags,
                 verified_by, verified_at, created_at
            FROM events
@@ -165,6 +166,8 @@ export async function onRequestPost({ request, env }) {
       const category = VALID_CATEGORIES.has(body.categorySlug) ? body.categorySlug : 'community'
       const sentinelTake = sanitizeText(body.sentinelTake || '', 300)
       const featured = body.featuredInNewsletter ? 1 : 0
+      const imageUrl =
+        validateEventImageUrl(body.imageUrl) || (await extractEventImageFromUrl(sub.verify_url))
       const eventId = crypto.randomUUID()
       const slug = makeSlug(sub.event_name, startDate, eventId.slice(0, 6))
       const dedupeKey = `${slugifyBase(sub.event_name)}|${startDate}`
@@ -172,9 +175,9 @@ export async function onRequestPost({ request, env }) {
       await env.DB.prepare(
         `INSERT OR REPLACE INTO events
            (id, slug, title, start_date, date_display, venue, price, category_slug,
-            verify_url, description, sentinel_take, source_type, source_name, dedupe_key,
+            verify_url, image_url, description, sentinel_take, source_type, source_name, dedupe_key,
             status, publish_to_site, featured_in_newsletter, verified_by, verified_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submission', 'Community Submission', ?,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submission', 'Community Submission', ?,
                  'approved', 1, ?, ?, ?, datetime('now'))`
       )
         .bind(
@@ -187,6 +190,7 @@ export async function onRequestPost({ request, env }) {
           sub.price,
           category,
           sub.verify_url,
+          imageUrl || null,
           sub.description || '',
           sentinelTake || null,
           dedupeKey,
@@ -204,7 +208,7 @@ export async function onRequestPost({ request, env }) {
         .bind(reviewer, now, subId)
         .run()
 
-      return json({ ok: true, eventId, slug })
+      return json({ ok: true, eventId, slug, imageUrl: imageUrl || null })
     }
 
     if (action === 'reject_submission') {
@@ -258,13 +262,19 @@ export async function onRequestPost({ request, env }) {
         body.sentinelTake !== undefined
           ? sanitizeText(body.sentinelTake, 360)
           : existing.sentinel_take
+      const imageUrl =
+        body.imageUrl !== undefined
+          ? String(body.imageUrl || '').trim()
+            ? validateEventImageUrl(body.imageUrl) || existing.image_url
+            : null
+          : existing.image_url
       const verifiedBy = nextStatus === 'approved' ? existing.verified_by || reviewer : existing.verified_by
       const verifiedAt = nextStatus === 'approved' ? existing.verified_at || now : existing.verified_at
 
       await env.DB.prepare(
         `UPDATE events
             SET title = ?, start_date = ?, date_display = ?, venue = ?, price = ?,
-                category_slug = ?, sentinel_take = ?, status = ?, publish_to_site = ?,
+                category_slug = ?, image_url = ?, sentinel_take = ?, status = ?, publish_to_site = ?,
                 featured_in_newsletter = ?, verified_by = ?, verified_at = ?, updated_at = datetime('now')
           WHERE id = ?`
       )
@@ -275,6 +285,7 @@ export async function onRequestPost({ request, env }) {
           venue,
           price,
           category,
+          imageUrl || null,
           sentinelTake || null,
           nextStatus,
           nextStatus === 'rejected' ? 0 : publishToSite,
@@ -285,7 +296,7 @@ export async function onRequestPost({ request, env }) {
         )
         .run()
 
-      return json({ ok: true, id, status: nextStatus })
+      return json({ ok: true, id, status: nextStatus, imageUrl: imageUrl || null })
     }
 
     if (action === 'create_event') {
@@ -304,6 +315,9 @@ export async function onRequestPost({ request, env }) {
         return json({ error: 'Title, ISO start date, date display, venue, and public URL are required.' }, 400)
       }
 
+      const imageUrl =
+        validateEventImageUrl(body.imageUrl) || (await extractEventImageFromUrl(verifyUrl))
+
       const id = crypto.randomUUID()
       const slug = makeSlug(title, startDate, id.slice(0, 6))
       const dedupeKey = `${slugifyBase(title)}|${startDate}`
@@ -311,9 +325,9 @@ export async function onRequestPost({ request, env }) {
       await env.DB.prepare(
         `INSERT INTO events
            (id, slug, title, start_date, date_display, venue, price, category_slug,
-            verify_url, description, sentinel_take, source_type, source_name, dedupe_key,
+            verify_url, image_url, description, sentinel_take, source_type, source_name, dedupe_key,
             status, publish_to_site, featured_in_newsletter, verified_by, verified_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', 'Editorial Desk', ?, 'approved', 1, ?, ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', 'Editorial Desk', ?, 'approved', 1, ?, ?, ?)`
       )
         .bind(
           id,
@@ -325,6 +339,7 @@ export async function onRequestPost({ request, env }) {
           price,
           category,
           verifyUrl,
+          imageUrl || null,
           description || null,
           sentinelTake || null,
           dedupeKey,
@@ -334,7 +349,19 @@ export async function onRequestPost({ request, env }) {
         )
         .run()
 
-      return json({ ok: true, id, slug })
+      return json({ ok: true, id, slug, imageUrl: imageUrl || null })
+    }
+
+    if (action === 'fetch_image') {
+      const targetUrl = validatePublicUrl(body.url, 500)
+      if (!targetUrl) {
+        return json({ error: 'A valid public https:// source URL is required.' }, 400)
+      }
+      const imageUrl = await extractEventImageFromUrl(targetUrl)
+      if (!imageUrl) {
+        return json({ ok: false, imageUrl: null, error: 'No event photo found on that source page.' }, 200)
+      }
+      return json({ ok: true, imageUrl })
     }
 
     if (action === 'trigger_gather') {

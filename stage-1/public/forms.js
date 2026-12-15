@@ -33,6 +33,26 @@
   if (eventForm) {
     var statusBox = document.getElementById('status-box');
     var submitBtn = document.getElementById('submit-btn');
+    var step1El = document.getElementById('stepper-step-1');
+    var step2El = document.getElementById('stepper-step-2');
+    var descInput = document.getElementById('description');
+    var descCountEl = document.getElementById('description-count');
+
+    function setSubmitStep(stepNum) {
+      if (!step1El || !step2El) return;
+      step1El.classList.toggle('is-active', stepNum === 1);
+      step1El.classList.toggle('is-done', stepNum > 1);
+      step2El.classList.toggle('is-active', stepNum === 2);
+      step2El.classList.toggle('is-done', stepNum > 2);
+    }
+
+    if (descInput && descCountEl) {
+      var updateDescCount = function () {
+        descCountEl.textContent = (descInput.value || '').length + ' / 500';
+      };
+      descInput.addEventListener('input', updateDescCount);
+      updateDescCount();
+    }
 
     eventForm.addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -170,6 +190,7 @@
 
         eventForm.style.display = 'none';
         if (verifyStep) verifyStep.hidden = false;
+        setSubmitStep(2);
         showBanner(statusBox, 'success', 'Verification code(s) sent. Check your inbox' + (sendData.smsRequired ? ' and text messages.' : '.'));
         if (emailCodeInput) emailCodeInput.focus();
       } catch (_err) {
@@ -188,6 +209,7 @@
       verifyBackBtn.addEventListener('click', function () {
         if (verifyStepEl) verifyStepEl.hidden = true;
         eventForm.style.display = 'grid';
+        setSubmitStep(1);
         statusBox.className = 'status-banner';
         statusBox.textContent = '';
         if (window.turnstile) window.turnstile.reset();
@@ -252,6 +274,7 @@
           }
 
           if (verifyStepEl) verifyStepEl.hidden = true;
+          setSubmitStep(3);
           statusBox.className = 'status-banner success';
           statusBox.innerHTML = '';
 
@@ -279,6 +302,8 @@
             eventForm.reset();
             eventForm._pendingSubmission = null;
             eventForm.style.display = 'grid';
+            setSubmitStep(1);
+            if (descCountEl) descCountEl.textContent = '0 / 500';
             statusBox.className = 'status-banner';
             statusBox.textContent = '';
             if (window.turnstile) window.turnstile.reset();

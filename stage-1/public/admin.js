@@ -190,6 +190,39 @@
     return btn
   }
 
+  function makeImportImageButton(sourceUrl, imgInput, previewImg) {
+    var btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'btn secondary'
+    btn.textContent = 'Import Photo from Link'
+    btn.addEventListener('click', async function () {
+      if (!sourceUrl) {
+        showMsg('No source URL available for this event.')
+        return
+      }
+      btn.disabled = true
+      var prev = btn.textContent
+      btn.textContent = 'Importing photo...'
+      try {
+        var r = await apiPost({ action: 'fetch_image', url: sourceUrl })
+        if (r && r.imageUrl) {
+          imgInput.value = r.imageUrl
+          if (previewImg) {
+            previewImg.src = r.imageUrl
+            previewImg.hidden = false
+          }
+          showMsg('Imported event photo from source page — click Save Edits or Approve to keep it.')
+        } else {
+          showMsg((r && r.error) || 'No event photo found on that source page.')
+        }
+      } finally {
+        btn.disabled = false
+        btn.textContent = prev
+      }
+    })
+    return btn
+  }
+
   function renderSubmissionCard(sub) {
     var card = document.createElement('div')
     card.className = 'item-card' + (sub.status === 'quarantined' ? ' quarantined' : '')
@@ -247,6 +280,12 @@
     linkWrap.appendChild(a)
     card.appendChild(linkWrap)
 
+    var previewImg = document.createElement('img')
+    previewImg.className = 'img-preview'
+    previewImg.alt = sub.event_name
+    previewImg.referrerPolicy = 'no-referrer'
+    previewImg.hidden = true
+
     var editRow = document.createElement('div')
     editRow.className = 'edit-row'
 
@@ -264,10 +303,28 @@
     takeIn.className = 'input'
     takeIn.placeholder = "1-2 sentences in The Sentinel's voice..."
     editRow.appendChild(wrapField("The Sentinel's Take (Optional · Thursday Picks)", takeIn))
+
+    var imgIn = document.createElement('input')
+    imgIn.type = 'url'
+    imgIn.className = 'input'
+    imgIn.placeholder = 'Auto-imported from link on approve (or paste URL)...'
+    imgIn.addEventListener('change', function () {
+      var v = (imgIn.value || '').trim()
+      if (v) {
+        previewImg.src = v
+        previewImg.hidden = false
+      } else {
+        previewImg.hidden = true
+      }
+    })
+    editRow.appendChild(wrapField('Event Photo URL (Auto-Imported on Approve)', imgIn))
     card.appendChild(editRow)
+    card.appendChild(previewImg)
 
     var actions = document.createElement('div')
     actions.className = 'actions'
+
+    actions.appendChild(makeImportImageButton(sub.verify_url, imgIn, previewImg))
 
     if (sub.status !== 'quarantined') {
       actions.appendChild(
@@ -295,6 +352,7 @@
         startDate: dateIn.value,
         categorySlug: catSel.value,
         sentinelTake: takeIn.value,
+        imageUrl: imgIn.value,
         featuredInNewsletter: false,
       })
       if (r) {
@@ -315,6 +373,7 @@
         startDate: dateIn.value,
         categorySlug: catSel.value,
         sentinelTake: takeIn.value,
+        imageUrl: imgIn.value,
         featuredInNewsletter: true,
       })
       if (r) {
@@ -362,27 +421,48 @@
     head.appendChild(badge)
     card.appendChild(head)
 
+    var topInfo = document.createElement('div')
+    topInfo.className = 'img-preview-row'
+
+    var previewImg = document.createElement('img')
+    previewImg.className = 'img-preview'
+    previewImg.alt = ev.title || 'Event photo'
+    previewImg.referrerPolicy = 'no-referrer'
+    if (ev.image_url) {
+      previewImg.src = ev.image_url
+    } else {
+      previewImg.hidden = true
+    }
+    topInfo.appendChild(previewImg)
+
+    var infoStack = document.createElement('div')
+    infoStack.style.flex = '1 1 240px'
+
     var meta = document.createElement('div')
     meta.className = 'meta'
     meta.textContent = ev.start_date + ' (' + ev.date_display + ') · ' + ev.venue + ' · ' + ev.price
-    card.appendChild(meta)
+    infoStack.appendChild(meta)
 
     if (ev.description) {
       var d = document.createElement('p')
-      d.style.margin = '0'
+      d.style.margin = '4px 0 0'
       d.textContent = ev.description
-      card.appendChild(d)
+      infoStack.appendChild(d)
     }
 
     var linkWrap = document.createElement('div')
     linkWrap.className = 'meta'
+    linkWrap.style.marginTop = '4px'
     var a = document.createElement('a')
     a.href = ev.verify_url
     a.target = '_blank'
     a.rel = 'noopener noreferrer'
     a.textContent = 'Verify Link: ' + ev.verify_url
     linkWrap.appendChild(a)
-    card.appendChild(linkWrap)
+    infoStack.appendChild(linkWrap)
+
+    topInfo.appendChild(infoStack)
+    card.appendChild(topInfo)
 
     var editRow = document.createElement('div')
     editRow.className = 'edit-row'
@@ -402,10 +482,28 @@
     takeIn.value = ev.sentinel_take || ''
     takeIn.placeholder = "1-2 sentences in The Sentinel's voice..."
     editRow.appendChild(wrapField("The Sentinel's Take (Optional · Thursday Picks)", takeIn))
+
+    var imgIn = document.createElement('input')
+    imgIn.type = 'text'
+    imgIn.className = 'input'
+    imgIn.value = ev.image_url || ''
+    imgIn.placeholder = 'https://... or /images/events/...'
+    imgIn.addEventListener('change', function () {
+      var v = (imgIn.value || '').trim()
+      if (v) {
+        previewImg.src = v
+        previewImg.hidden = false
+      } else {
+        previewImg.hidden = true
+      }
+    })
+    editRow.appendChild(wrapField('Event Photo URL', imgIn))
     card.appendChild(editRow)
 
     var actions = document.createElement('div')
     actions.className = 'actions'
+
+    actions.appendChild(makeImportImageButton(ev.verify_url, imgIn, previewImg))
 
     if (ev.status !== 'quarantined') {
       actions.appendChild(
@@ -436,6 +534,7 @@
           categorySlug: catSel.value,
           price: priceIn.value,
           sentinelTake: takeIn.value,
+          imageUrl: imgIn.value,
         })
         if (r) {
           showMsg('Published "' + ev.title + '" to /events.')
@@ -455,6 +554,7 @@
           categorySlug: catSel.value,
           price: priceIn.value,
           sentinelTake: takeIn.value,
+          imageUrl: imgIn.value,
         })
         if (r) {
           showMsg('Saved "' + ev.title + '".')
@@ -479,6 +579,7 @@
         categorySlug: catSel.value,
         price: priceIn.value,
         sentinelTake: takeIn.value,
+        imageUrl: imgIn.value,
       })
       if (r) {
         showMsg(nextFeatured ? 'Starred for Thursday!' : 'Removed from Thursday picks.')

@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS events (
     category_slug IN ('arts-culture', 'food-markets', 'family', 'outdoors', 'community', 'music', 'history', 'schools')
   ),
   verify_url TEXT NOT NULL,
+  image_url TEXT,                              -- Event photo imported from the source website (or /images/events/*.webp)
   description TEXT,
   sentinel_take TEXT,                          -- Editor's one-line opinion (used when featured in Thursday's newsletter)
   source_type TEXT NOT NULL DEFAULT 'manual' CHECK (

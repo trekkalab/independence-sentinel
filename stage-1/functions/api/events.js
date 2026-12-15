@@ -50,7 +50,7 @@ export async function onRequestGet({ request, env }) {
   try {
     const stmt = env.DB.prepare(
       `SELECT id, slug, title, start_date, date_display, venue, price,
-              category_slug, verify_url, description, sentinel_take,
+              category_slug, verify_url, image_url, description, sentinel_take,
               source_name, featured_in_newsletter, verified_at
          FROM events
         WHERE ${where.join(' AND ')}

@@ -11,6 +11,7 @@
   <meta property="og:url" content="https://independencesentinel.com/events" />
   <link rel="canonical" href="https://independencesentinel.com/events" />
   <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/site.css" />
   <script src="/clarity.js" defer></script>
 
   <!-- Google 2026 Event Guidelines: CollectionPage + BreadcrumbList (single-event Event JSON-LD reserved for leaf pages) -->
@@ -75,57 +76,38 @@
       background-color: var(--sentinel-paper-email);
       border: 1px solid var(--sentinel-rule-soft);
       box-shadow: 0 18px 48px rgba(24, 21, 18, 0.09);
-      padding: 24px 18px;
+      padding: 22px 16px;
     }
-
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px 16px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--sentinel-rule-soft);
-      font-family: var(--sentinel-font-sans);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-    }
-    .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--sentinel-ink-muted); }
-    .top-bar a { text-decoration: none; color: var(--sentinel-brass-deep); }
-    .top-bar a:hover { color: var(--sentinel-ink-black); }
-    .top-actions { display: flex; flex-wrap: wrap; gap: 14px; }
 
     .header {
-      padding: 24px 0 20px;
+      padding: 6px 0 18px;
       border-bottom: 3px double var(--sentinel-rule-strong);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: flex-end;
-      gap: 16px 24px;
+      gap: 14px 24px;
     }
     .header-kicker {
       font-family: var(--sentinel-font-sans);
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 11.5px;
+      font-weight: 700;
       letter-spacing: 0.2em;
       text-transform: uppercase;
       color: var(--sentinel-brass-deep);
     }
     .header h1 {
-      margin: 8px 0 0;
-      font-size: clamp(1.85rem, 4.5vw, 2.9rem);
-      font-weight: 900;
+      margin: 6px 0 0;
+      font-size: clamp(1.75rem, 4.4vw, 2.75rem);
+      font-weight: 800;
       line-height: 1.08;
       letter-spacing: -0.02em;
       color: var(--sentinel-ink-black);
     }
     .header p {
-      margin: 10px 0 0;
+      margin: 8px 0 0;
       max-width: 64ch;
-      font-size: 1.02rem;
+      font-size: 1rem;
       color: var(--sentinel-ink-body);
     }
     .cta-btn {
@@ -133,68 +115,101 @@
       background: var(--sentinel-ink-black);
       color: var(--sentinel-paper-warm);
       text-decoration: none;
-      padding: 13px 20px;
+      padding: 12px 18px;
       font-family: var(--sentinel-font-sans);
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.16em;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
       text-transform: uppercase;
       white-space: nowrap;
     }
     .cta-btn:hover { background: var(--sentinel-brass-deep); color: var(--sentinel-paper-warm); }
 
     .filters {
-      margin-top: 22px;
-      padding: 16px 18px;
+      margin-top: 18px;
+      padding: 14px 16px;
       background: var(--sentinel-paper-warm);
       border: 1px solid var(--sentinel-rule-soft);
       display: grid;
-      gap: 14px;
+      gap: 12px;
     }
     .filter-top {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px 18px;
+      gap: 10px 16px;
       align-items: center;
       justify-content: space-between;
     }
     .search-input {
-      flex: 1 1 240px;
-      max-width: 420px;
-      padding: 10px 14px;
+      flex: 1 1 220px;
+      max-width: 400px;
+      padding: 9px 13px;
       border: 1.5px solid var(--sentinel-rule-medium);
       background: #ffffff;
       color: var(--sentinel-ink-black);
       font-family: var(--sentinel-font-sans);
       font-size: 14px;
     }
+    .time-group {
+      display: inline-flex;
+      border: 1px solid var(--sentinel-rule-medium);
+      background: var(--sentinel-paper-email);
+    }
+    .time-pill {
+      border: none;
+      border-right: 1px solid var(--sentinel-rule-soft);
+      background: transparent;
+      color: var(--sentinel-ink-primary);
+      padding: 8px 12px;
+      font-family: var(--sentinel-font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .time-pill:last-child { border-right: none; }
+    .time-pill.is-active, .time-pill:hover {
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+    }
+
     .featured-check {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       font-family: var(--sentinel-font-sans);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--sentinel-ink-primary);
       cursor: pointer;
     }
-    .featured-check input { width: 18px; height: 18px; accent-color: var(--sentinel-ink-black); }
+    .featured-check input { width: 17px; height: 17px; accent-color: var(--sentinel-ink-black); }
 
-    .chips {
+    /* Single-row horizontal swipeable chips on mobile -> wraps naturally on desktop */
+    .chips-scroll {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+      scrollbar-width: none;
     }
+    .chips-scroll::-webkit-scrollbar { display: none; }
     .cat-chip {
+      flex: 0 0 auto;
       border: 1px solid var(--sentinel-rule-medium);
       background: var(--sentinel-paper-email);
       color: var(--sentinel-ink-primary);
       padding: 7px 12px;
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
+      font-weight: 600;
+      letter-spacing: 0.04em;
       cursor: pointer;
+      white-space: nowrap;
     }
     .cat-chip.is-active, .cat-chip:hover {
       background: var(--sentinel-ink-black);
@@ -203,18 +218,42 @@
     }
 
     .results-bar {
-      margin: 18px 0 14px;
+      margin: 16px 0 10px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       font-family: var(--sentinel-font-sans);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--sentinel-ink-muted);
+    }
+
+    .day-section { margin-top: 22px; }
+    .day-section:first-child { margin-top: 6px; }
+    .day-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--sentinel-rule-strong);
+      font-family: var(--sentinel-font-serif);
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--sentinel-ink-black);
+    }
+    .day-count {
+      font-family: var(--sentinel-font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sentinel-brass-deep);
     }
 
     .cards-grid {
@@ -229,8 +268,29 @@
       border: 1px solid var(--sentinel-rule-soft);
       border-top: 3px solid var(--sentinel-ink-black);
       box-shadow: 0 4px 14px rgba(24, 21, 18, 0.04);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .event-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(24, 21, 18, 0.07);
     }
     .event-card.is-featured { border-top-color: var(--sentinel-brass); }
+    .card-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--sentinel-paper-warm);
+      overflow: hidden;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+    }
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .event-card:hover .card-media img { transform: scale(1.025); }
     .card-strip {
       display: flex;
       flex-wrap: wrap;
@@ -244,13 +304,13 @@
       font-size: 11.5px;
       font-weight: 700;
     }
-    .card-time { color: var(--sentinel-ink-black); letter-spacing: 0.04em; }
-    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .card-time { color: var(--sentinel-ink-black); letter-spacing: 0.03em; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .card-pick {
       background: var(--sentinel-ink-black);
       color: var(--sentinel-paper-warm);
       padding: 2px 7px;
-      font-size: 10.5px;
+      font-size: 10px;
       letter-spacing: 0.1em;
       text-transform: uppercase;
     }
@@ -258,7 +318,7 @@
       background: var(--sentinel-paper-sponsor);
       color: var(--sentinel-brass-deep);
       padding: 2px 7px;
-      font-size: 10.5px;
+      font-size: 10px;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
@@ -281,15 +341,15 @@
       margin: 12px 0 0;
       padding-left: 12px;
       border-left: 2.5px solid var(--sentinel-brass);
-      font-size: 0.96rem;
+      font-size: 0.98rem;
       line-height: 1.62;
       color: var(--sentinel-ink-body);
     }
     .card-take-label {
       display: block;
       font-family: var(--sentinel-font-sans);
-      font-size: 10.5px;
-      font-weight: 800;
+      font-size: 10px;
+      font-weight: 700;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--sentinel-brass-deep);
@@ -297,7 +357,7 @@
     }
     .card-desc {
       margin: 12px 0 0;
-      font-size: 0.96rem;
+      font-size: 0.98rem;
       line-height: 1.62;
       color: var(--sentinel-ink-body);
     }
@@ -306,15 +366,23 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 8px 12px;
       padding: 10px 18px;
       border-top: 1px dashed var(--sentinel-rule-soft);
       font-family: var(--sentinel-font-sans);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--sentinel-ink-muted);
     }
-    .card-foot a { text-transform: uppercase; letter-spacing: 0.1em; font-size: 11.5px; }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
 
     .empty-state {
       padding: 36px 20px;
@@ -337,40 +405,44 @@
     }
 
     @media (min-width: 768px) {
-      .shell { width: 90%; padding: 28px 0 56px; }
-      .sheet { padding: 36px 40px; }
+      .shell { width: 90%; padding: 26px 0 56px; }
+      .sheet { padding: 34px 40px; }
       .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+      .chips-scroll { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
     }
     @media (min-width: 1024px) {
-      .shell { width: 80%; padding: 36px 0 68px; }
-      .sheet { padding: 46px 56px; }
+      .shell { width: 80%; padding: 32px 0 68px; }
+      .sheet { padding: 42px 52px; }
       .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .event-card { transition: none; }
     }
   </style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to events</a>
 
+  <nav class="site-nav" aria-label="Site navigation">
+    <div class="site-nav-inner">
+      <a class="site-nav-brand" href="/">The Independence Sentinel</a>
+      <div class="site-nav-links">
+        <a href="/events" aria-current="page">Events</a>
+        <a href="/submit">Submit Event</a>
+        <a href="/preferences">Preferences</a>
+        <a class="site-nav-cta" href="/join">Subscribe Free</a>
+      </div>
+    </div>
+  </nav>
+
   <div class="shell">
     <main id="main-content" class="sheet">
-      <div class="top-bar">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-          <a href="/">Home</a>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">Events Calendar</span>
-        </nav>
-        <div class="top-actions">
-          <a href="/join">Subscribe Free</a>
-          <a href="/preferences">Event Preferences</a>
-        </div>
-      </div>
-
       <header class="header">
         <div>
           <div class="header-kicker">Independence, Missouri &middot; Community Calendar</div>
           <h1>What&rsquo;s Happening in Independence</h1>
           <p>
-            <strong>The Independence Sentinel Events Board</strong> lists verified local happenings across Independence, Missouri. Every Thursday, our editor hand-picks 8 to 12 favorites for the email edition &mdash; and anyone can post a local event to this calendar for free.
+            <strong>The Independence Sentinel Events Board</strong> lists verified local happenings across Independence, Missouri. Every Thursday, our editor hand-picks 8 to 12 favorites for the email edition &mdash; and anyone can post a local event here for free.
           </p>
         </div>
         <a class="cta-btn" href="/submit">+ Submit an Event (Free)</a>
@@ -379,12 +451,17 @@
       <section class="filters" aria-label="Filter events">
         <div class="filter-top">
           <input id="events-search" class="search-input" type="search" placeholder="Search events, venues, or parks..." aria-label="Search events" />
+          <div class="time-group" role="group" aria-label="Filter by timeframe">
+            <button type="button" class="time-pill is-active" data-timeframe="all" aria-pressed="true">All</button>
+            <button type="button" class="time-pill" data-timeframe="weekend" aria-pressed="false">This Weekend</button>
+            <button type="button" class="time-pill" data-timeframe="week" aria-pressed="false">Next 7 Days</button>
+          </div>
           <label class="featured-check" for="featured-only">
             <input id="featured-only" type="checkbox" />
-            <span>Thursday&rsquo;s Newsletter Picks only</span>
+            <span>Thursday&rsquo;s Picks only</span>
           </label>
         </div>
-        <div class="chips" role="group" aria-label="Filter by category">
+        <div class="chips-scroll" role="group" aria-label="Filter by category">
           <button type="button" class="cat-chip is-active" data-category="" aria-pressed="true">All Categories</button>
           <button type="button" class="cat-chip" data-category="arts-culture" aria-pressed="false">Arts &amp; Performances</button>
           <button type="button" class="cat-chip" data-category="food-markets" aria-pressed="false">Dining, Coffee &amp; Markets</button>
@@ -402,17 +479,23 @@
         <span>Every listing verified by a local editor</span>
       </div>
 
-      <section id="events-grid" class="cards-grid" aria-live="polite"></section>
+      <div id="events-board" aria-live="polite"></div>
 
       <div id="events-empty" class="empty-state" hidden>
         <p style="margin:0 0 12px;font-weight:700;">No events match that filter yet.</p>
         <p style="margin:0;">Know about something happening in Independence? <a href="/submit">Submit it for approval</a> &mdash; listings are free.</p>
       </div>
 
+      <aside class="subscribe-callout" aria-label="Subscribe to Thursday's edition">
+        <div>
+          <div class="subscribe-callout-kicker">Thursday Morning Weekend Guide</div>
+          <h3>Want the 8&ndash;12 best picks delivered with your coffee?</h3>
+          <p>One free email every Thursday morning. Unsubscribe with one click anytime.</p>
+        </div>
+        <a class="subscribe-callout-btn" href="/join">Subscribe Free &rarr;</a>
+      </aside>
+
       <footer class="colophon">
-        <p style="margin:0 0 12px;">
-          Want the short list of the 8&ndash;12 best weekend picks every Thursday? <a href="/join">Subscribe free</a>.
-        </p>
         <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">
           <a href="/">Home</a>
           <a href="/join">Subscribe Free</a>

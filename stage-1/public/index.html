@@ -12,6 +12,7 @@
   <link rel="canonical" href="https://independencesentinel.com/" />
   <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
   <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/site.css" />
   <script src="/clarity.js" defer></script>
 
   <!-- Trekka Summit Steps 34-35 & Google 2026 Event Guidelines:
@@ -204,16 +205,42 @@
       line-height: 1.7;
       color: var(--sentinel-ink-body);
     }
-    .promise-nav {
+    .jump-strip {
       margin-top: 18px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px 22px;
+      align-items: center;
+      gap: 8px 10px;
       font-family: var(--sentinel-font-sans);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
+    }
+    .jump-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      background: var(--sentinel-paper-warm);
+      border: 1px solid var(--sentinel-rule-medium);
+      color: var(--sentinel-ink-primary);
+      text-decoration: none;
+    }
+    .jump-pill:hover {
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      border-color: var(--sentinel-ink-black);
+    }
+    .jump-pill.is-accent {
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      border-color: var(--sentinel-ink-black);
+    }
+    .jump-pill.is-accent:hover {
+      background: var(--sentinel-brass-deep);
+      border-color: var(--sentinel-brass-deep);
+      color: var(--sentinel-paper-warm);
     }
 
     /* Section Headers */
@@ -288,10 +315,13 @@
 
     /* =====================================================================
        Branded Independence Sentinel Event Card
-       Newsprint stock, ink hairline border, warm edition-bar header strip,
-       clean serif title, venue/neighborhood line, and brass "Sentinel's Take".
+       Newsprint stock, ink hairline border, 16:9 imported source photo,
+       warm edition-bar strip, serif title, and brass "Sentinel's Take".
        ===================================================================== */
-    .day-group { padding: 6px 0 28px; }
+    .day-group {
+      padding: 6px 0 28px;
+      scroll-margin-top: 76px;
+    }
     .cards-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -304,10 +334,43 @@
       border: 1px solid var(--sentinel-rule-soft);
       border-top: 2px solid var(--sentinel-ink-primary);
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
+      scroll-margin-top: 84px;
     }
     .event-card:hover {
       border-color: var(--sentinel-brass);
       box-shadow: 0 8px 22px rgba(24, 21, 18, 0.06);
+    }
+    .event-card.lead-pick {
+      border-top: 3px solid var(--sentinel-brass);
+    }
+    .card-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--sentinel-paper-warm);
+      overflow: hidden;
+      border-bottom: 1px solid var(--sentinel-rule-hairline);
+    }
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.28s ease;
+    }
+    .event-card:hover .card-media img { transform: scale(1.025); }
+    .lead-content {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .lead-badge {
+      padding: 2px 7px;
+      background: var(--sentinel-ink-black);
+      color: var(--sentinel-paper-warm);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
     }
     .card-strip {
       display: flex;
@@ -587,6 +650,17 @@
         gap: 32px;
         align-items: start;
       }
+      .event-card.lead-pick {
+        flex-direction: row;
+        align-items: stretch;
+      }
+      .event-card.lead-pick .card-media {
+        width: 44%;
+        min-height: 280px;
+        aspect-ratio: auto;
+        border-bottom: none;
+        border-right: 1px solid var(--sentinel-rule-hairline);
+      }
       .cards-grid.cols-3 {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 20px;
@@ -599,26 +673,38 @@
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .event-card { transition: none; }
+      .event-card, .card-media img { transition: none; }
     }
   </style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
+  <nav class="site-nav" aria-label="Site navigation">
+    <div class="site-nav-inner">
+      <a class="site-nav-brand" href="/" aria-current="page">The Independence Sentinel</a>
+      <div class="site-nav-links">
+        <a href="/events">Events</a>
+        <a href="/submit">Submit Event</a>
+        <a href="/preferences">Preferences</a>
+        <a class="site-nav-cta" href="/join">Subscribe Free</a>
+      </div>
+    </div>
+  </nav>
+
   <div class="shell">
     <main id="main-content" class="sheet">
 
-      <!-- Edition Line -->
+      <!-- Authentic Newspaper Volume & Dateline Strip -->
       <div class="edition-strip">
-        <span>Independence, Missouri</span>
-        <time id="masthead-date" class="edition-date" datetime="2026-12-14">Monday, December 14, 2026</time>
-        <span>Thursday Weekend Edition &middot; No. 1</span>
+        <span>Vol. I &middot; No. 1 &middot; Independence, Missouri</span>
+        <time id="masthead-date" class="edition-date" datetime="2026-12-15">Tuesday, December 15, 2026</time>
+        <span>Published Thursdays &middot; Free Weekly</span>
       </div>
 
       <!-- Masthead -->
       <header class="masthead">
-        <div class="masthead-kicker">Named for the weekly that started in 1866</div>
+        <div class="masthead-kicker">Named for the weekly that started in 1866 &middot; Jackson County, Mo.</div>
         <h1>THE INDEPENDENCE SENTINEL</h1>
         <div class="masthead-sub">The Thursday short list of what is worth doing before Monday</div>
       </header>
@@ -629,14 +715,12 @@
         <p>
           <strong>The Independence Sentinel</strong> is a free Thursday morning weekend guide for <strong>Independence, Missouri</strong>: the eight or so local events worth leaving the house for before Monday, chosen by an editor with opinions and checked by real locals.
         </p>
-        <nav class="promise-nav" aria-label="Primary navigation">
-          <a href="/events">Events Calendar</a>
-          <a href="/join">Subscribe Free</a>
-          <a href="#sample-issue">Sample Issue No. 1</a>
-          <a href="#weekend-schedule">Weekend Schedule</a>
-          <a href="#about">Who Writes &amp; Owns It</a>
-          <a href="/submit">Submit an Event (Free)</a>
-          <a href="/preferences">Event Preferences</a>
+        <nav class="jump-strip" aria-label="Jump to weekend picks">
+          <a class="jump-pill" href="#friday-picks">Friday (1)</a>
+          <a class="jump-pill" href="#saturday-picks">Saturday (4)</a>
+          <a class="jump-pill" href="#weekend-picks">All Weekend (3)</a>
+          <a class="jump-pill" href="#weekend-schedule">Schedule Table</a>
+          <a class="jump-pill is-accent" href="/events">Full Calendar &rarr;</a>
         </nav>
       </section>
 
@@ -646,7 +730,7 @@
 
         <div class="issue-lead-grid">
           <div class="issue-banner">
-            <div class="issue-meta">Thursday, December 17, 2026 &middot; Weekend edition &middot; No. 1</div>
+            <div class="issue-meta">Vol. I &middot; No. 1 &middot; Thursday, December 17, 2026</div>
             <h2 id="issue-heading" class="issue-subject">Eight reasons to put on real pants this weekend</h2>
             <p class="issue-preview">Santa, marionettes, a mansion that does not know when to stop, and donuts with dice.</p>
           </div>
@@ -663,39 +747,62 @@
           </div>
         </div>
 
-        <!-- FRIDAY -->
-        <div class="day-group">
+        <!-- FRIDAY (Lead Pick) -->
+        <div id="friday-picks" class="day-group">
           <div class="kicker-rule">Friday &middot; December 18, 2026</div>
           <div class="cards-grid">
-            <article class="event-card">
-              <div class="card-strip">
-                <span class="card-time">Fri &middot; 6:00 p.m.</span>
-                <span class="card-tags">
-                  <span class="card-cat">Arts</span>
-                  <span class="card-price">Free sleigh w/ canned good</span>
-                </span>
+            <article id="pick-1" class="event-card lead-pick">
+              <div class="card-media">
+                <img
+                  src="/images/events/englewood-artwalk-independence-mo.webp"
+                  alt="Art gallery shelves at Englewood Arts District in Independence, Missouri"
+                  width="800"
+                  height="450"
+                  fetchpriority="high"
+                  decoding="async"
+                />
               </div>
-              <div class="card-body">
-                <h3 class="card-title">Englewood 3rd Friday Artwalk</h3>
-                <div class="card-venue">Englewood Arts District &middot; Independence, MO</div>
-                <p class="card-take">
-                  <span class="card-take-label">The Sentinel&rsquo;s Take</span>
-                  Galleries open late, live performances, and Santa holding court at the Englewood Theater. Bring a canned good and the sleigh ride is free, which is the best exchange rate you will see all month.
-                </p>
-              </div>
-              <div class="card-foot">
-                <span>Source: City of Independence calendar</span>
-                <span>Confirm venue hours before driving</span>
+              <div class="lead-content">
+                <div class="card-strip">
+                  <span class="card-time">Fri &middot; 6:00 p.m.</span>
+                  <span class="card-tags">
+                    <span class="lead-badge">Lead Pick</span>
+                    <span class="badge-free">Free</span>
+                    <span class="card-cat">Arts</span>
+                  </span>
+                </div>
+                <div class="card-body">
+                  <h3 class="card-title">Englewood 3rd Friday Artwalk</h3>
+                  <div class="card-venue">Englewood Arts District, Winner Rd &middot; Independence, MO</div>
+                  <p class="card-take">
+                    <span class="card-take-label">The Sentinel&rsquo;s Take</span>
+                    Galleries open late, live performances, and Santa holding court at the Englewood Theater. Bring a canned good and the sleigh ride is free, which is the best exchange rate you will see all month.
+                  </p>
+                </div>
+                <div class="card-foot">
+                  <span>Free admission (canned good for sleigh ride)</span>
+                  <a href="https://www.englewoodarts.art/" target="_blank" rel="noopener noreferrer">Venue Details &rarr;</a>
+                </div>
               </div>
             </article>
           </div>
         </div>
 
         <!-- SATURDAY -->
-        <div class="day-group">
+        <div id="saturday-picks" class="day-group">
           <div class="kicker-rule">Saturday &middot; December 19, 2026</div>
           <div class="cards-grid cols-2">
-            <article class="event-card">
+            <article id="pick-2" class="event-card">
+              <div class="card-media">
+                <img
+                  src="/images/events/dungeons-and-donuts-george-owens-park.webp"
+                  alt="Role-playing game map, dice, and donuts at Dungeons and Donuts Club in Independence, Missouri"
+                  width="800"
+                  height="450"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
               <div class="card-strip">
                 <span class="card-time">Sat &middot; 9:00 a.m.</span>
                 <span class="card-tags">
@@ -713,16 +820,26 @@
               </div>
               <div class="card-foot">
                 <span>Parks &amp; Youth</span>
-                <span>Confirm admission with venue</span>
+                <a href="https://www.independencemo.gov/events/dungeons-and-donuts-club-4" target="_blank" rel="noopener noreferrer">City Listing &rarr;</a>
               </div>
             </article>
 
-            <article class="event-card">
+            <article id="pick-3" class="event-card">
+              <div class="card-media">
+                <img
+                  src="/images/events/wreaths-across-america-woodlawn-cemetery.webp"
+                  alt="Volunteer placing a holiday wreath at Woodlawn Cemetery for Wreaths Across America in Independence, Missouri"
+                  width="800"
+                  height="450"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
               <div class="card-strip">
                 <span class="card-time">Sat &middot; 11:00 a.m.</span>
                 <span class="card-tags">
+                  <span class="badge-free">Free</span>
                   <span class="card-cat">Civic</span>
-                  <span class="card-price">Public ceremony</span>
                 </span>
               </div>
               <div class="card-body">
@@ -734,12 +851,22 @@
                 </p>
               </div>
               <div class="card-foot">
-                <span>Community</span>
                 <span>Same hour as Puppetry Arts show</span>
+                <a href="https://www.independencemo.gov/events/wreaths-woodlawn-cemetery" target="_blank" rel="noopener noreferrer">City Listing &rarr;</a>
               </div>
             </article>
 
-            <article class="event-card">
+            <article id="pick-4" class="event-card">
+              <div class="card-media">
+                <img
+                  src="/images/events/puppetry-arts-institute-marionette-show.webp"
+                  alt="Handcrafted holiday marionettes from The Littlest Angel at the Puppetry Arts Institute in Independence, Missouri"
+                  width="800"
+                  height="450"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
               <div class="card-strip">
                 <span class="card-time">Sat &middot; 11:00 a.m.</span>
                 <span class="card-tags">
@@ -757,11 +884,21 @@
               </div>
               <div class="card-foot">
                 <span>Marionette Theater</span>
-                <span>Reserve tickets with venue</span>
+                <a href="https://puppetryartsinstitute.org/" target="_blank" rel="noopener noreferrer">Venue Details &rarr;</a>
               </div>
             </article>
 
-            <article class="event-card">
+            <article id="pick-5" class="event-card">
+              <div class="card-media">
+                <img
+                  src="/images/events/native-animals-george-owens-nature-park.webp"
+                  alt="Native Missouri wildlife featured at George Owens Nature Park in Independence, Missouri"
+                  width="800"
+                  height="450"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
               <div class="card-strip">
                 <span class="card-time">Sat &middot; 1:00 p.m.</span>
                 <span class="card-tags">
@@ -778,18 +915,38 @@
                 </p>
               </div>
               <div class="card-foot">
-                <span>Nature Program</span>
                 <span>Pairs with Winter Trails</span>
+                <a href="https://www.independencemo.gov/events/native-animals-independence-0" target="_blank" rel="noopener noreferrer">City Listing &rarr;</a>
               </div>
             </article>
           </div>
         </div>
 
+        <!-- Mid-Page Subscribe Callout (zero form fields on homepage; routes cleanly to /join) -->
+        <aside class="subscribe-callout" style="margin:0 0 28px;" aria-label="Subscribe to Thursday's edition">
+          <div>
+            <div class="subscribe-callout-kicker">Thursday Morning Weekend Guide</div>
+            <h3>Get next week&rsquo;s short list with your Thursday coffee.</h3>
+            <p>One free email a week. Hand-checked in Independence. Unsubscribe with one click.</p>
+          </div>
+          <a class="subscribe-callout-btn" href="/join">Subscribe Free &rarr;</a>
+        </aside>
+
         <!-- ALL WEEKEND -->
-        <div class="day-group">
+        <div id="weekend-picks" class="day-group">
           <div class="kicker-rule">All Weekend &middot; December 17 to 20, 2026</div>
           <div class="cards-grid cols-2 cols-3">
-            <article class="event-card">
+            <article id="pick-6" class="event-card">
+              <div class="card-media">
+                <img
+                  src="/images/events/vaile-mansion-victorian-christmas.webp"
+                  alt="Historic 1881 Vaile Victorian Mansion in Independence, Missouri"
+                  width="800"
+                  height="450"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
               <div class="card-strip">
                 <span class="card-time">Thu&ndash;Sat 10&ndash;4 &middot; Sun 1&ndash;4</span>
                 <span class="card-tags">
@@ -806,12 +963,22 @@
                 </p>
               </div>
               <div class="card-foot">
-                <span>Historic Tour</span>
-                <span>Confirm admission at door</span>
+                <span>Admission at door</span>
+                <a href="https://www.vailemansion.org/events" target="_blank" rel="noopener noreferrer">Venue Details &rarr;</a>
               </div>
             </article>
 
-            <article class="event-card">
+            <article id="pick-7" class="event-card">
+              <div class="card-media">
+                <img
+                  src="/images/events/bingham-waggoner-estate-holiday-tours.webp"
+                  alt="Holiday season tour preview from the Bingham-Waggoner Estate in Independence, Missouri"
+                  width="800"
+                  height="450"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
               <div class="card-strip">
                 <span class="card-time">Thu&ndash;Sat 10&ndash;3 &middot; Sun 1&ndash;3</span>
                 <span class="card-tags">
@@ -828,17 +995,27 @@
                 </p>
               </div>
               <div class="card-foot">
-                <span>Historic Tour</span>
-                <span>Confirm admission at door</span>
+                <span>Admission at door</span>
+                <a href="https://www.bwestate.net/events" target="_blank" rel="noopener noreferrer">Venue Details &rarr;</a>
               </div>
             </article>
 
-            <article class="event-card">
+            <article id="pick-8" class="event-card">
+              <div class="card-media">
+                <img
+                  src="/images/events/winter-trails-george-owens-nature-park.webp"
+                  alt="Wooded trails at George Owens Nature Park in Independence, Missouri"
+                  width="800"
+                  height="450"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
               <div class="card-strip">
                 <span class="card-time">Thu&ndash;Sun</span>
                 <span class="card-tags">
+                  <span class="badge-free">Free</span>
                   <span class="card-cat">Outdoors</span>
-                  <span class="card-price">Park Trail</span>
                 </span>
               </div>
               <div class="card-body">
@@ -850,15 +1027,15 @@
                 </p>
               </div>
               <div class="card-foot">
-                <span>Holiday Walk</span>
-                <span>Check park hours</span>
+                <span>Park hours</span>
+                <a href="https://www.independencemo.gov/george-owens-nature-park" target="_blank" rel="noopener noreferrer">Park Info &rarr;</a>
               </div>
             </article>
           </div>
         </div>
 
-        <!-- Step 90: Structured HTML Schedule Table -->
-        <div id="weekend-schedule" class="schedule-section">
+        <!-- Step 90: Structured HTML Schedule Table (clickable anchors to each card) -->
+        <div id="weekend-schedule" class="schedule-section" style="scroll-margin-top:76px;">
           <div class="kicker-rule">Weekend Schedule at a Glance</div>
           <div class="table-wrap">
             <table class="schedule-table">
@@ -871,14 +1048,14 @@
                 </tr>
               </thead>
               <tbody>
-                <tr><td>Fri, Dec 18 &middot; 6 p.m.</td><td>Englewood 3rd Friday Artwalk</td><td>Englewood Arts District</td><td>Arts &amp; Live Performances</td></tr>
-                <tr><td>Sat, Dec 19 &middot; 9 a.m.</td><td>Dungeons and Donuts Club</td><td>DeWitt Hall, George Owens Nature Park</td><td>Family &amp; Kids</td></tr>
-                <tr><td>Sat, Dec 19 &middot; 11 a.m.</td><td>Wreaths Across America</td><td>Woodlawn Cemetery</td><td>Civic &amp; Community</td></tr>
-                <tr><td>Sat, Dec 19 &middot; 11 a.m.</td><td>Holiday on Strings: The Littlest Angel</td><td>Puppetry Arts Institute</td><td>Arts &amp; Live Performances</td></tr>
-                <tr><td>Sat, Dec 19 &middot; 1 p.m.</td><td>Native Animals of Independence</td><td>DeWitt Hall, George Owens Nature Park</td><td>Parks &amp; Outdoors</td></tr>
-                <tr><td>Thu&ndash;Sun (thru Dec 30)</td><td>A Victorian Fairytale Christmas</td><td>Vaile Mansion</td><td>Historic Sites &amp; Tours</td></tr>
-                <tr><td>Thu&ndash;Sun (thru Dec 30)</td><td>Holiday Tours</td><td>Bingham-Waggoner Estate</td><td>Historic Sites &amp; Tours</td></tr>
-                <tr><td>Thu&ndash;Sun</td><td>Winter Trails</td><td>George Owens Nature Park</td><td>Parks &amp; Outdoors</td></tr>
+                <tr><td>Fri, Dec 18 &middot; 6 p.m.</td><td><a href="#pick-1">Englewood 3rd Friday Artwalk</a></td><td>Englewood Arts District</td><td>Arts &amp; Live Performances</td></tr>
+                <tr><td>Sat, Dec 19 &middot; 9 a.m.</td><td><a href="#pick-2">Dungeons and Donuts Club</a></td><td>DeWitt Hall, George Owens Nature Park</td><td>Family &amp; Kids</td></tr>
+                <tr><td>Sat, Dec 19 &middot; 11 a.m.</td><td><a href="#pick-3">Wreaths Across America</a></td><td>Woodlawn Cemetery</td><td>Civic &amp; Community</td></tr>
+                <tr><td>Sat, Dec 19 &middot; 11 a.m.</td><td><a href="#pick-4">Holiday on Strings: The Littlest Angel</a></td><td>Puppetry Arts Institute</td><td>Arts &amp; Live Performances</td></tr>
+                <tr><td>Sat, Dec 19 &middot; 1 p.m.</td><td><a href="#pick-5">Native Animals of Independence</a></td><td>DeWitt Hall, George Owens Nature Park</td><td>Parks &amp; Outdoors</td></tr>
+                <tr><td>Thu&ndash;Sun (thru Dec 30)</td><td><a href="#pick-6">A Victorian Fairytale Christmas</a></td><td>Vaile Mansion</td><td>Historic Sites &amp; Tours</td></tr>
+                <tr><td>Thu&ndash;Sun (thru Dec 30)</td><td><a href="#pick-7">Holiday Tours</a></td><td>Bingham-Waggoner Estate</td><td>Historic Sites &amp; Tours</td></tr>
+                <tr><td>Thu&ndash;Sun</td><td><a href="#pick-8">Winter Trails</a></td><td>George Owens Nature Park</td><td>Parks &amp; Outdoors</td></tr>
               </tbody>
             </table>
           </div>
