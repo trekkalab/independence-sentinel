@@ -53,14 +53,39 @@ export async function onRequestPost(context) {
   const description = clean(body.description, 500)
   const submitterName = clean(body.submitterName, 100)
   const submitterEmail = clean(body.submitterEmail, 160).toLowerCase()
+  const submitterPhone = clean(body.submitterPhone, 24)
+  const smsVerifyConsent =
+    body.smsVerifyConsent === true ||
+    body.smsVerifyConsent === 'true' ||
+    body.smsVerifyConsent === 'on'
 
-  if (!eventName || !dateTime || !price || !venue || !verifyUrlRaw || !submitterName || !submitterEmail) {
+  if (!eventName || !dateTime || !price || !venue || !verifyUrlRaw || !submitterName || !submitterEmail || !submitterPhone) {
     return respond(
       wantsJson,
-      { error: 'All required fields (including verification link) must be provided.' },
+      { error: 'All required fields (including verification link and mobile number) must be provided.' },
       400,
       'Missing required fields',
-      'Please go back and fill in every required field, including a public verification link.'
+      'Please go back and fill in every required field, including a public verification link and mobile phone number.'
+    )
+  }
+
+  if (submitterPhone.replace(/\D/g, '').length < 10) {
+    return respond(
+      wantsJson,
+      { error: 'Please provide a valid 10-digit US mobile phone number.' },
+      400,
+      'Invalid mobile number',
+      'Please go back and enter a valid 10-digit mobile phone number.'
+    )
+  }
+
+  if (!smsVerifyConsent) {
+    return respond(
+      wantsJson,
+      { error: 'Please check the SMS verification consent box before submitting.' },
+      400,
+      'SMS consent required',
+      'Please go back and check the Event Submission Verification SMS consent box.'
     )
   }
 
@@ -132,6 +157,7 @@ export async function onRequestPost(context) {
     description,
     submitterName,
     submitterEmail,
+    submitterPhone,
     submittedAt,
   })
 
@@ -146,7 +172,7 @@ export async function onRequestPost(context) {
     `Verification Link: ${verifyUrl}`,
     description ? `Description: ${description}` : '',
     ``,
-    `Submitted By: ${submitterName} <${submitterEmail}>`,
+    `Submitted By: ${submitterName} <${submitterEmail}> · Phone: ${submitterPhone}`,
     `Submitted At: ${submittedAt}`,
   ]
     .filter(Boolean)
@@ -259,7 +285,7 @@ function buildApprovalEmailHtml(s) {
         </a>
       </div>
       <div style="margin-top:20px;padding-top:14px;border-top:1px solid #dfd4c0;font-family:-apple-system,sans-serif;font-size:12px;color:#6d6253;line-height:1.6;">
-        Submitted by <strong>${esc(s.submitterName)}</strong> (${esc(s.submitterEmail)}) &middot; Hit Reply to follow up.<br/>
+        Submitted by <strong>${esc(s.submitterName)}</strong> (${esc(s.submitterEmail)} &middot; ${esc(s.submitterPhone)}) &middot; Hit Reply to follow up.<br/>
         ID: ${esc(s.submissionId)} &middot; ${esc(s.submittedAt)}
       </div>
     </td></tr>

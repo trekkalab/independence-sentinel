@@ -48,6 +48,8 @@
         description: eventForm.elements.namedItem('description'),
         submitterName: eventForm.elements.namedItem('submitterName'),
         submitterEmail: eventForm.elements.namedItem('submitterEmail'),
+        submitterPhone: eventForm.elements.namedItem('submitterPhone'),
+        smsVerifyConsent: eventForm.elements.namedItem('smsVerifyConsent'),
         website: eventForm.elements.namedItem('website'),
       };
 
@@ -60,6 +62,7 @@
         ['verifyUrl', 'Enter a public verification link starting with https://.'],
         ['submitterName', 'Enter your name.'],
         ['submitterEmail', 'Enter a valid email address.'],
+        ['submitterPhone', 'Enter a valid 10-digit mobile phone number.'],
       ];
 
       checks.forEach(function (pair) {
@@ -76,11 +79,25 @@
           error = 'Enter a full public URL starting with https:// (for example, a venue page or city calendar).';
         } else if (key === 'submitterEmail' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
           error = 'Enter a valid email address.';
+        } else if (key === 'submitterPhone' && val.replace(/\D/g, '').length < 10) {
+          error = 'Enter a valid 10-digit US mobile phone number.';
         }
 
         setFieldError(input, errEl, error);
         if (error && !firstInvalid) firstInvalid = input;
       });
+
+      var consentErrEl = document.getElementById('smsVerifyConsent-error');
+      if (fields.smsVerifyConsent && !fields.smsVerifyConsent.checked) {
+        setFieldError(
+          fields.smsVerifyConsent,
+          consentErrEl,
+          'Check the SMS verification consent box to verify your event submission.'
+        );
+        if (!firstInvalid) firstInvalid = fields.smsVerifyConsent;
+      } else {
+        setFieldError(fields.smsVerifyConsent, consentErrEl, '');
+      }
 
       if (firstInvalid) {
         firstInvalid.focus();
@@ -100,6 +117,8 @@
         description: fields.description.value.trim(),
         submitterName: fields.submitterName.value.trim(),
         submitterEmail: fields.submitterEmail.value.trim(),
+        submitterPhone: fields.submitterPhone ? fields.submitterPhone.value.trim() : '',
+        smsVerifyConsent: Boolean(fields.smsVerifyConsent && fields.smsVerifyConsent.checked),
         website: fields.website ? fields.website.value.trim() : '',
         'cf-turnstile-response': turnstileToken,
       };
@@ -296,6 +315,20 @@
         return;
       }
 
+      var smsPhoneInput = document.getElementById('smsPhone');
+      var smsPhoneError = document.getElementById('smsPhone-error');
+      var smsConsentInput = document.getElementById('smsNewsletterConsent');
+      var smsPhone = smsPhoneInput ? smsPhoneInput.value.trim() : '';
+      var smsNewsletterConsent = Boolean(smsConsentInput && smsConsentInput.checked && !unsubscribed);
+
+      if (smsNewsletterConsent && smsPhone.replace(/\D/g, '').length < 10) {
+        setFieldError(smsPhoneInput, smsPhoneError, 'Enter a valid 10-digit US mobile phone number to enable weekly SMS alerts.');
+        smsPhoneInput.focus();
+        showBanner(prefStatus, 'error', 'Please enter a valid 10-digit mobile phone number for weekly SMS alerts.');
+        return;
+      }
+      setFieldError(smsPhoneInput, smsPhoneError, '');
+
       var tsInput = prefForm.querySelector('input[name="cf-turnstile-response"]');
       var turnstileToken = tsInput ? tsInput.value.trim() : '';
 
@@ -311,6 +344,8 @@
             token: tokenInput ? tokenInput.value.trim() : '',
             categories: categories,
             unsubscribed: unsubscribed,
+            smsPhone: smsNewsletterConsent ? smsPhone : '',
+            smsNewsletterConsent: smsNewsletterConsent,
             website: prefForm.elements.namedItem('website') ? prefForm.elements.namedItem('website').value.trim() : '',
             'cf-turnstile-response': turnstileToken,
           }),
@@ -339,7 +374,7 @@
           showBanner(
             prefStatus,
             'success',
-            'Preferences saved for ' + email + ' (' + categories.length + ' of ' + checkboxes.length + ' event types enabled).'
+            'Preferences saved for ' + email + ' (' + categories.length + ' of ' + checkboxes.length + ' event types enabled' + (smsNewsletterConsent ? ', weekly SMS notifications ON' : '') + ').'
           );
         }
       } catch (_err) {

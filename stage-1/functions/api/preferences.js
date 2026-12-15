@@ -91,6 +91,8 @@ export async function onRequestPost(context) {
         website: fd.get('website'),
         unsubscribed: fd.get('unsubscribed') === 'true' || fd.get('unsubscribed') === 'on',
         categories: fd.getAll('categories'),
+        smsPhone: fd.get('smsPhone'),
+        smsNewsletterConsent: fd.get('smsNewsletterConsent') === 'true' || fd.get('smsNewsletterConsent') === 'on',
         'cf-turnstile-response': fd.get('cf-turnstile-response'),
       }
     }
@@ -123,6 +125,8 @@ export async function onRequestPost(context) {
   const categories = unsubscribed
     ? []
     : Array.from(new Set(rawCategories.filter((c) => VALID_CATEGORIES.includes(c))))
+  const smsNewsletterConsent = !unsubscribed && Boolean(body.smsNewsletterConsent)
+  const smsPhone = smsNewsletterConsent ? String(body.smsPhone || '').trim().slice(0, 24) : ''
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return respond(
@@ -131,6 +135,16 @@ export async function onRequestPost(context) {
       400,
       'Invalid email address',
       'Please go back and enter a valid subscriber email address.'
+    )
+  }
+
+  if (smsNewsletterConsent && smsPhone.replace(/\D/g, '').length < 10) {
+    return respond(
+      wantsJson,
+      { error: 'Please provide a valid 10-digit US mobile phone number for weekly SMS notifications.' },
+      400,
+      'Invalid mobile number',
+      'Please go back and enter a valid 10-digit mobile phone number to enroll in weekly SMS notifications.'
     )
   }
 
@@ -206,6 +220,7 @@ export async function onRequestPost(context) {
           `Email: ${email}`,
           `Status: ${statusLabel}`,
           `Enabled Categories: ${categories.length ? categories.join(', ') : '(none)'}`,
+          `Weekly SMS Notifications Opt-In: ${smsNewsletterConsent ? `YES (${smsPhone})` : 'NO'}`,
           `Saved to D1: ${savedToDb ? 'yes' : 'no (D1 not bound yet)'}`,
           `Updated At: ${updatedAt}`,
         ].join('\n'),

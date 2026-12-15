@@ -292,8 +292,31 @@
                   <input id="submitterEmail" name="submitterEmail" type="email" inputmode="email" placeholder=" " required maxlength="160" autocomplete="email" aria-describedby="submitterEmail-hint submitterEmail-error" />
                   <label for="submitterEmail">Your email (required)</label>
                 </div>
-                <span id="submitterEmail-hint" class="field-hint">Used only if an editor needs to confirm a detail. Never published or added to the list.</span>
+                <span id="submitterEmail-hint" class="field-hint">Used for verification and if an editor needs to confirm a detail. Never published or added to the list.</span>
                 <span id="submitterEmail-error" class="field-error" role="alert"></span>
+              </div>
+            </div>
+
+            <!-- Separate unchecked Event Submission Verification SMS opt-in (independent of newsletter SMS) -->
+            <div class="consent-card">
+              <div class="consent-card-kicker">Event Submission Verification (SMS)</div>
+              <div class="field-group" style="max-width:480px;">
+                <div class="field-float">
+                  <input id="submitterPhone" name="submitterPhone" type="tel" inputmode="tel" placeholder=" " required maxlength="24" autocomplete="tel" aria-describedby="submitterPhone-hint submitterPhone-error" />
+                  <label for="submitterPhone">Mobile phone number (required)</label>
+                </div>
+                <span id="submitterPhone-hint" class="field-hint">Used to send a one-time 6-digit verification code confirming your submission. Never published or shared.</span>
+                <span id="submitterPhone-error" class="field-error" role="alert"></span>
+              </div>
+
+              <div class="field-group">
+                <label class="consent-label" for="smsVerifyConsent">
+                  <input id="smsVerifyConsent" name="smsVerifyConsent" type="checkbox" value="true" required aria-describedby="smsVerifyConsent-error" />
+                  <span>
+                    I agree to receive a one-time SMS verification code from <strong>The Independence Sentinel</strong> to verify this community event submission (1 message per verification request). Message and data rates may apply. Reply <strong>STOP</strong> to unsubscribe or <strong>HELP</strong> for assistance. Consent is independent and does not enroll you in recurring newsletter SMS notifications. See <a href="/sms-terms">SMS Terms</a> and <a href="/privacy">Privacy Policy</a>.
+                  </span>
+                </label>
+                <span id="smsVerifyConsent-error" class="field-error" role="alert"></span>
               </div>
             </div>
 

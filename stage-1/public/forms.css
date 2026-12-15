@@ -194,6 +194,44 @@
   min-height: 65px;
 }
 
+/* Explicit unchecked-by-default SMS consent blocks (A2P 10DLC / CTIA compliant) */
+.consent-card {
+  padding: 16px 18px;
+  border: 1px solid var(--sentinel-rule-soft);
+  background: var(--sentinel-paper-warm);
+  display: grid;
+  gap: 14px;
+}
+
+.consent-card-kicker {
+  font-family: var(--sentinel-font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sentinel-brass-deep);
+}
+
+.consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  font-family: var(--sentinel-font-sans);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--sentinel-ink-body);
+}
+
+.consent-label input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--sentinel-ink-primary);
+  cursor: pointer;
+}
+
 /* Step 136: Respect reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
   .field-float input,
