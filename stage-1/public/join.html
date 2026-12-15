@@ -19,7 +19,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sentinel" />
   <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215e" />
+  <link rel="stylesheet" href="/site.css?v=20261215f" />
   <script src="/clarity.js" defer></script>
   <link rel="stylesheet" href="/forms.css?v=20261215c" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -303,6 +303,14 @@
             <span id="joinEmail-error" class="field-error" role="alert"></span>
           </div>
 
+          <div class="field-group">
+            <div class="field-float">
+              <input id="joinFirstName" name="firstName" type="text" placeholder=" " maxlength="60" autocomplete="given-name" aria-describedby="joinFirstName-hint" />
+              <label for="joinFirstName">First name (optional)</label>
+            </div>
+            <span id="joinFirstName-hint" class="field-hint">Optional &mdash; just so Thursday&rsquo;s greeting can say &ldquo;Good morning, Travis.&rdquo; No last name needed.</span>
+          </div>
+
           <!-- Separate unchecked Newsletter SMS Notifications opt-in (Twilio Low Volume Mixed compliant) -->
           <div class="consent-card">
             <div class="consent-card-kicker">Optional Weekly Newsletter SMS Notifications</div>
@@ -347,7 +355,7 @@
             <li><strong>Five minutes.</strong> Read it with coffee Thursday, have a plan by lunch.</li>
           </ul>
           <div class="sidebar-foot">
-            <strong>Who is behind it?</strong> The picks are signed by <em>The Sentinel</em>, a house pen name named for the weekly that covered Independence starting in 1866. Real people in Independence check every listing. Published locally by the owners of <a href="https://threetrailslofts.com" target="_blank" rel="noopener">Three Trails Lofts</a> on the Square. Nobody pays to be a pick, including us.
+            <strong>Who is behind it?</strong> The picks are signed by <em>The Sentinel</em>, a house pen name named for the weekly that covered Independence starting in 1866. Published locally by the owners of <a href="https://threetrailslofts.com" target="_blank" rel="noopener">Three Trails Lofts</a> and <a href="https://sentinelroom.com" target="_blank" rel="noopener">The Sentinel Room</a> on the Square. Our own businesses and paid promotions appear only in spots clearly marked &ldquo;Sponsor&rdquo; or &ldquo;Sponsored Event.&rdquo;
           </div>
         </aside>
       </div>
@@ -368,7 +376,8 @@
     </main>
   </div>
 
-  <script src="/forms.js" defer></script>
+  <script src="/forms.js?v=20261215c" defer></script>
+  <script src="/sentinel-track.js?v=20261215a" defer></script>
   <script src="/pwa.js" defer></script>
 </body>
 </html>

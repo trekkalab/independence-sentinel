@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Sentinel" />
   <link rel="alternate" type="application/rss+xml" title="The Independence Sentinel RSS Feed" href="https://independencesentinel.com/rss.xml" />
   <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215e" />
+  <link rel="stylesheet" href="/site.css?v=20261215f" />
   <script src="/clarity.js" defer></script>
   <link rel="stylesheet" href="/forms.css?v=20261215c" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -348,6 +348,14 @@
           <span id="email-error" class="field-error" role="alert"></span>
         </div>
 
+        <div class="field-group email-wrap" style="margin-top:-6px;">
+          <div class="field-float">
+            <input id="firstName" name="firstName" type="text" placeholder=" " maxlength="60" autocomplete="given-name" aria-describedby="firstName-hint" />
+            <label for="firstName">First name (optional)</label>
+          </div>
+          <span id="firstName-hint" class="field-hint">Optional &mdash; personalizes your Thursday greeting (e.g., &ldquo;Good morning, Travis&rdquo;).</span>
+        </div>
+
         <!-- City Preferences: Focus on Independence or include Eastern Jackson County neighbors -->
         <fieldset class="cat-fieldset" style="margin-bottom:24px;">
           <legend>
@@ -575,6 +583,17 @@
           </label>
         </div>
 
+        <!-- First-Party Interest Privacy Opt-Out -->
+        <div class="consent-card" style="margin-top:16px;">
+          <div class="consent-card-kicker">First-Party Interest Privacy</div>
+          <label class="consent-label" for="tracking-opt-out">
+            <input id="tracking-opt-out" name="trackingOptOut" type="checkbox" value="true" />
+            <span>
+              <strong>Opt out of first-party interest tracking.</strong> By default, we record which local event categories and links you click on <code>independencesentinel.com</code> and in Thursday&rsquo;s email (never sold or shared with advertisers) so we can cover what locals care about most. Check this box to disable interest tracking for your email and browser. See our <a href="/privacy">Privacy Policy</a>.
+            </span>
+          </label>
+        </div>
+
         <!-- Step 54 & Step 125: Cloudflare Turnstile -->
         <div class="turnstile-wrap">
           <div class="cf-turnstile" data-sitekey="0x4AAAAAAGwFuTvAfT4973fV" data-theme="light"></div>
@@ -614,7 +633,8 @@
     </main>
   </div>
 
-  <script src="/forms.js?v=20261215b" defer></script>
+  <script src="/sentinel-track.js?v=20261215a" defer></script>
+  <script src="/forms.js?v=20261215c" defer></script>
   <script src="/pwa.js?v=20261215b" defer></script>
 </body>
 </html>

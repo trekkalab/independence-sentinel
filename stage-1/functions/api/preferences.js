@@ -47,14 +47,15 @@ export async function onRequestGet(context) {
 
   try {
     const row = await env.DB.prepare(
-      `SELECT email, status, preferences_json, cities_json, sms_newsletter_opt_in, sms_phone
+      `SELECT email, first_name, status, preferences_json, cities_json, sms_newsletter_opt_in, sms_phone, tracking_opt_out
          FROM subscribers WHERE unsubscribe_token = ? LIMIT 1`
     )
       .bind(token)
       .first()
       .catch(() =>
         env.DB.prepare(
-          `SELECT email, status, preferences_json FROM subscribers WHERE unsubscribe_token = ? LIMIT 1`
+          `SELECT email, status, preferences_json, cities_json, sms_newsletter_opt_in, sms_phone
+             FROM subscribers WHERE unsubscribe_token = ? LIMIT 1`
         )
           .bind(token)
           .first()
@@ -62,9 +63,11 @@ export async function onRequestGet(context) {
 
     if (!row) {
       return json({
+        firstName: '',
         categories: VALID_CATEGORIES,
         cities: VALID_CITIES,
         unsubscribed: false,
+        trackingOptOut: false,
         smsNewsletterConsent: false,
         smsPhone: '',
         availableCategories: VALID_CATEGORIES,
@@ -94,9 +97,11 @@ export async function onRequestGet(context) {
 
     return json({
       email: row.email,
+      firstName: row.first_name || '',
       categories,
       cities,
       unsubscribed: row.status === 'unsubscribed',
+      trackingOptOut: Boolean(row.tracking_opt_out),
       smsNewsletterConsent: Boolean(row.sms_newsletter_opt_in),
       smsPhone: row.sms_phone || '',
       availableCategories: VALID_CATEGORIES,
@@ -105,9 +110,11 @@ export async function onRequestGet(context) {
   } catch (err) {
     console.error('Preferences GET D1 error:', err)
     return json({
+      firstName: '',
       categories: VALID_CATEGORIES,
       cities: VALID_CITIES,
       unsubscribed: false,
+      trackingOptOut: false,
       smsNewsletterConsent: false,
       smsPhone: '',
       availableCategories: VALID_CATEGORIES,
@@ -131,9 +138,11 @@ export async function onRequestPost(context) {
       const fd = await request.formData()
       body = {
         email: fd.get('email'),
+        firstName: fd.get('firstName'),
         token: fd.get('token'),
         website: fd.get('website'),
         unsubscribed: fd.get('unsubscribed') === 'true' || fd.get('unsubscribed') === 'on',
+        trackingOptOut: fd.get('trackingOptOut') === 'true' || fd.get('trackingOptOut') === 'on',
         categories: fd.getAll('categories'),
         cities: fd.getAll('cities'),
         smsPhone: fd.get('smsPhone'),
@@ -164,8 +173,14 @@ export async function onRequestPost(context) {
   }
 
   const email = String(body.email || '').trim().toLowerCase().slice(0, 160)
+  const firstName = String(body.firstName || body.first_name || '')
+    .trim()
+    .slice(0, 60)
+    .replace(/[^\p{L}\p{M}' -]/gu, '')
+    .trim()
   const token = String(body.token || '').trim().slice(0, 120)
   const unsubscribed = Boolean(body.unsubscribed)
+  const trackingOptOut = Boolean(body.trackingOptOut)
   const rawCategories = Array.isArray(body.categories) ? body.categories : []
   const categories = unsubscribed
     ? []
@@ -236,8 +251,10 @@ export async function onRequestPost(context) {
       if (existing) {
         await env.DB.prepare(
           `UPDATE subscribers
-             SET preferences_json = ?,
+             SET first_name = ?,
+                 preferences_json = ?,
                  cities_json = ?,
+                 tracking_opt_out = ?,
                  sms_newsletter_opt_in = ?,
                  sms_phone = CASE WHEN ? = 1 THEN ? ELSE sms_phone END,
                  sms_consent_at = CASE WHEN ? = 1 THEN COALESCE(sms_consent_at, datetime('now')) ELSE sms_consent_at END,
@@ -247,8 +264,10 @@ export async function onRequestPost(context) {
            WHERE id = ?`
         )
           .bind(
+            firstName || null,
             prefsJson,
             citiesJson,
+            trackingOptOut ? 1 : 0,
             smsNewsletterConsent ? 1 : 0,
             smsNewsletterConsent ? 1 : 0,
             smsPhone || null,
@@ -261,16 +280,18 @@ export async function onRequestPost(context) {
       } else {
         await env.DB.prepare(
           `INSERT INTO subscribers
-             (email, status, source, unsubscribe_token, preferences_json, cities_json,
-              sms_newsletter_opt_in, sms_phone, sms_consent_at)
-           VALUES (?, ?, 'preferences', ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END)`
+             (email, first_name, status, source, unsubscribe_token, preferences_json, cities_json,
+              tracking_opt_out, sms_newsletter_opt_in, sms_phone, sms_consent_at)
+           VALUES (?, ?, ?, 'preferences', ?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END)`
         )
           .bind(
             email,
+            firstName || null,
             nextStatus,
             crypto.randomUUID(),
             prefsJson,
             citiesJson,
+            trackingOptOut ? 1 : 0,
             smsNewsletterConsent ? 1 : 0,
             smsPhone || null,
             smsNewsletterConsent ? 1 : 0

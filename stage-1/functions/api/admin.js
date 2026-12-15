@@ -760,7 +760,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
       const weatherLine = await fetchIndependenceWeekendWeather()
 
-      const compiled = buildNewsletterIssue({
+      const compiled = await buildNewsletterIssue({
         issueNumber,
         issueDate,
         subject: sanitizeText(body.subject || '', 160),
@@ -769,10 +769,15 @@ export async function onRequestPost({ request, env, waitUntil }) {
         weatherLine,
         events: evRows.results || [],
         sponsor: sponsorRow,
+        signKey: env.ADMIN_API_KEY || '',
       })
 
       if (action === 'preview_newsletter') {
-        return json({ ok: true, ...compiled })
+        const previewHtml = compiled.htmlBody
+          .replaceAll('{{GREETING}}', 'Good morning, Independence.')
+          .replaceAll('{{EDITION_CITY_LABEL}}', 'Independence &amp; Eastern Jackson County')
+          .replaceAll('{{UNSUBSCRIBE_TOKEN}}', 'preview')
+        return json({ ok: true, ...compiled, htmlBody: previewHtml })
       }
 
       // Send via Worker Postmark batch endpoint
@@ -811,6 +816,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
             venue: e.venue,
           }))
         )
+        const archiveHtml = compiled.htmlBody
+          .replaceAll('{{GREETING}}', 'Good morning, Independence.')
+          .replaceAll('{{EDITION_CITY_LABEL}}', 'Independence &amp; Eastern Jackson County')
+          .replaceAll('{{UNSUBSCRIBE_TOKEN}}', 'web-archive')
         await env.DB.prepare(
           `INSERT INTO published_issues
              (id, slug, issue_number, vol_label, issue_date, subject, preview_text, intro_note,
@@ -835,9 +844,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
             compiled.issueDate,
             compiled.subject,
             compiled.previewText,
-            compiled.introNote,
+            compiled.introNote.replaceAll('{{GREETING}}', 'Good morning, Independence.'),
             compiled.weatherLine || null,
-            compiled.htmlBody,
+            archiveHtml,
             eventsSnapshot,
             (compiled.sponsor && compiled.sponsor.business_name) || null,
             Number(data.sentCount || 0)

@@ -207,7 +207,29 @@ export async function buildEditorialInsights(env) {
     return null
   }
 
-  const [feedbackRows, issueRows, subRows, snapshotRows, activeSubCountRow] = await Promise.all([
+  const ADVERTISER_VERTICALS = {
+    'food-markets': 'Restaurants, coffee shops, bakeries, breweries, grocery & local markets',
+    family: 'Family dining, pediatricians, dentists, youth sports, camps & attractions',
+    music: 'Live music venues, bars, date-night dining, ticketed concerts & sound',
+    'arts-culture': 'Galleries, theaters, boutiques, wineries, interior & creative services',
+    outdoors: 'Outdoor gear, lawn/garden, home improvement, fitness & pet services',
+    history: 'Heritage tourism, boutique lodging (Three Trails Lofts), museums & tours',
+    community: 'Local retail, real estate, insurance, credit unions & civic sponsors',
+    schools: 'Tutoring, orthodontics, family auto, sporting goods & local clinics',
+    '21_plus': 'Cocktail lounges (The Sentinel Room), wineries, distilleries & date-night dining',
+    free_events: 'High-volume family retail, casual dining, grocery & community sponsors',
+  }
+
+  const [
+    feedbackRows,
+    issueRows,
+    subRows,
+    snapshotRows,
+    activeSubCountRow,
+    fpEventsRows,
+    fpInterestsRows,
+    optOutCountRow,
+  ] = await Promise.all([
     env.DB.prepare(
       `SELECT issue_slug, rating, cities_json, categories_json, comment, created_at
          FROM issue_feedback
@@ -242,11 +264,35 @@ export async function buildEditorialInsights(env) {
     )
       .first()
       .catch(() => ({ cnt: 0 })),
+    env.DB.prepare(
+      `SELECT visitor_id, event_type, entity_slug, category_slug, city, age_restricted, meta_json, created_at
+         FROM first_party_events
+        WHERE created_at >= datetime('now', '-30 days')
+        ORDER BY created_at DESC
+        LIMIT 3000`
+    )
+      .all()
+      .catch(() => ({ results: [] })),
+    env.DB.prepare(
+      `SELECT dimension, value, COUNT(DISTINCT subscriber_id) AS subs, SUM(score) AS total_score, SUM(clicks) AS total_clicks
+         FROM subscriber_interests
+        GROUP BY dimension, value`
+    )
+      .all()
+      .catch(() => ({ results: [] })),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS cnt FROM subscribers WHERE status = 'active' AND tracking_opt_out = 1`
+    )
+      .first()
+      .catch(() => ({ cnt: 0 })),
   ])
 
   const feedbacks = feedbackRows.results || []
   const issues = issueRows.results || []
   const subs = subRows.results || []
+  const fpEvents = fpEventsRows.results || []
+  const fpInterests = fpInterestsRows.results || []
+  const optedOutCount = Number((optOutCountRow && optOutCountRow.cnt) || 0)
   const snapshots = (snapshotRows.results || []).map((s) => ({
     id: s.id,
     source: s.source,
@@ -311,13 +357,127 @@ export async function buildEditorialInsights(env) {
     }
   }
 
-  // 3. Latest GSC, GA4, Clarity snapshots
+  // 3. First-Party Interest Telemetry & Advertiser Audience Breakdown (30d)
+  const uniqueVisitors = new Set()
+  const fpCatCounts = {}
+  const fpCityCounts = {}
+  const sponsorPerfMap = {}
+  let emailClicks30d = 0
+  let sponsorClicks30d = 0
+  let age21Signals30d = 0
+  let freeSignals30d = 0
+
+  for (const e of fpEvents) {
+    if (e.visitor_id) uniqueVisitors.add(e.visitor_id)
+    const meta = safeJson(e.meta_json, {})
+    if (e.event_type === 'email_click' || e.event_type === 'email_sponsor_click') {
+      emailClicks30d++
+    }
+    if (e.event_type === 'sponsor_click' || e.event_type === 'email_sponsor_click') {
+      sponsorClicks30d++
+      const spKey = e.entity_slug || meta.label || 'sponsor'
+      if (!sponsorPerfMap[spKey]) {
+        sponsorPerfMap[spKey] = {
+          slug: spKey,
+          label: meta.label || spKey,
+          siteClicks: 0,
+          emailClicks: 0,
+          totalClicks: 0,
+        }
+      }
+      if (e.event_type === 'email_sponsor_click') sponsorPerfMap[spKey].emailClicks++
+      else sponsorPerfMap[spKey].siteClicks++
+      sponsorPerfMap[spKey].totalClicks++
+    } else if (e.category_slug && e.category_slug !== 'sponsor') {
+      fpCatCounts[e.category_slug] = (fpCatCounts[e.category_slug] || 0) + 1
+    }
+    if (e.city) {
+      fpCityCounts[e.city] = (fpCityCounts[e.city] || 0) + 1
+    }
+    if (Number(e.age_restricted) === 1) {
+      age21Signals30d++
+    }
+    if (meta.freeOnly) {
+      freeSignals30d++
+    }
+  }
+
+  const subInterestByKey = {}
+  for (const row of fpInterests) {
+    subInterestByKey[`${row.dimension}:${row.value}`] = {
+      subs: Number(row.subs) || 0,
+      score: Number(row.total_score) || 0,
+      clicks: Number(row.total_clicks) || 0,
+    }
+  }
+
+  const activeSubscribers = Number((activeSubCountRow && activeSubCountRow.cnt) || 0)
+  const totalCatSignals = Object.values(fpCatCounts).reduce((a, b) => a + b, 0)
+
+  const segmentKeys = [
+    ...Object.keys(CATEGORY_LABELS),
+    '21_plus',
+    'free_events',
+  ]
+  const advertiserSegments = segmentKeys
+    .map((key) => {
+      const isSpecial = key === '21_plus' || key === 'free_events'
+      const label =
+        key === '21_plus'
+          ? '21+ Spirits, Craft Cocktails & Nightlife'
+          : key === 'free_events'
+            ? 'Free & Budget-Friendly Local Events'
+            : CATEGORY_LABELS[key] || key
+      const signals30d =
+        key === '21_plus'
+          ? age21Signals30d
+          : key === 'free_events'
+            ? freeSignals30d
+            : fpCatCounts[key] || 0
+      const prefSubs = isSpecial ? 0 : catDemand[key] || 0
+      const dim = isSpecial ? 'segment' : 'category'
+      const clickedSubs = (subInterestByKey[`${dim}:${key}`] && subInterestByKey[`${dim}:${key}`].subs) || 0
+      const addressableSubs = Math.max(prefSubs, clickedSubs)
+      const sharePct =
+        totalCatSignals > 0 && signals30d > 0
+          ? Number(((signals30d / Math.max(totalCatSignals, 1)) * 100).toFixed(1))
+          : activeSubscribers > 0 && addressableSubs > 0
+            ? Number(((addressableSubs / activeSubscribers) * 100).toFixed(1))
+            : 0
+      return {
+        key,
+        label,
+        signals30d,
+        clickedSubs,
+        addressableSubs,
+        sharePct,
+        advertiserFit: ADVERTISER_VERTICALS[key] || 'Local Independence & Eastern Jackson County businesses',
+      }
+    })
+    .sort((a, b) => b.signals30d - a.signals30d || b.addressableSubs - a.addressableSubs)
+
+  const cityEngagement = Object.keys(CITY_LABELS)
+    .map((slug) => ({
+      slug,
+      label: CITY_LABELS[slug],
+      signals30d: fpCityCounts[slug] || 0,
+      subscriberCount: cityDemand[slug] || 0,
+      clickedSubs: (subInterestByKey[`city:${slug}`] && subInterestByKey[`city:${slug}`].subs) || 0,
+    }))
+    .sort((a, b) => b.signals30d - a.signals30d || b.subscriberCount - a.subscriberCount)
+
+  const sponsorPerformance = Object.values(sponsorPerfMap).sort((a, b) => b.totalClicks - a.totalClicks)
+
+  // 4. Latest GSC, GA4, Clarity snapshots
   const latestGsc = snapshots.find((s) => s.source === 'gsc') || null
   const latestGa4 = snapshots.find((s) => s.source === 'ga4') || null
   const latestClarity = snapshots.find((s) => s.source === 'clarity') || null
 
   const totalVotes = feedbacks.length
-  const learningActive = totalVotes >= LEARNING_VOTE_THRESHOLD || Boolean(latestGsc || latestGa4)
+  const learningActive =
+    totalVotes >= LEARNING_VOTE_THRESHOLD ||
+    Boolean(latestGsc || latestGa4) ||
+    fpEvents.length >= 25
 
   const rankedCategories = Object.values(categoryScores)
     .sort((a, b) => b.score - a.score)
@@ -334,6 +494,12 @@ export async function buildEditorialInsights(env) {
 
   // Build concise prompt guidance string for automatic gatherer
   const hintParts = []
+  const topFpCats = advertiserSegments.filter((s) => s.signals30d > 0 && s.key !== '21_plus' && s.key !== 'free_events').slice(0, 3)
+  if (topFpCats.length > 0) {
+    hintParts.push(
+      `Most-clicked first-party categories (30d): ${topFpCats.map((c) => `${c.label} (${c.signals30d})`).join(', ')}.`
+    )
+  }
   if (rankedCategories.length > 0) {
     hintParts.push(
       `Highest-rated reader poll categories: ${rankedCategories.slice(0, 3).map((c) => c.label).join(', ')}.`
@@ -353,13 +519,21 @@ export async function buildEditorialInsights(env) {
     )
   }
 
-  const activeSubscribers = Number((activeSubCountRow && activeSubCountRow.cnt) || 0)
   const spotOnPct = totalVotes > 0 ? Number(((spotOn / totalVotes) * 100).toFixed(1)) : 0
   const positivePct = totalVotes > 0 ? Number((((spotOn + good) / totalVotes) * 100).toFixed(1)) : 0
 
+  const topPitchSegments = advertiserSegments.filter((s) => s.signals30d > 0 || s.addressableSubs > 0).slice(0, 4)
   const sponsorPitchLines = [
-    `The Independence Sentinel — Local Audience Proof (${new Date().toISOString().slice(0, 10)})`,
+    `The Independence Sentinel — First-Party Local Audience Proof (${new Date().toISOString().slice(0, 10)})`,
     `• Active Thursday Email Subscribers: ${activeSubscribers}`,
+    fpEvents.length > 0
+      ? `• First-Party Reader Signals (30d): ${fpEvents.length} local interactions across ${uniqueVisitors.size} readers (${emailClicks30d} email clicks · ${sponsorClicks30d} verified sponsor clicks)`
+      : null,
+    topPitchSegments.length > 0
+      ? `• Top Reader Interest Segments: ${topPitchSegments
+          .map((s) => `${s.label} (${s.signals30d > 0 ? `${s.sharePct}% of clicks` : `${s.addressableSubs} opted-in readers`})`)
+          .join(' · ')}`
+      : null,
     totalVotes > 0 ? `• Reader Poll Satisfaction: ${positivePct}% positive (${spotOnPct}% "Spot On" across ${totalVotes} votes)` : null,
     latestGsc
       ? `• Google Search (${latestGsc.periodLabel}): ${latestGsc.summary.clicks || 0} organic clicks · ${latestGsc.summary.impressions || 0} impressions · ${latestGsc.summary.ctrPct || 0}% CTR`
@@ -378,6 +552,16 @@ export async function buildEditorialInsights(env) {
   return {
     learningActive,
     learningThreshold: LEARNING_VOTE_THRESHOLD,
+    firstParty: {
+      totalSignals30d: fpEvents.length,
+      uniqueVisitors30d: uniqueVisitors.size,
+      emailClicks30d,
+      sponsorClicks30d,
+      optedOutCount,
+      segments: advertiserSegments,
+      cityEngagement,
+      sponsorPerformance,
+    },
     poll: {
       totalVotes,
       spotOn,

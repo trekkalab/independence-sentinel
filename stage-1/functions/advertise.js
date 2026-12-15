@@ -32,7 +32,7 @@ export async function onRequestGet({ request, env }) {
 
   if (!isPublished && !isEditor) {
     return new Response(
-      `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /><title>Sponsor &amp; Advertise — The Independence Sentinel</title><meta name="robots" content="noindex, nofollow" /><link rel="stylesheet" href="/tokens.css?v=20261215f" /><link rel="stylesheet" href="/site.css?v=20261215e" /></head><body style="margin:0;background:var(--sentinel-paper-canvas);font-family:var(--sentinel-font-serif);padding:40px 16px;text-align:center;"><main style="max-width:620px;margin:0 auto;background:var(--sentinel-paper-email);border:1px solid var(--sentinel-rule-soft);border-top:3px solid #181512;padding:30px 24px;"><h1>Sponsorship Bookings Paused</h1><p>Self-serve sponsorship bookings are temporarily paused. Check back soon or browse our <a href="/events">Independence Events Calendar</a>.</p></main></body></html>`,
+      `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /><title>Sponsor &amp; Advertise — The Independence Sentinel</title><meta name="robots" content="noindex, nofollow" /><link rel="stylesheet" href="/tokens.css?v=20261215f" /><link rel="stylesheet" href="/site.css?v=20261215f" /></head><body style="margin:0;background:var(--sentinel-paper-canvas);font-family:var(--sentinel-font-serif);padding:40px 16px;text-align:center;"><main style="max-width:620px;margin:0 auto;background:var(--sentinel-paper-email);border:1px solid var(--sentinel-rule-soft);border-top:3px solid #181512;padding:30px 24px;"><h1>Sponsorship Bookings Paused</h1><p>Self-serve sponsorship bookings are temporarily paused. Check back soon or browse our <a href="/events">Independence Events Calendar</a>.</p></main></body></html>`,
       {
         status: 200,
         headers: {
@@ -92,7 +92,7 @@ export async function onRequestGet({ request, env }) {
   <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215e" />
+  <link rel="stylesheet" href="/site.css?v=20261215f" />
   <link rel="stylesheet" href="/forms.css?v=20261215c" />
   <script src="/clarity.js" defer></script>
   <style>

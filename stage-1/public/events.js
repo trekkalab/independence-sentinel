@@ -485,7 +485,17 @@
       saveBtn.textContent = isSaved ? '\u2605 Saved' : '\u2606 Save'
       saveBtn.setAttribute('aria-pressed', isSaved ? 'true' : 'false')
       saveBtn.addEventListener('click', function () {
+        var wasSaved = savedSlugs.indexOf(ev.slug) !== -1
         toggleSavedSlug(ev.slug)
+        if (!wasSaved && window.SentinelTrack) {
+          window.SentinelTrack.send('event_save', {
+            entitySlug: ev.slug,
+            category: ev.category_slug || 'community',
+            city: window.SentinelTrack.detectCityFromText((ev.venue || '') + ' ' + (ev.source_name || '')),
+            ageRestricted: Number(ev.age_restricted) === 1,
+            freeOnly: isFreePrice(ev.price),
+          })
+        }
       })
       actions.appendChild(saveBtn)
 

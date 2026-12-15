@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sentinel" />
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215e" />
+  <link rel="stylesheet" href="/site.css?v=20261215f" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -147,6 +147,11 @@
       color: var(--sentinel-brass-deep);
     }
     .badge.warn { background: #fef3c7; color: #92400e; border: 1px solid #b45309; }
+    .badge.origin-human { background: #e7f3eb; color: #1f5c35; border: 1px solid #9cc9aa; }
+    .badge.origin-scraped { background: #f2e8d5; color: #5f4718; border: 1px solid #c9b794; }
+    .pending-filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pending-filter-btn { padding: 6px 12px; border: 1px solid var(--sentinel-rule-medium); background: var(--sentinel-paper-warm); color: var(--sentinel-ink-primary); font-family: var(--sentinel-font-sans); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+    .pending-filter-btn.is-active { background: var(--sentinel-ink-black); color: var(--sentinel-paper-warm); border-color: var(--sentinel-ink-black); }
     .meta { font-size: 13px; color: var(--sentinel-ink-muted); }
     .edit-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     .field-col { display: grid; gap: 4px; align-content: start; }
@@ -210,8 +215,7 @@
         <div id="stats-grid" class="stats-grid"></div>
 
         <div class="tabs" role="tablist">
-          <button class="tab is-active" data-tab="submissions" type="button">Pending Submissions</button>
-          <button class="tab" data-tab="drafts" type="button">Scraped Drafts</button>
+          <button class="tab is-active" data-tab="pending" type="button">Pending Review</button>
           <button class="tab" data-tab="quarantined" type="button">Quarantined (Manual Only)</button>
           <button class="tab" data-tab="published" type="button">Published on Website</button>
           <button class="tab" data-tab="newsletter" type="button">Starred for Thursday</button>
@@ -221,7 +225,7 @@
           <button class="tab" data-tab="directory" type="button">Business Directory</button>
           <button class="tab" data-tab="sponsorships" type="button">Sponsors &amp; Stripe</button>
           <button class="tab" data-tab="sources" type="button">Sources</button>
-          <button class="tab" data-tab="ux" type="button">Insights (GSC &middot; GA4 &middot; Clarity &middot; Poll)</button>
+          <button class="tab" data-tab="ux" type="button">Insights &amp; Audience</button>
         </div>
 
         <div id="draft-panel" hidden style="margin-bottom:18px;">
@@ -236,8 +240,8 @@
       </section>
     </main>
   </div>
-  <script src="/editor-growth.js?v=20261215b" defer></script>
-  <script src="/editor.js?v=20261215j" defer></script>
+  <script src="/editor-growth.js?v=20261215c" defer></script>
+  <script src="/editor.js?v=20261215k" defer></script>
   <script src="/pwa.js?v=20261215b" defer></script>
 </body>
 </html>

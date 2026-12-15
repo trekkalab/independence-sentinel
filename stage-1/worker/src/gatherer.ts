@@ -247,6 +247,29 @@ async function loadAudienceGuidance(db: D1Database): Promise<string> {
     // Ignore if analytics_snapshots unavailable
   }
 
+  try {
+    const fp = await db
+      .prepare(
+        `SELECT category_slug, COUNT(*) AS cnt
+           FROM first_party_events
+          WHERE category_slug IS NOT NULL AND category_slug != 'sponsor'
+            AND created_at >= datetime('now', '-30 days')
+          GROUP BY category_slug
+          ORDER BY cnt DESC
+          LIMIT 3`
+      )
+      .all()
+    const fpRows = (fp.results || []) as Array<{ category_slug: string; cnt: number }>
+    const totalClicks = fpRows.reduce((s, r) => s + (Number(r.cnt) || 0), 0)
+    if (totalClicks >= 15) {
+      hints.push(
+        `Most-clicked local reader categories (30d): ${fpRows.map((r) => r.category_slug).join(', ')}.`
+      )
+    }
+  } catch {
+    // Ignore if first_party_events not yet migrated
+  }
+
   return hints.join(' ')
 }
 

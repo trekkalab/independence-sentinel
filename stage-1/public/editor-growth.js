@@ -1229,10 +1229,174 @@
   function renderInsightsTab(ctx) {
     var container = ctx.tabContent
     var ins = (ctx.state && ctx.state.insights) || {}
+    var fp = ins.firstParty || {
+      totalSignals30d: 0,
+      uniqueVisitors30d: 0,
+      emailClicks30d: 0,
+      sponsorClicks30d: 0,
+      optedOutCount: 0,
+      segments: [],
+      cityEngagement: [],
+      sponsorPerformance: [],
+    }
     var poll = ins.poll || { totalVotes: 0, spotOn: 0, good: 0, tooQuiet: 0, spotOnPct: 0, positivePct: 0, recentComments: [], rankedCategories: [] }
     var analytics = ins.analytics || { recentSnapshots: [], trendingQueries: [], topPages: [] }
     var active = Boolean(ins.learningActive)
     var threshold = ins.learningThreshold || 10
+
+    // 0. First-Party Advertiser Audience Breakdown & Sponsor Click ROI
+    var fpCard = el(
+      'div',
+      {
+        className: 'card',
+        style: 'border-top:3px solid #181512;background:#fffdf8;',
+      },
+      [
+        el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;' }, [
+          el('div', {}, [
+            el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;' }, [
+              el('h3', { textContent: 'First-Party Audience Breakdown (For Advertisers)' }),
+              el('span', { className: 'badge ok', textContent: '1ST-PARTY LIVE · ZERO AD PIXELS' }),
+            ]),
+            el('p', {
+              className: 'meta',
+              style: 'margin:6px 0 0;',
+              textContent:
+                'Built directly from first-party website views, bookmarks, outbound clicks, signed Thursday newsletter clicks (/api/r), and reader preferences. Advertisers see only aggregated local segments and verified sponsor clicks — never individual emails.',
+            }),
+          ]),
+        ]),
+        el(
+          'div',
+          {
+            style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px;',
+          },
+          [
+            el('div', { className: 'stat-card' }, [
+              el('div', { className: 'stat-num', textContent: String(fp.totalSignals30d) }),
+              el('div', { className: 'stat-lbl', textContent: 'First-Party Signals (30d)' }),
+            ]),
+            el('div', { className: 'stat-card' }, [
+              el('div', { className: 'stat-num', textContent: String(fp.uniqueVisitors30d) }),
+              el('div', { className: 'stat-lbl', textContent: 'Active Local Readers (30d)' }),
+            ]),
+            el('div', { className: 'stat-card' }, [
+              el('div', { className: 'stat-num', textContent: String(fp.emailClicks30d) }),
+              el('div', { className: 'stat-lbl', textContent: 'Tracked Email Clicks (30d)' }),
+            ]),
+            el('div', { className: 'stat-card' }, [
+              el('div', { className: 'stat-num', textContent: String(fp.sponsorClicks30d) }),
+              el('div', { className: 'stat-lbl', textContent: 'Verified Sponsor Clicks (30d)' }),
+            ]),
+          ]
+        ),
+      ]
+    )
+
+    if (fp.segments && fp.segments.length > 0) {
+      fpCard.appendChild(
+        el('div', {
+          style: 'margin-top:16px;font-family:var(--sentinel-font-sans);font-size:11.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--sentinel-brass-deep);',
+          textContent: 'Addressable Reader Segments & Matching Advertiser Verticals',
+        })
+      )
+      var segList = el('div', { style: 'display:grid;gap:8px;margin-top:10px;' })
+      fp.segments.forEach(function (seg) {
+        var barPct = Math.min(100, Math.max(seg.signals30d > 0 || seg.addressableSubs > 0 ? 4 : 0, Number(seg.sharePct) || 0))
+        segList.appendChild(
+          el(
+            'div',
+            {
+              style: 'padding:9px 12px;background:var(--sentinel-paper-warm);border:1px solid var(--sentinel-rule-soft);',
+            },
+            [
+              el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;' }, [
+                el('strong', { style: 'font-size:13.5px;', textContent: seg.label }),
+                el('span', {
+                  className: 'meta',
+                  style: 'font-weight:700;color:#181512;',
+                  textContent:
+                    seg.sharePct +
+                    '% share · ' +
+                    seg.signals30d +
+                    ' 30d signals · ' +
+                    seg.addressableSubs +
+                    ' opted-in readers',
+                }),
+              ]),
+              el('div', { style: 'height:6px;background:#e5dac6;margin:6px 0 5px;overflow:hidden;' }, [
+                el('div', {
+                  style: 'height:100%;width:' + barPct + '%;background:#8b6b2e;',
+                }),
+              ]),
+              el('div', {
+                className: 'meta',
+                style: 'font-size:12px;',
+                textContent: 'Best Advertiser Fit: ' + seg.advertiserFit,
+              }),
+            ]
+          )
+        )
+      })
+      fpCard.appendChild(segList)
+    }
+
+    if (fp.cityEngagement && fp.cityEngagement.length > 0) {
+      fpCard.appendChild(
+        el('div', {
+          style: 'margin-top:16px;font-family:var(--sentinel-font-sans);font-size:11.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--sentinel-brass-deep);',
+          textContent: 'City Demand & Local Reach (Eastern Jackson County)',
+        })
+      )
+      var cityWrap = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;' })
+      fp.cityEngagement.forEach(function (c) {
+        cityWrap.appendChild(
+          el('span', {
+            className: 'badge',
+            style: 'background:#f7f1e6;color:#181512;border:1px solid #d6cab5;padding:5px 10px;',
+            textContent: c.label + ': ' + c.subscriberCount + ' subs · ' + c.signals30d + ' clicks/views',
+          })
+        )
+      })
+      fpCard.appendChild(cityWrap)
+    }
+
+    if (fp.sponsorPerformance && fp.sponsorPerformance.length > 0) {
+      fpCard.appendChild(
+        el('div', {
+          style: 'margin-top:16px;font-family:var(--sentinel-font-sans);font-size:11.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--sentinel-brass-deep);',
+          textContent: 'Verified Sponsor Click Performance (Last 30 Days)',
+        })
+      )
+      fp.sponsorPerformance.forEach(function (sp) {
+        fpCard.appendChild(
+          el('div', {
+            className: 'meta',
+            style: 'padding:6px 0;border-bottom:1px solid var(--sentinel-rule-hairline);font-weight:700;color:#181512;',
+            textContent:
+              sp.label +
+              ' — ' +
+              sp.totalClicks +
+              ' total clicks (' +
+              sp.emailClicks +
+              ' email · ' +
+              sp.siteClicks +
+              ' site)',
+          })
+        )
+      })
+    }
+
+    if (fp.optedOutCount > 0) {
+      fpCard.appendChild(
+        el('div', {
+          className: 'meta',
+          style: 'margin-top:10px;',
+          textContent: 'Privacy note: ' + fp.optedOutCount + ' active subscriber(s) opted out of first-party tracking (honored automatically).',
+        })
+      )
+    }
+    container.appendChild(fpCard)
 
     // 1. Reader Poll & Automatic Selection Learning Loop Card
     var pollCard = el(
@@ -1257,7 +1421,7 @@
               className: 'meta',
               style: 'margin:6px 0 0;',
               textContent:
-                'Every Thursday email includes a 1-click poll (Spot On / Good / Too Quiet). Once 10+ votes or GSC/GA4 analytics are collected, our AI event gatherer automatically prioritizes the categories, cities, and topics readers rate and search for most.',
+                'Every Thursday email includes a 1-click poll (Spot On / Good / Too Quiet). Once 10+ poll votes, 25+ first-party clicks, or GSC/GA4 analytics are collected, our AI event gatherer automatically prioritizes the categories, cities, and topics readers click and rate most.',
             }),
           ]),
         ]),

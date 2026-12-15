@@ -438,11 +438,18 @@
     }
 
     // Restore localStorage or token preferences
+    var firstNameInput = document.getElementById('firstName');
+    var trackingOptOutInput = document.getElementById('tracking-opt-out');
+
     (async function hydratePrefs() {
       try {
         var cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         if (cached) {
           if (!emailInput.value && cached.email) emailInput.value = cached.email;
+          if (firstNameInput && !firstNameInput.value && cached.firstName) firstNameInput.value = cached.firstName;
+          if (trackingOptOutInput && typeof cached.trackingOptOut === 'boolean') {
+            trackingOptOutInput.checked = cached.trackingOptOut;
+          }
           if (Array.isArray(cached.categories)) {
             checkboxes.forEach(function (cb) {
               cb.checked = cached.categories.indexOf(cb.value) !== -1;
@@ -464,6 +471,10 @@
           if (r.ok) {
             var d = await r.json();
             if (d.email) emailInput.value = d.email;
+            if (firstNameInput && typeof d.firstName === 'string') firstNameInput.value = d.firstName;
+            if (trackingOptOutInput && typeof d.trackingOptOut === 'boolean') {
+              trackingOptOutInput.checked = d.trackingOptOut;
+            }
             if (Array.isArray(d.categories)) {
               checkboxes.forEach(function (cb) {
                 cb.checked = d.categories.indexOf(cb.value) !== -1;
@@ -493,6 +504,8 @@
       prefStatus.textContent = '';
 
       var email = (emailInput.value || '').trim();
+      var firstName = firstNameInput ? (firstNameInput.value || '').trim().slice(0, 60) : '';
+      var trackingOptOut = Boolean(trackingOptOutInput && trackingOptOutInput.checked);
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         setFieldError(emailInput, emailError, 'Enter a valid subscriber email address.');
         emailInput.focus();
@@ -553,6 +566,8 @@
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
             email: email,
+            firstName: firstName,
+            trackingOptOut: trackingOptOut,
             token: tokenInput ? tokenInput.value.trim() : '',
             categories: categories,
             cities: cities,
@@ -570,10 +585,21 @@
           return;
         }
 
+        if (window.SentinelTrack && typeof window.SentinelTrack.setOptOut === 'function') {
+          window.SentinelTrack.setOptOut(trackingOptOut);
+        }
+
         try {
           localStorage.setItem(
             STORAGE_KEY,
-            JSON.stringify({ email: email, categories: categories, cities: cities, unsubscribed: unsubscribed })
+            JSON.stringify({
+              email: email,
+              firstName: firstName,
+              trackingOptOut: trackingOptOut,
+              categories: categories,
+              cities: cities,
+              unsubscribed: unsubscribed,
+            })
           );
         } catch (_e) {}
 
@@ -587,7 +613,7 @@
           showBanner(
             prefStatus,
             'success',
-            'Preferences saved for ' + email + ' (' + cities.length + ' ' + (cities.length === 1 ? 'city' : 'cities') + ', ' + categories.length + ' of ' + checkboxes.length + ' event types' + (smsNewsletterConsent ? ', weekly SMS ON' : '') + ').'
+            'Preferences saved for ' + (firstName ? firstName + ' (' + email + ')' : email) + ' (' + cities.length + ' ' + (cities.length === 1 ? 'city' : 'cities') + ', ' + categories.length + ' of ' + checkboxes.length + ' event types' + (smsNewsletterConsent ? ', weekly SMS ON' : '') + ').'
           );
         }
       } catch (_err) {
@@ -612,6 +638,7 @@
 
     var joinEmailInput = document.getElementById('joinEmail');
     var joinEmailError = document.getElementById('joinEmail-error');
+    var joinFirstNameInput = document.getElementById('joinFirstName');
     var joinSmsPhoneInput = document.getElementById('joinSmsPhone');
     var joinSmsPhoneError = document.getElementById('joinSmsPhone-error');
     var joinSmsConsentInput = document.getElementById('joinSmsConsent');
@@ -624,6 +651,7 @@
       joinStatus.textContent = '';
 
       var email = (joinEmailInput.value || '').trim();
+      var firstName = joinFirstNameInput ? (joinFirstNameInput.value || '').trim().slice(0, 60) : '';
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         setFieldError(joinEmailInput, joinEmailError, 'Enter a valid email address.');
         joinEmailInput.focus();
@@ -658,6 +686,7 @@
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
             email: email,
+            firstName: firstName,
             source: joinSourceInput ? joinSourceInput.value.trim() : 'join_page',
             smsPhone: smsNewsletterConsent ? smsPhone : '',
             smsNewsletterConsent: smsNewsletterConsent,
@@ -678,7 +707,7 @@
 
         var h = document.createElement('p');
         h.style.cssText = 'font-family:var(--sentinel-font-serif);font-size:1.3rem;font-weight:800;margin:0 0 6px;';
-        h.textContent = 'You are on the list.';
+        h.textContent = firstName ? 'You are on the list, ' + firstName + '.' : 'You are on the list.';
         joinStatus.appendChild(h);
 
         var p = document.createElement('p');

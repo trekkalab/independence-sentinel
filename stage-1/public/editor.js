@@ -29,7 +29,8 @@
 
   var state = { stats: null, submissions: [], events: [], inbound: [], sources: [], gatherSchedule: '' }
   var lastGatherDetails = {}
-  var activeTab = 'submissions'
+  var activeTab = 'pending'
+  var pendingOriginFilter = 'all'
 
   function showMsg(text) {
     if (!msgBox) return
@@ -308,10 +309,18 @@
     h.textContent = sub.event_name
     head.appendChild(h)
 
+    var badgeWrap = document.createElement('div')
+    badgeWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;'
+    var originChip = document.createElement('span')
+    originChip.className = 'badge origin-human'
+    originChip.textContent = 'Human Submitted'
+    badgeWrap.appendChild(originChip)
+
     var badge = document.createElement('span')
     badge.className = 'badge' + (sub.status === 'quarantined' ? ' warn' : '')
     badge.textContent = sub.status === 'quarantined' ? 'QUARANTINE · MANUAL ONLY' : sub.status
-    head.appendChild(badge)
+    badgeWrap.appendChild(badge)
+    head.appendChild(badgeWrap)
     card.appendChild(head)
 
     if (sub.ai_flags) {
@@ -487,6 +496,14 @@
     h.textContent = ev.title
     head.appendChild(h)
 
+    var badgeWrap = document.createElement('div')
+    badgeWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;'
+    var isHuman = ev.source_type === 'submission' || ev.source_type === 'manual'
+    var originChip = document.createElement('span')
+    originChip.className = 'badge ' + (isHuman ? 'origin-human' : 'origin-scraped')
+    originChip.textContent = isHuman ? 'Human Submitted' : 'Auto-Scraped'
+    badgeWrap.appendChild(originChip)
+
     var badge = document.createElement('span')
     badge.className = 'badge' + (ev.status === 'quarantined' ? ' warn' : '')
     badge.textContent =
@@ -495,7 +512,8 @@
       ev.status +
       (ev.age_restricted ? ' · 21+ GATE' : '') +
       (ev.featured_in_newsletter ? ' · ★ THURSDAY' : '')
-    head.appendChild(badge)
+    badgeWrap.appendChild(badge)
+    head.appendChild(badgeWrap)
     card.appendChild(head)
 
     var topInfo = document.createElement('div')
@@ -790,18 +808,40 @@
       return
     }
 
-    if (activeTab === 'submissions') {
-      items = state.submissions.filter(function (s) {
+    if (activeTab === 'pending' || activeTab === 'submissions' || activeTab === 'drafts') {
+      var pSubs = state.submissions.filter(function (s) {
         return s.status === 'pending'
       })
-      items.forEach(function (s) {
-        tabContent.appendChild(renderSubmissionCard(s))
-      })
-    } else if (activeTab === 'drafts') {
-      items = state.events.filter(function (e) {
+      var pDrafts = state.events.filter(function (e) {
         return e.status === 'pending'
       })
-      items.forEach(function (e) {
+      var filterBar = document.createElement('div')
+      filterBar.className = 'pending-filter-bar'
+      var filterDefs = [
+        ['all', 'All Pending (' + (pSubs.length + pDrafts.length) + ')'],
+        ['human', 'Human Submitted (' + pSubs.length + ')'],
+        ['scraped', 'Auto-Scraped (' + pDrafts.length + ')'],
+      ]
+      filterDefs.forEach(function (pair) {
+        var b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'pending-filter-btn' + (pendingOriginFilter === pair[0] ? ' is-active' : '')
+        b.textContent = pair[1]
+        b.addEventListener('click', function () {
+          pendingOriginFilter = pair[0]
+          renderTab()
+        })
+        filterBar.appendChild(b)
+      })
+      tabContent.appendChild(filterBar)
+
+      var showSubs = pendingOriginFilter === 'all' || pendingOriginFilter === 'human' ? pSubs : []
+      var showDrafts = pendingOriginFilter === 'all' || pendingOriginFilter === 'scraped' ? pDrafts : []
+      items = showSubs.concat(showDrafts)
+      showSubs.forEach(function (s) {
+        tabContent.appendChild(renderSubmissionCard(s))
+      })
+      showDrafts.forEach(function (e) {
         tabContent.appendChild(renderEventCard(e))
       })
     } else if (activeTab === 'quarantined') {

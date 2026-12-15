@@ -241,7 +241,7 @@ function renderEventHtml(ev, related) {
   <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/tokens.css?v=20261215f" />
-  <link rel="stylesheet" href="/site.css?v=20261215e" />
+  <link rel="stylesheet" href="/site.css?v=20261215f" />
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -328,7 +328,7 @@ function renderEventHtml(ev, related) {
   </nav>
 
   <div class="shell">
-    <main id="main-content" class="sheet">
+    <main id="main-content" class="sheet" data-fp-event="${escAttr(ev.slug)}" data-fp-category="${escAttr(ev.category_slug || 'community')}" data-fp-city="${escAttr(/blue springs/i.test(ev.venue) ? 'blue-springs' : /lee'?s summit/i.test(ev.venue) ? 'lees-summit' : /sugar creek/i.test(ev.venue) ? 'sugar-creek' : /grain valley/i.test(ev.venue) ? 'grain-valley' : /raytown/i.test(ev.venue) ? 'raytown' : /oak grove/i.test(ev.venue) ? 'oak-grove' : 'independence')}" data-fp-age21="${isAgeRestricted ? '1' : '0'}">
       <div class="top-bar">
         <nav aria-label="Breadcrumb">
           <a href="/">Home</a> / <a href="/events">Events</a> / <span aria-current="page">${escHtml(ev.title)}</span>
@@ -359,7 +359,7 @@ function renderEventHtml(ev, related) {
             ${ev.description ? `<p class="desc-copy">${escHtml(ev.description)}</p>` : ''}
 
             <div class="action-bar">
-              <a class="act-btn" href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer" data-track-event="event_source_click">Official Details &rarr;</a>
+              <a class="act-btn" href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer" data-track-event="event_source_click" data-fp-outbound="${escAttr(ev.slug)}" data-fp-category="${escAttr(ev.category_slug || 'community')}" data-fp-city="${escAttr(/blue springs/i.test(ev.venue) ? 'blue-springs' : /lee'?s summit/i.test(ev.venue) ? 'lees-summit' : /sugar creek/i.test(ev.venue) ? 'sugar-creek' : /grain valley/i.test(ev.venue) ? 'grain-valley' : /raytown/i.test(ev.venue) ? 'raytown' : /oak grove/i.test(ev.venue) ? 'oak-grove' : 'independence')}" data-fp-age21="${isAgeRestricted ? '1' : '0'}">Official Details &rarr;</a>
               <button type="button" class="act-btn secondary" data-share-btn data-share-url="${escAttr(canonicalUrl)}" data-share-title="${escAttr(ev.title)}" data-share-text="${escAttr(shareText)}">Share Event</button>
               <a class="act-btn secondary" href="${escAttr(buildGoogleCalendarUrl(ev))}" target="_blank" rel="noopener noreferrer" data-track-event="event_calendar_google">+ Google Calendar</a>
               <a class="act-btn secondary" href="${escAttr(buildIcsDownloadUrl(ev))}" download="${escAttr(ev.slug)}.ics" data-track-event="event_calendar_add">+ Apple / Outlook (.ics)</a>
@@ -407,6 +407,7 @@ function renderEventHtml(ev, related) {
 
   <script src="/img-fallback.js" defer></script>
   <script src="/share.js" defer></script>
+  <script src="/sentinel-track.js?v=20261215a" defer></script>
   <script src="/pwa.js" defer></script>
 </body>
 </html>`
@@ -426,7 +427,7 @@ function renderAgeGatePage(ev) {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215e" />
+  <link rel="stylesheet" href="/site.css?v=20261215f" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -476,7 +477,7 @@ function renderNotFound() {
   <meta name="robots" content="noindex" />
   <title>Event Not Found — The Independence Sentinel</title>
   <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/site.css?v=20261215e" />
+  <link rel="stylesheet" href="/site.css?v=20261215f" />
   <script src="/clarity.js" defer></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }

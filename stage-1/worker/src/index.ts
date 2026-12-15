@@ -323,25 +323,58 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
 
   const recipients: Array<{
     email: string
+    first_name?: string | null
     unsubscribe_token: string
     preferences_json?: string | null
     cities_json?: string | null
+    tracking_opt_out?: number | null
   }> = payload.testEmail
-    ? [{ email: payload.testEmail.trim(), unsubscribe_token: 'test-preview-token', preferences_json: null, cities_json: null }]
+    ? await (async () => {
+        const em = payload.testEmail!.trim().toLowerCase()
+        const match = await env.DB.prepare(
+          `SELECT first_name, preferences_json, cities_json, tracking_opt_out FROM subscribers WHERE email = ? LIMIT 1`
+        )
+          .bind(em)
+          .first<{
+            first_name: string | null
+            preferences_json: string | null
+            cities_json: string | null
+            tracking_opt_out: number | null
+          }>()
+          .catch(() => null)
+        return [
+          {
+            email: em,
+            first_name: match?.first_name || null,
+            unsubscribe_token: 'test-preview-token',
+            preferences_json: match?.preferences_json || null,
+            cities_json: match?.cities_json || null,
+            tracking_opt_out: match?.tracking_opt_out || 0,
+          },
+        ]
+      })()
     : (
         await env.DB.prepare(
-          `SELECT email, unsubscribe_token, preferences_json, cities_json FROM subscribers WHERE status = 'active' ORDER BY id ASC`
+          `SELECT email, first_name, unsubscribe_token, preferences_json, cities_json, tracking_opt_out
+             FROM subscribers WHERE status = 'active' ORDER BY id ASC`
         )
           .all<{
             email: string
+            first_name: string | null
             unsubscribe_token: string
             preferences_json: string | null
             cities_json: string | null
+            tracking_opt_out: number | null
           }>()
           .catch(() =>
             env.DB.prepare(
-              `SELECT email, unsubscribe_token, preferences_json FROM subscribers WHERE status = 'active' ORDER BY id ASC`
-            ).all<{ email: string; unsubscribe_token: string; preferences_json: string | null }>()
+              `SELECT email, unsubscribe_token, preferences_json, cities_json FROM subscribers WHERE status = 'active' ORDER BY id ASC`
+            ).all<{
+              email: string
+              unsubscribe_token: string
+              preferences_json: string | null
+              cities_json: string | null
+            }>()
           )
       ).results
 
@@ -372,20 +405,27 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
       const prefsUrl = `${baseUrl}/preferences?email=${encodeURIComponent(
         sub.email
       )}&token=${encodeURIComponent(sub.unsubscribe_token)}`
-      const encodedToken = encodeURIComponent(sub.unsubscribe_token)
+      const cleanFirst = String(sub.first_name || '')
+        .trim()
+        .replace(/[<>&"']/g, '')
+        .slice(0, 60)
+      const greetingText = cleanFirst ? `Good morning, ${cleanFirst}.` : 'Good morning, Independence.'
+      const trackingToken = Number(sub.tracking_opt_out) === 1 ? 'anon' : encodeURIComponent(sub.unsubscribe_token)
       const personalizedHtml = personalizeEmailHtml(
         payload.htmlBody,
         sub.cities_json,
         sub.preferences_json,
         baseUrl
       )
+        .replaceAll('{{GREETING}}', greetingText)
         .replaceAll('{{UNSUBSCRIBE_URL}}', unsubUrl)
         .replaceAll('{{PREFERENCES_URL}}', prefsUrl)
-        .replaceAll('{{UNSUBSCRIBE_TOKEN}}', encodedToken)
+        .replaceAll('{{UNSUBSCRIBE_TOKEN}}', trackingToken)
       const personalizedText = (payload.textBody || '')
+        .replaceAll('{{GREETING}}', greetingText)
         .replaceAll('{{UNSUBSCRIBE_URL}}', unsubUrl)
         .replaceAll('{{PREFERENCES_URL}}', prefsUrl)
-        .replaceAll('{{UNSUBSCRIBE_TOKEN}}', encodedToken)
+        .replaceAll('{{UNSUBSCRIBE_TOKEN}}', trackingToken)
 
       return {
         From: env.FROM_EMAIL,

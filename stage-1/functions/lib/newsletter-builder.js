@@ -9,6 +9,7 @@
  */
 
 import { buildGoogleCalendarUrl, buildIcsDownloadUrl } from './calendar-links.js'
+import { signTrackedRedirectUrl } from './track-sign.js'
 
 const SITE_ORIGIN = 'https://independencesentinel.com'
 
@@ -128,7 +129,7 @@ function defaultHouseSponsor() {
   }
 }
 
-export function buildNewsletterIssue({
+export async function buildNewsletterIssue({
   issueNumber = 1,
   issueDate = getNextThursdayIso(),
   subject = '',
@@ -137,6 +138,7 @@ export function buildNewsletterIssue({
   weatherLine = '',
   events = [],
   sponsor = null,
+  signKey = '',
 }) {
   const volumeNum = Math.floor((Math.max(1, issueNumber) - 1) / 52) + 1
   const issueInVol = ((Math.max(1, issueNumber) - 1) % 52) + 1
@@ -156,9 +158,12 @@ export function buildNewsletterIssue({
           .map((e) => e.title)
           .join(', ') + ' — and more across Independence & Eastern Jackson County.'
       : 'Your free Thursday weekend guide for Independence & Eastern Jackson County.')
-  const resolvedIntro =
-    introNote.trim() ||
-    `Good morning, Independence.\n\nHere is your short list of what is worth leaving the house for between now and Monday — focused on Independence, with standout picks from across Eastern Jackson County. Every listing was checked by a person before it went out.`
+  const rawIntro = introNote.trim()
+  const resolvedIntro = rawIntro
+    ? rawIntro.includes('{{GREETING}}')
+      ? rawIntro
+      : `{{GREETING}}\n\n${rawIntro}`
+    : `{{GREETING}}\n\nHere is your short list of what is worth leaving the house for between now and Monday — focused on Independence, with standout picks from across Eastern Jackson County. Every listing was checked by a person before it went out.`
 
   const activeSponsor = sponsor
     ? {
@@ -189,13 +194,41 @@ export function buildNewsletterIssue({
     )
     .join('\n')
 
-  const eventCardsHtml = events
-    .map((ev) => {
-      const eventUrl = `${SITE_ORIGIN}/events/${encodeURIComponent(ev.slug)}`
-      const gcalUrl = buildGoogleCalendarUrl(ev)
-      const icsUrl = buildIcsDownloadUrl(ev)
+  const eventCardsArr = await Promise.all(
+    events.map(async (ev) => {
+      const rawEventUrl = `${SITE_ORIGIN}/events/${encodeURIComponent(ev.slug)}`
       const catSlug = ev.category_slug || 'community'
       const citySlug = detectEventCitySlug(ev)
+      const eventUrl = signKey
+        ? await signTrackedRedirectUrl(
+            {
+              u: rawEventUrl,
+              t: 'event',
+              s: ev.slug,
+              c: catSlug,
+              city: citySlug,
+              i: issueSlug,
+              a21: Boolean(ev.age_restricted),
+            },
+            signKey
+          )
+        : rawEventUrl
+      const rawGcalUrl = buildGoogleCalendarUrl(ev)
+      const gcalUrl = signKey
+        ? await signTrackedRedirectUrl(
+            {
+              u: rawGcalUrl,
+              t: 'calendar',
+              s: ev.slug,
+              c: catSlug,
+              city: citySlug,
+              i: issueSlug,
+              a21: Boolean(ev.age_restricted),
+            },
+            signKey
+          )
+        : rawGcalUrl
+      const icsUrl = buildIcsDownloadUrl(ev)
       const catLabel = CATEGORY_LABELS[catSlug] || 'Community'
       const isFree = /\bfree\b/i.test(String(ev.price || ''))
       const imgUrl = ev.image_url ? absUrl(ev.image_url) : ''
@@ -282,7 +315,28 @@ export function buildNewsletterIssue({
         </tr>
       </table><!-- SENTINEL_EVENT_END -->`
     })
-    .join('\n')
+  )
+  const eventCardsHtml = eventCardsArr.join('\n')
+
+  const sponsorSlug = String(activeSponsor.business_name || 'sponsor')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60)
+  const trackedSponsorUrl = signKey
+    ? await signTrackedRedirectUrl(
+        {
+          u: activeSponsor.website,
+          t: 'sponsor',
+          s: sponsorSlug,
+          c: 'sponsor',
+          city: 'independence',
+          i: issueSlug,
+          a21: false,
+        },
+        signKey
+      )
+    : activeSponsor.website
 
   const sponsorHtml = `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 8px;background:#f2e8d5;border:1px solid #c9b794;border-left:4px solid #8b6b2e;">
@@ -293,7 +347,7 @@ export function buildNewsletterIssue({
           </div>
           ${
             activeSponsor.image_url
-              ? `<p style="margin:0 0 12px;"><a href="${escHtml(activeSponsor.website)}"><img src="${escHtml(
+              ? `<p style="margin:0 0 12px;"><a href="${escHtml(trackedSponsorUrl)}"><img src="${escHtml(
                   activeSponsor.image_url
                 )}" alt="${escHtml(
                   activeSponsor.business_name
@@ -308,7 +362,7 @@ export function buildNewsletterIssue({
           </p>
           <p style="margin:0 0 12px;">
             <a href="${escHtml(
-              activeSponsor.website
+              trackedSponsorUrl
             )}" style="display:inline-block;background:#181512;color:#f7f1e6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;padding:10px 16px;">${escHtml(
     activeSponsor.cta_label
   )}</a>

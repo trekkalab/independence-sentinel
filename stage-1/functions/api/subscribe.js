@@ -72,6 +72,7 @@ export async function onRequestPost(context) {
   }
 
   const email = sanitizeText(body.email, 160).toLowerCase()
+  const firstName = sanitizeText(body.firstName || body.first_name || '', 60).replace(/[^\p{L}\p{M}' -]/gu, '').trim()
   const rawSource = sanitizeText(body.source || 'join_page', 40).replace(/[^a-zA-Z0-9_-]/g, '')
   const source = rawSource || 'join_page'
   const smsNewsletterConsent =
@@ -117,6 +118,7 @@ export async function onRequestPost(context) {
           `UPDATE subscribers
              SET status = 'active',
                  unsubscribed_at = NULL,
+                 first_name = CASE WHEN ? != '' THEN ? ELSE first_name END,
                  sms_phone = CASE WHEN ? = 1 THEN ? ELSE sms_phone END,
                  sms_newsletter_opt_in = CASE WHEN ? = 1 THEN 1 ELSE sms_newsletter_opt_in END,
                  sms_opted_in_at = CASE WHEN ? = 1 THEN datetime('now') ELSE sms_opted_in_at END,
@@ -124,6 +126,8 @@ export async function onRequestPost(context) {
            WHERE id = ?`
         )
           .bind(
+            firstName,
+            firstName || null,
             smsNewsletterConsent ? 1 : 0,
             smsPhone || null,
             smsNewsletterConsent ? 1 : 0,
@@ -134,11 +138,12 @@ export async function onRequestPost(context) {
       } else {
         await env.DB.prepare(
           `INSERT INTO subscribers
-             (email, status, source, unsubscribe_token, preferences_json, sms_phone, sms_newsletter_opt_in, sms_opted_in_at)
-           VALUES (?, 'active', ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END)`
+             (email, first_name, status, source, unsubscribe_token, preferences_json, sms_phone, sms_newsletter_opt_in, sms_opted_in_at)
+           VALUES (?, ?, 'active', ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END)`
         )
           .bind(
             email,
+            firstName || null,
             source,
             unsubscribeToken,
             JSON.stringify(DEFAULT_CATEGORIES),
@@ -182,10 +187,10 @@ export async function onRequestPost(context) {
       body: JSON.stringify({
         From: fromEmail,
         To: email,
-        Subject: 'Welcome to The Independence Sentinel',
-        HtmlBody: buildWelcomeEmailHtml({ email, prefsUrl, smsNewsletterConsent }),
+        Subject: firstName ? `Welcome to The Independence Sentinel, ${firstName}` : 'Welcome to The Independence Sentinel',
+        HtmlBody: buildWelcomeEmailHtml({ email, firstName, prefsUrl, smsNewsletterConsent }),
         TextBody: [
-          `Welcome to The Independence Sentinel.`,
+          firstName ? `Welcome to The Independence Sentinel, ${firstName}.` : `Welcome to The Independence Sentinel.`,
           ``,
           `You are on the list for Thursday's weekend guide — eight to twelve hand-checked things worth leaving the house for in Independence, Missouri.`,
           ``,
@@ -277,7 +282,10 @@ async function verifyTurnstile(token, request, env) {
   }
 }
 
-function buildWelcomeEmailHtml({ prefsUrl, smsNewsletterConsent }) {
+function buildWelcomeEmailHtml({ firstName, prefsUrl, smsNewsletterConsent }) {
+  const headline = firstName
+    ? `Welcome, ${esc(firstName)} &mdash; you&rsquo;re on the Thursday list.`
+    : `You&rsquo;re on the Thursday list.`
   return `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:24px 12px;background:#e9dfcd;color:#181512;">
@@ -287,7 +295,7 @@ function buildWelcomeEmailHtml({ prefsUrl, smsNewsletterConsent }) {
         The Independence Sentinel &middot; Independence, Missouri
       </div>
       <h1 style="font-family:Georgia,serif;font-size:26px;margin:10px 0 14px;color:#181512;">
-        You&rsquo;re on the Thursday list.
+        ${headline}
       </h1>
       <p style="font-family:Georgia,serif;font-size:16px;line-height:1.68;color:#2a241d;margin:0 0 16px;">
         Every Thursday morning, we send the short list: eight to twelve hand-checked things worth leaving the house for in Independence this weekend, with one honest line on each.
