@@ -372,6 +372,7 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
       const prefsUrl = `${baseUrl}/preferences?email=${encodeURIComponent(
         sub.email
       )}&token=${encodeURIComponent(sub.unsubscribe_token)}`
+      const encodedToken = encodeURIComponent(sub.unsubscribe_token)
       const personalizedHtml = personalizeEmailHtml(
         payload.htmlBody,
         sub.cities_json,
@@ -380,9 +381,11 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
       )
         .replaceAll('{{UNSUBSCRIBE_URL}}', unsubUrl)
         .replaceAll('{{PREFERENCES_URL}}', prefsUrl)
+        .replaceAll('{{UNSUBSCRIBE_TOKEN}}', encodedToken)
       const personalizedText = (payload.textBody || '')
         .replaceAll('{{UNSUBSCRIBE_URL}}', unsubUrl)
         .replaceAll('{{PREFERENCES_URL}}', prefsUrl)
+        .replaceAll('{{UNSUBSCRIBE_TOKEN}}', encodedToken)
 
       return {
         From: env.FROM_EMAIL,

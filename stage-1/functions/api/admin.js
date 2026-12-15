@@ -13,6 +13,8 @@ import { validateEventImageUrl, extractEventImageFromUrl } from '../lib/extract-
 import { mirrorImageToR2 } from '../lib/mirror-image.js'
 import { submitIndexNow } from '../lib/indexnow.js'
 import { getSiteSettings, isSettingEnabled, updateSiteSetting } from '../lib/site-settings.js'
+import { fetchIndependenceWeekendWeather } from '../lib/weather.js'
+import { buildEditorialInsights, parseAnalyticsImport } from '../lib/editorial-insights.js'
 import {
   buildNewsletterIssue,
   getNextThursdayIso,
@@ -99,6 +101,7 @@ export async function onRequestGet({ request, env }) {
       directoryListings,
       sponsorships,
       featuredOrders,
+      insights,
     ] = await Promise.all([
       env.DB.prepare(`SELECT status, COUNT(*) AS count FROM subscribers GROUP BY status`).all(),
       env.DB.prepare(
@@ -204,6 +207,7 @@ export async function onRequestGet({ request, env }) {
       )
         .all()
         .catch(() => ({ results: [] })),
+      buildEditorialInsights(env).catch(() => null),
     ])
 
     const sentIssues = (issues.results || []).filter((r) => (r.recipient_count || 0) > 0)
@@ -228,7 +232,7 @@ export async function onRequestGet({ request, env }) {
       sources: (sourcesPayload && sourcesPayload.sources) || [],
       gatherSchedule:
         (sourcesPayload && sourcesPayload.schedule) ||
-        'Every other hour daytime — 7 AM to 9 PM CST (8 AM to 10 PM CDT)',
+        'Every other hour daytime — 8 AM to 8 PM CST (9 AM to 9 PM CDT)',
       settings,
       nextIssueNumber,
       nextThursdayDate: getNextThursdayIso(),
@@ -239,6 +243,7 @@ export async function onRequestGet({ request, env }) {
       directoryListings: directoryListings.results || [],
       sponsorships: sponsorships.results || [],
       featuredOrders: featuredOrders.results || [],
+      insights,
       stripeStatus: {
         secretConfigured: Boolean(env.STRIPE_SECRET_KEY && String(env.STRIPE_SECRET_KEY).trim()),
         webhookConfigured: Boolean(env.STRIPE_WEBHOOK_SECRET && String(env.STRIPE_WEBHOOK_SECRET).trim()),
@@ -753,12 +758,15 @@ export async function onRequestPost({ request, env, waitUntil }) {
         sponsorRow = null
       }
 
+      const weatherLine = await fetchIndependenceWeekendWeather()
+
       const compiled = buildNewsletterIssue({
         issueNumber,
         issueDate,
         subject: sanitizeText(body.subject || '', 160),
         previewText: sanitizeText(body.previewText || '', 240),
         introNote: sanitizeText(body.introNote || '', 2000, { allowNewlines: true }),
+        weatherLine,
         events: evRows.results || [],
         sponsor: sponsorRow,
       })
@@ -791,7 +799,100 @@ export async function onRequestPost({ request, env, waitUntil }) {
         }),
       })
       const data = await res.json().catch(() => ({}))
-      return json({ ok: res.ok, compiledMeta: { issueSlug: compiled.issueSlug, volLabel: compiled.volLabel }, ...data }, res.ok ? 200 : 502)
+
+      // Save permanent web archive mirror (/issues/<slug>) and ping IndexNow on live send
+      if (res.ok && !testEmail && !dryRun) {
+        const eventsSnapshot = JSON.stringify(
+          (evRows.results || []).map((e) => ({
+            id: e.id,
+            slug: e.slug,
+            title: e.title,
+            category_slug: e.category_slug,
+            venue: e.venue,
+          }))
+        )
+        await env.DB.prepare(
+          `INSERT INTO published_issues
+             (id, slug, issue_number, vol_label, issue_date, subject, preview_text, intro_note,
+              weather_line, html_body, events_json, sponsor_name, recipient_count)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(slug) DO UPDATE SET
+             subject = excluded.subject,
+             preview_text = excluded.preview_text,
+             intro_note = excluded.intro_note,
+             weather_line = excluded.weather_line,
+             html_body = excluded.html_body,
+             events_json = excluded.events_json,
+             sponsor_name = excluded.sponsor_name,
+             recipient_count = excluded.recipient_count,
+             sent_at = datetime('now')`
+        )
+          .bind(
+            crypto.randomUUID(),
+            compiled.issueSlug,
+            compiled.issueNumber,
+            compiled.volLabel,
+            compiled.issueDate,
+            compiled.subject,
+            compiled.previewText,
+            compiled.introNote,
+            compiled.weatherLine || null,
+            compiled.htmlBody,
+            eventsSnapshot,
+            (compiled.sponsor && compiled.sponsor.business_name) || null,
+            Number(data.sentCount || 0)
+          )
+          .run()
+          .catch((err) => console.error('published_issues archive error:', err))
+
+        queueIndexNow(waitUntil, ['/', '/issues', `/issues/${compiled.issueSlug}`])
+      }
+
+      return json({ ok: res.ok, compiledMeta: { issueSlug: compiled.issueSlug, volLabel: compiled.volLabel, webArchiveUrl: compiled.webArchiveUrl }, ...data }, res.ok ? 200 : 502)
+    }
+
+    // -----------------------------------------------------------------------
+    // Import Google Search Console / GA4 / Clarity Analytics Snapshots
+    // -----------------------------------------------------------------------
+    if (action === 'import_analytics') {
+      const source = String(body.source || '').trim().toLowerCase()
+      if (!['gsc', 'ga4', 'clarity'].includes(source)) {
+        return json({ error: 'source must be gsc, ga4, or clarity.' }, 400)
+      }
+      const parsed = parseAnalyticsImport({
+        source,
+        periodLabel: sanitizeText(body.periodLabel || '', 120),
+        csvText: typeof body.csvText === 'string' ? body.csvText.slice(0, 120000) : '',
+        summaryOverrides: body.summaryOverrides && typeof body.summaryOverrides === 'object' ? body.summaryOverrides : undefined,
+        notes: sanitizeText(body.notes || '', 400),
+      })
+
+      const id = crypto.randomUUID()
+      await env.DB.prepare(
+        `INSERT INTO analytics_snapshots
+           (id, source, period_label, summary_json, top_queries_json, top_pages_json, notes, imported_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          id,
+          parsed.source,
+          parsed.periodLabel,
+          JSON.stringify(parsed.summary),
+          JSON.stringify(parsed.topQueries),
+          JSON.stringify(parsed.topPages),
+          parsed.notes || null,
+          reviewer
+        )
+        .run()
+
+      return json({
+        ok: true,
+        id,
+        source: parsed.source,
+        summary: parsed.summary,
+        queriesImported: parsed.topQueries.length,
+        pagesImported: parsed.topPages.length,
+      })
     }
 
     // -----------------------------------------------------------------------

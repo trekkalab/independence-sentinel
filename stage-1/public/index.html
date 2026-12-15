@@ -1184,6 +1184,13 @@
               </div>
             </article>
           </div>
+          <div id="weekend-carousel-controls" hidden style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--sentinel-paper-warm);border:1px solid var(--sentinel-rule-soft);font-family:var(--sentinel-font-sans);font-size:12px;">
+            <span id="weekend-carousel-status" style="font-weight:700;color:var(--sentinel-ink-muted);letter-spacing:0.08em;text-transform:uppercase;">Showing upcoming events</span>
+            <span style="display:inline-flex;gap:8px;align-items:center;">
+              <button id="weekend-prev" type="button" class="jump-pill" style="cursor:pointer;">&larr; Prev</button>
+              <button id="weekend-next" type="button" class="jump-pill is-accent" style="cursor:pointer;">Next &rarr;</button>
+            </span>
+          </div>
         </div>
 
         <!-- Step 90: Structured HTML Schedule Table (clickable anchors to each card) -->
@@ -1287,7 +1294,7 @@
           <div class="about-block">
             <h2>Who Owns The Independence Sentinel?</h2>
             <p>
-              <strong>The Independence Sentinel</strong> is locally published in <strong>Independence, Missouri</strong> by the owners of <a href="https://threetrailslofts.com" target="_blank" rel="noopener">Three Trails Lofts</a> on the Square. Our own businesses appear only in spots clearly marked &ldquo;Sponsor.&rdquo; Nobody pays to be an editorial pick, including us.
+              <strong>The Independence Sentinel</strong> is locally published in <strong>Independence, Missouri</strong> by the owners of <a href="https://threetrailslofts.com" target="_blank" rel="noopener">Three Trails Lofts</a> and <a href="https://sentinelroom.com" target="_blank" rel="noopener">The Sentinel Room</a> on the Square. Editorial picks are never for sale &mdash; nobody pays to be chosen as an editorial pick, including us. Paid placements and our own businesses are always clearly labeled &ldquo;Sponsor&rdquo; or &ldquo;Sponsored Event.&rdquo;
             </p>
           </div>
         </div>
@@ -1317,6 +1324,8 @@
         </p>
         <nav aria-label="Footer navigation" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-family:var(--sentinel-font-sans);font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">
           <a href="/join">Subscribe Free</a>
+          <a href="/issues">Past Editions</a>
+          <a href="/advertise">Sponsor</a>
           <a href="/submit">Submit an Event</a>
           <a href="/preferences">Event Preferences</a>
           <a href="/privacy">Privacy Policy</a>
@@ -1331,7 +1340,9 @@
 
     </main>
   </div>
+  <script src="/img-fallback.js" defer></script>
   <script src="/share.js" defer></script>
-  <script src="/pwa.js" defer></script>
+  <script src="/home-carousel.js?v=20261215a" defer></script>
+  <script src="/pwa.js?v=20261215b" defer></script>
 </body>
 </html>

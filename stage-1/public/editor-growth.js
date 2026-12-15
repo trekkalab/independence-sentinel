@@ -1223,11 +1223,303 @@
     container.appendChild(foCard)
   }
 
+  /* =========================================================================
+     6. UNIFIED INSIGHTS TAB (GSC · GA4 · CLARITY · READER POLL · SPONSOR PROOF)
+     ========================================================================= */
+  function renderInsightsTab(ctx) {
+    var container = ctx.tabContent
+    var ins = (ctx.state && ctx.state.insights) || {}
+    var poll = ins.poll || { totalVotes: 0, spotOn: 0, good: 0, tooQuiet: 0, spotOnPct: 0, positivePct: 0, recentComments: [], rankedCategories: [] }
+    var analytics = ins.analytics || { recentSnapshots: [], trendingQueries: [], topPages: [] }
+    var active = Boolean(ins.learningActive)
+    var threshold = ins.learningThreshold || 10
+
+    // 1. Reader Poll & Automatic Selection Learning Loop Card
+    var pollCard = el(
+      'div',
+      {
+        className: 'card',
+        style: 'border-top:3px solid ' + (active ? '#1f5c35' : '#8b6b2e') + ';',
+      },
+      [
+        el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;' }, [
+          el('div', {}, [
+            el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;' }, [
+              el('h3', { textContent: 'Reader Poll & Automatic Gatherer Learning Loop' }),
+              el('span', {
+                className: 'badge ' + (active ? 'ok' : 'warn'),
+                textContent: active
+                  ? 'LEARNING LOOP ACTIVE'
+                  : 'COLLECTING BASELINE (' + poll.totalVotes + ' / ' + threshold + ' POLL VOTES)',
+              }),
+            ]),
+            el('p', {
+              className: 'meta',
+              style: 'margin:6px 0 0;',
+              textContent:
+                'Every Thursday email includes a 1-click poll (Spot On / Good / Too Quiet). Once 10+ votes or GSC/GA4 analytics are collected, our AI event gatherer automatically prioritizes the categories, cities, and topics readers rate and search for most.',
+            }),
+          ]),
+        ]),
+        el(
+          'div',
+          {
+            style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px;',
+          },
+          [
+            el('div', { className: 'stat-card' }, [
+              el('div', { className: 'stat-num', textContent: String(poll.totalVotes) }),
+              el('div', { className: 'stat-lbl', textContent: 'Total Poll Votes' }),
+            ]),
+            el('div', { className: 'stat-card' }, [
+              el('div', { className: 'stat-num', textContent: poll.spotOnPct + '%' }),
+              el('div', { className: 'stat-lbl', textContent: 'Spot On (' + poll.spotOn + ')' }),
+            ]),
+            el('div', { className: 'stat-card' }, [
+              el('div', { className: 'stat-num', textContent: poll.positivePct + '%' }),
+              el('div', { className: 'stat-lbl', textContent: 'Positive (Spot On + Good)' }),
+            ]),
+            el('div', { className: 'stat-card' }, [
+              el('div', { className: 'stat-num', textContent: String(poll.tooQuiet) }),
+              el('div', { className: 'stat-lbl', textContent: 'Too Quiet' }),
+            ]),
+          ]
+        ),
+        ins.gathererHint
+          ? el('div', {
+              className: 'meta',
+              style: 'margin-top:12px;padding:10px 12px;background:var(--sentinel-paper-warm);border-left:3px solid var(--sentinel-brass);',
+              textContent: 'Active Gatherer Guidance: ' + ins.gathererHint,
+            })
+          : null,
+      ]
+    )
+
+    if (poll.recentComments && poll.recentComments.length > 0) {
+      pollCard.appendChild(
+        el('div', {
+          style: 'margin-top:14px;font-family:var(--sentinel-font-sans);font-size:11.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--sentinel-brass-deep);',
+          textContent: 'Recent Reader Comments',
+        })
+      )
+      poll.recentComments.forEach(function (c) {
+        pollCard.appendChild(
+          el('div', {
+            className: 'meta',
+            style: 'padding:6px 0;border-bottom:1px solid var(--sentinel-rule-hairline);',
+            textContent: '[' + c.rating.toUpperCase() + ' · ' + c.issueSlug + '] "' + c.comment + '"',
+          })
+        )
+      })
+    }
+    container.appendChild(pollCard)
+
+    // 2. Import Google Search Console, GA4 & Microsoft Clarity Data
+    var srcSel = makeSelect(
+      [
+        ['gsc', 'Google Search Console (Queries.csv or Pages.csv)'],
+        ['ga4', 'Google Analytics 4 (Pages / Engagement CSV)'],
+        ['clarity', 'Microsoft Clarity (Summary UX Metrics)'],
+      ],
+      'gsc'
+    )
+    var periodIn = el('input', {
+      type: 'text',
+      className: 'input',
+      value: 'Last 28 days (' + new Date().toISOString().slice(0, 10) + ')',
+    })
+    var csvIn = el('textarea', {
+      className: 'input',
+      rows: '5',
+      placeholder:
+        'Paste exported CSV rows directly from Google Search Console (Top queries,Clicks,Impressions,CTR,Position) or GA4, OR leave blank for Clarity manual summary below...',
+    })
+    var fileIn = el('input', {
+      type: 'file',
+      accept: '.csv,text/csv,text/plain',
+      className: 'input',
+    })
+    fileIn.addEventListener('change', function () {
+      var f = fileIn.files && fileIn.files[0]
+      if (!f) return
+      var reader = new FileReader()
+      reader.onload = function () {
+        csvIn.value = String(reader.result || '').slice(0, 110000)
+      }
+      reader.readAsText(f)
+    })
+    var claritySessionsIn = el('input', { type: 'number', className: 'input', placeholder: 'e.g. 420' })
+    var clarityScrollIn = el('input', { type: 'number', className: 'input', placeholder: 'e.g. 68' })
+    var notesIn = el('input', {
+      type: 'text',
+      className: 'input',
+      placeholder: 'Optional editorial takeaway or sponsor note',
+    })
+
+    var importCard = el('div', { className: 'card' }, [
+      el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;' }, [
+        el('h3', { textContent: 'Import Google Search Console, GA4 & Microsoft Clarity Data' }),
+        el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;' }, [
+          el('a', {
+            href: 'https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain%3Aindependencesentinel.com',
+            target: '_blank',
+            rel: 'noopener',
+            className: 'btn secondary',
+            style: 'text-decoration:none;',
+            textContent: 'Open Search Console ↗',
+          }),
+          el('a', {
+            href: 'https://analytics.google.com/',
+            target: '_blank',
+            rel: 'noopener',
+            className: 'btn secondary',
+            style: 'text-decoration:none;',
+            textContent: 'Open GA4 ↗',
+          }),
+          el('a', {
+            href: 'https://clarity.microsoft.com/projects/view/zt8yjwy2i6/dashboard',
+            target: '_blank',
+            rel: 'noopener',
+            className: 'btn secondary',
+            style: 'text-decoration:none;',
+            textContent: 'Open Clarity ↗',
+          }),
+        ]),
+      ]),
+      el('p', {
+        className: 'meta',
+        style: 'margin:8px 0 12px;',
+        textContent:
+          'Export CSV from Google Search Console or GA4 and drop/paste it below. Imported queries & top event pages automatically guide future event gathering and populate your Sponsor Proof card.',
+      }),
+      el('div', { className: 'edit-row' }, [
+        fieldBox('Data Source', srcSel),
+        fieldBox('Period Label', periodIn),
+        fieldBox('Upload CSV File (Optional)', fileIn),
+      ]),
+      el('div', { style: 'margin-top:10px;' }, [fieldBox('Paste CSV Data (GSC or GA4)', csvIn)]),
+      el('div', { className: 'edit-row', style: 'margin-top:10px;' }, [
+        fieldBox('Clarity Sessions (Optional)', claritySessionsIn),
+        fieldBox('Clarity Avg Scroll % (Optional)', clarityScrollIn),
+        fieldBox('Notes', notesIn),
+      ]),
+      el('div', { className: 'actions' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn',
+          textContent: 'Import Analytics Snapshot',
+          onClick: async function () {
+            var overrides = {}
+            if (claritySessionsIn.value) overrides.sessions = Number(claritySessionsIn.value)
+            if (clarityScrollIn.value) overrides.scrollDepthPct = Number(clarityScrollIn.value)
+            var r = await ctx.apiPost({
+              action: 'import_analytics',
+              source: srcSel.value,
+              periodLabel: periodIn.value,
+              csvText: csvIn.value,
+              summaryOverrides: Object.keys(overrides).length > 0 ? overrides : undefined,
+              notes: notesIn.value,
+            })
+            if (r) {
+              ctx.showMsg(
+                'Imported ' +
+                  r.source.toUpperCase() +
+                  ' snapshot (' +
+                  (r.queriesImported || 0) +
+                  ' queries, ' +
+                  (r.pagesImported || 0) +
+                  ' pages)!'
+              )
+              ctx.apiGet()
+            }
+          },
+        }),
+      ]),
+    ])
+    container.appendChild(importCard)
+
+    // 3. Auto-Generated Sponsor Proof Card
+    var pitchBox = el('textarea', {
+      className: 'draft-box',
+      readonly: true,
+      style: 'min-height:150px;',
+    })
+    pitchBox.value = ins.sponsorPitchText || 'No metrics collected yet.'
+
+    var copyPitchBtn = el('button', {
+      type: 'button',
+      className: 'btn secondary',
+      textContent: 'Copy Sponsor Proof Summary',
+      onClick: function () {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(pitchBox.value).catch(function () {})
+        }
+        copyPitchBtn.textContent = 'Copied to Clipboard ✓'
+        setTimeout(function () {
+          copyPitchBtn.textContent = 'Copy Sponsor Proof Summary'
+        }, 2200)
+      },
+    })
+
+    container.appendChild(
+      el('div', { className: 'card' }, [
+        el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;' }, [
+          el('h3', { textContent: 'Auto-Generated Sponsor Proof & Pitch Summary' }),
+          copyPitchBtn,
+        ]),
+        pitchBox,
+      ])
+    )
+
+    // 4. Trending GSC Queries & Recent Snapshots
+    if ((analytics.trendingQueries && analytics.trendingQueries.length > 0) || (analytics.recentSnapshots && analytics.recentSnapshots.length > 0)) {
+      var histCard = el('div', { className: 'card' }, [
+        el('h3', { style: 'margin-bottom:8px;', textContent: 'Imported Search Queries & Analytics History' }),
+      ])
+      if (analytics.trendingQueries && analytics.trendingQueries.length > 0) {
+        analytics.trendingQueries.forEach(function (q) {
+          histCard.appendChild(
+            el('div', {
+              className: 'meta',
+              style: 'padding:5px 0;border-bottom:1px solid var(--sentinel-rule-hairline);',
+              textContent:
+                'Query: "' +
+                q.query +
+                '" · ' +
+                q.clicks +
+                ' clicks · ' +
+                q.impressions +
+                ' impressions · Pos ' +
+                q.position,
+            })
+          )
+        })
+      }
+      ;(analytics.recentSnapshots || []).forEach(function (sn) {
+        histCard.appendChild(
+          el('div', {
+            className: 'meta',
+            style: 'padding:6px 0;border-bottom:1px solid var(--sentinel-rule-hairline);font-weight:700;',
+            textContent:
+              '[' +
+              sn.source.toUpperCase() +
+              '] ' +
+              sn.periodLabel +
+              ' · ' +
+              JSON.stringify(sn.summary),
+          })
+        )
+      })
+      container.appendChild(histCard)
+    }
+  }
+
   window.SentinelEditorGrowth = {
     renderComposeTab: renderComposeTab,
     renderFacebookTab: renderFacebookTab,
     renderGroupsTab: renderGroupsTab,
     renderDirectoryTab: renderDirectoryTab,
     renderSponsorshipsTab: renderSponsorshipsTab,
+    renderInsightsTab: renderInsightsTab,
   }
 })()

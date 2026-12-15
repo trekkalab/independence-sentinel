@@ -28,78 +28,130 @@
   min-width: 0;
 }
 
-/* Floating field wrapper: input MUST precede label and carry placeholder=" " */
+/* Floating field wrapper (WS Form notched top-border style):
+   input MUST precede label and carry placeholder=" " */
 .field-float {
   position: relative;
   display: block;
 }
 
 .field-float input,
-.field-float textarea {
+.field-float textarea,
+.field-float select {
   width: 100%;
-  min-height: 54px;
-  padding: 22px 14px 8px;
-  border: 1px solid var(--sentinel-rule-medium);
+  min-height: 52px;
+  padding: 15px 14px 13px;
+  border: 1.5px solid var(--sentinel-rule-medium);
   background-color: var(--sentinel-paper-bright);
   color: var(--sentinel-ink-black);
   font-family: var(--sentinel-font-sans);
   font-size: 16px; /* Step 136: >= 16px prevents iOS Safari zoom */
   line-height: 1.4;
-  border-radius: 2px;
+  border-radius: 3px;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.field-float select {
+  appearance: auto;
+  cursor: pointer;
 }
 
 .field-float textarea {
   min-height: 112px;
-  padding-top: 26px;
+  padding-top: 16px;
   resize: vertical;
 }
 
 .field-float label {
   position: absolute;
-  left: 14px;
-  top: 16px;
-  right: 14px;
+  left: 12px;
+  top: 15px;
+  max-width: calc(100% - 24px);
+  padding: 0 5px;
   font-family: var(--sentinel-font-sans);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.3;
   color: #575046; /* >= 7:1 contrast on #fffdf8 (WCAG AAA) */
+  background: transparent;
   pointer-events: none;
-  transform-origin: left top;
-  transition: transform 0.16s ease, top 0.16s ease, color 0.16s ease, font-weight 0.16s ease;
+  transform-origin: left center;
+  transition:
+    top 0.16s ease,
+    left 0.16s ease,
+    font-size 0.16s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Float up on focus, non-empty value, or browser autofill */
+/* Float cleanly into the top border line (WS Form notched-border cutout) */
 .field-float input:focus + label,
 .field-float input:not(:placeholder-shown) + label,
+.field-float input[type="date"] + label,
 .field-float input:autofill + label,
 .field-float input:-webkit-autofill + label,
 .field-float textarea:focus + label,
 .field-float textarea:not(:placeholder-shown) + label,
 .field-float textarea:autofill + label,
 .field-float textarea:-webkit-autofill + label,
+.field-float select + label,
 .field-float.always-raised label {
-  top: 7px;
-  transform: scale(0.78);
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  top: -9px;
+  left: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #5f4718; /* High-contrast antique brass on #fffdf8 (>= 7:1) */
+  line-height: 1.2;
+  padding: 1px 6px;
+  color: #5f4718; /* High-contrast antique brass (>= 7:1) */
+  background: linear-gradient(
+    180deg,
+    var(--sentinel-paper-email) 0%,
+    var(--sentinel-paper-email) 48%,
+    var(--sentinel-paper-bright) 52%,
+    var(--sentinel-paper-bright) 100%
+  );
+  border-radius: 2px;
+}
+
+/* When nested inside a bright white panel (e.g. /advertise card), match panel background cleanly */
+.adv-panel .field-float input:focus + label,
+.adv-panel .field-float input:not(:placeholder-shown) + label,
+.adv-panel .field-float input[type="date"] + label,
+.adv-panel .field-float textarea:focus + label,
+.adv-panel .field-float textarea:not(:placeholder-shown) + label,
+.adv-panel .field-float select + label,
+.adv-panel .field-float.always-raised label {
+  background: var(--sentinel-paper-bright);
+}
+
+.consent-card .field-float input:focus + label,
+.consent-card .field-float input:not(:placeholder-shown) + label,
+.consent-card .field-float.always-raised label {
+  background: linear-gradient(
+    180deg,
+    var(--sentinel-paper-warm) 0%,
+    var(--sentinel-paper-warm) 48%,
+    var(--sentinel-paper-bright) 52%,
+    var(--sentinel-paper-bright) 100%
+  );
 }
 
 .field-float input:focus,
-.field-float textarea:focus {
+.field-float textarea:focus,
+.field-float select:focus {
   outline: none;
   border-color: var(--sentinel-brass);
-  box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.24);
+  box-shadow: 0 0 0 3px rgba(139, 107, 46, 0.22);
 }
 
 .field-float input[aria-invalid="true"],
-.field-float textarea[aria-invalid="true"] {
+.field-float textarea[aria-invalid="true"],
+.field-float select[aria-invalid="true"] {
   border-color: #a63421;
   box-shadow: 0 0 0 2px rgba(166, 52, 33, 0.16);
 }

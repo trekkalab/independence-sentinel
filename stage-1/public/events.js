@@ -62,21 +62,65 @@
   var searchInput = document.getElementById('events-search')
   var featuredOnly = document.getElementById('featured-only')
   var freeOnly = document.getElementById('free-only')
+  var savedOnly = document.getElementById('saved-only')
+  var savedOnlyLabel = document.getElementById('saved-only-label')
+  var sharePlanBtn = document.getElementById('btn-share-plan')
   var clearBtn = document.getElementById('btn-clear-filters')
   var shareViewBtn = document.getElementById('btn-share-view')
   var chips = Array.prototype.slice.call(document.querySelectorAll('.cat-chip'))
   var cityBtns = Array.prototype.slice.call(document.querySelectorAll('.city-chip'))
   var areaBtns = Array.prototype.slice.call(document.querySelectorAll('.area-chip[data-area]'))
   var areasGroup = document.getElementById('independence-areas-group')
-  var timeBtns = Array.prototype.slice.call(document.querySelectorAll('.time-pill'))
+  var timeBtns = Array.prototype.slice.call(document.querySelectorAll('.time-pill[data-timeframe]'))
 
   if (!board) return
 
+  var SAVED_STORAGE_KEY = 'sentinel_saved_events_v1'
   var allEvents = []
   var activeCategory = ''
   var activeCity = ''
   var activeArea = ''
   var activeTimeframe = 'all'
+  var sharedPlanSlugs = null
+
+  function loadSavedSlugs() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(SAVED_STORAGE_KEY) || '[]')
+      return Array.isArray(raw) ? raw.filter(Boolean) : []
+    } catch (_e) {
+      return []
+    }
+  }
+
+  function saveSavedSlugs(arr) {
+    try {
+      localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(arr))
+    } catch (_e) {}
+  }
+
+  var savedSlugs = loadSavedSlugs()
+
+  function updateSavedUi() {
+    var count = sharedPlanSlugs ? sharedPlanSlugs.length : savedSlugs.length
+    if (savedOnlyLabel) {
+      savedOnlyLabel.textContent = sharedPlanSlugs
+        ? 'Shared Plan (' + count + ')'
+        : 'My Saved Plan (' + count + ')'
+    }
+    if (sharePlanBtn) {
+      sharePlanBtn.hidden = count === 0
+    }
+  }
+
+  function toggleSavedSlug(slug) {
+    sharedPlanSlugs = null
+    var idx = savedSlugs.indexOf(slug)
+    if (idx === -1) savedSlugs.push(slug)
+    else savedSlugs.splice(idx, 1)
+    saveSavedSlugs(savedSlugs)
+    updateSavedUi()
+    render()
+  }
 
   function track(name, meta) {
     if (typeof window.sentinelTrack === 'function') {
@@ -134,6 +178,9 @@
     var todayTime = Date.parse(todayIso + 'T12:00:00Z')
     var diffDays = Math.round((evTime - todayTime) / 86400000)
 
+    if (activeTimeframe === 'today') {
+      return diffDays === 0
+    }
     if (activeTimeframe === 'week') {
       return diffDays >= -1 && diffDays <= 7
     }
@@ -153,16 +200,23 @@
     var q = (params.get('q') || '').trim()
     var free = params.get('free') === '1'
     var picks = params.get('picks') === '1' || params.get('featured') === '1'
+    var savedParam = (params.get('saved') || '').trim()
 
     activeCategory = CATEGORY_LABELS[cat] ? cat : ''
     activeCity = CITY_LABELS[city] ? city : ''
     activeArea =
       (!activeCity || activeCity === 'independence') && AREA_MATCHERS[area] ? area : ''
-    activeTimeframe = time === 'weekend' || time === 'week' ? time : 'all'
+    activeTimeframe = time === 'today' || time === 'weekend' || time === 'week' ? time : 'all'
+
+    if (savedParam) {
+      sharedPlanSlugs = savedParam.split(',').map(function (s) { return s.trim() }).filter(Boolean)
+      if (savedOnly) savedOnly.checked = true
+    }
 
     if (searchInput) searchInput.value = q
     if (freeOnly) freeOnly.checked = free
     if (featuredOnly) featuredOnly.checked = picks
+    updateSavedUi()
     syncControlStates()
   }
 
@@ -424,6 +478,17 @@
       verifyAction.textContent = 'Verify 21+ \u2192'
       actions.appendChild(verifyAction)
     } else {
+      var saveBtn = document.createElement('button')
+      saveBtn.type = 'button'
+      saveBtn.className = 'card-action-btn'
+      var isSaved = savedSlugs.indexOf(ev.slug) !== -1
+      saveBtn.textContent = isSaved ? '\u2605 Saved' : '\u2606 Save'
+      saveBtn.setAttribute('aria-pressed', isSaved ? 'true' : 'false')
+      saveBtn.addEventListener('click', function () {
+        toggleSavedSlug(ev.slug)
+      })
+      actions.appendChild(saveBtn)
+
       var shareBtn = document.createElement('button')
       shareBtn.type = 'button'
       shareBtn.className = 'card-action-btn'
@@ -437,15 +502,12 @@
       )
       actions.appendChild(shareBtn)
 
-      var icsHref = buildIcsDataUrl(ev, detailFullUrl)
-      if (icsHref) {
-        var icsLink = document.createElement('a')
-        icsLink.href = icsHref
-        icsLink.download = (ev.slug || 'event') + '.ics'
-        icsLink.textContent = '+ Calendar'
-        icsLink.setAttribute('data-track-event', 'event_calendar_add')
-        actions.appendChild(icsLink)
-      }
+      var icsLink = document.createElement('a')
+      icsLink.href = '/api/calendar/' + encodeURIComponent(ev.slug) + '.ics'
+      icsLink.download = (ev.slug || 'event') + '.ics'
+      icsLink.textContent = '+ Calendar'
+      icsLink.setAttribute('data-track-event', 'event_calendar_add')
+      actions.appendChild(icsLink)
 
       if (ev.venue) {
         var dirLink = document.createElement('a')
@@ -475,8 +537,11 @@
     var query = ((searchInput && searchInput.value) || '').trim().toLowerCase()
     var onlyFeatured = Boolean(featuredOnly && featuredOnly.checked)
     var onlyFree = Boolean(freeOnly && freeOnly.checked)
+    var onlySaved = Boolean(savedOnly && savedOnly.checked)
+    var activeSavedList = sharedPlanSlugs || savedSlugs
 
     var filtered = allEvents.filter(function (ev) {
+      if (onlySaved && activeSavedList.indexOf(ev.slug) === -1) return false
       if (activeCategory && ev.category_slug !== activeCategory) return false
       if (onlyFeatured && !ev.featured_in_newsletter) return false
       if (onlyFree && !isFreePrice(ev.price)) return false
@@ -495,6 +560,7 @@
 
     if (countEl) {
       var parts = [filtered.length + (filtered.length === 1 ? ' event' : ' events')]
+      if (onlySaved) parts.push(sharedPlanSlugs ? 'shared weekend plan' : 'saved weekend plan')
       if (activeCity) parts.push(CITY_LABELS[activeCity] || activeCity)
       if (onlyFree) parts.push('free only')
       if (activeCategory) parts.push(CATEGORY_LABELS[activeCategory] || activeCategory)
@@ -593,15 +659,56 @@
       render()
     })
   }
+  if (savedOnly) {
+    savedOnly.addEventListener('change', function () {
+      if (!savedOnly.checked) sharedPlanSlugs = null
+      updateSavedUi()
+      track('event_filter_used', { filter: 'saved_plan', value: String(savedOnly.checked) })
+      render()
+    })
+  }
+  if (sharePlanBtn) {
+    sharePlanBtn.addEventListener('click', function () {
+      var slugs = sharedPlanSlugs || savedSlugs
+      if (!slugs || slugs.length === 0) return
+      var planUrl =
+        window.location.origin + '/events?saved=' + encodeURIComponent(slugs.join(','))
+      var matched = allEvents.filter(function (e) {
+        return slugs.indexOf(e.slug) !== -1
+      })
+      var summary =
+        'Our Independence Weekend Plan (' +
+        matched.length +
+        ' picks): ' +
+        matched
+          .slice(0, 5)
+          .map(function (e) {
+            return e.title + ' (' + (e.date_display || e.start_date) + ')'
+          })
+          .join(' · ')
+      if (typeof window.sentinelShare === 'function') {
+        window.sentinelShare(sharePlanBtn, planUrl, 'My Independence Weekend Plan', summary)
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(planUrl).catch(function () {})
+        sharePlanBtn.textContent = 'Plan Link Copied ✓'
+        setTimeout(function () {
+          sharePlanBtn.textContent = 'Share My Plan'
+        }, 2200)
+      }
+    })
+  }
   if (clearBtn) {
     clearBtn.addEventListener('click', function () {
       activeCategory = ''
       activeCity = ''
       activeArea = ''
       activeTimeframe = 'all'
+      sharedPlanSlugs = null
       if (searchInput) searchInput.value = ''
       if (freeOnly) freeOnly.checked = false
       if (featuredOnly) featuredOnly.checked = false
+      if (savedOnly) savedOnly.checked = false
+      updateSavedUi()
       syncControlStates()
       render()
     })

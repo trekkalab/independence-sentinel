@@ -562,6 +562,7 @@
           <input id="events-search" class="search-input" type="search" placeholder="Search events, venues, cities, or parks..." aria-label="Search events" />
           <div class="time-group" role="group" aria-label="Filter by timeframe">
             <button type="button" class="time-pill is-active" data-timeframe="all" aria-pressed="true">All</button>
+            <button type="button" class="time-pill" data-timeframe="today" aria-pressed="false">Today</button>
             <button type="button" class="time-pill" data-timeframe="weekend" aria-pressed="false">This Weekend</button>
             <button type="button" class="time-pill" data-timeframe="week" aria-pressed="false">Next 7 Days</button>
           </div>
@@ -574,6 +575,11 @@
               <input id="featured-only" type="checkbox" />
               <span>Thursday&rsquo;s Picks</span>
             </label>
+            <label class="featured-check" for="saved-only">
+              <input id="saved-only" type="checkbox" />
+              <span id="saved-only-label">My Saved Plan (0)</span>
+            </label>
+            <button id="btn-share-plan" type="button" class="time-pill" hidden>Share My Plan</button>
           </div>
         </div>
 
@@ -659,6 +665,8 @@
       <footer class="colophon">
         <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">
           <a href="/">Home</a>
+          <a href="/issues">Past Editions</a>
+          <a href="/advertise">Sponsor</a>
           <a href="/join">Subscribe Free</a>
           <a href="/submit">Submit an Event</a>
           <a href="/preferences">Event Preferences</a>
@@ -673,7 +681,7 @@
   <script src="/img-fallback.js" defer></script>
   <script src="/share.js" defer></script>
   <script src="/age-gate.js?v=20261215c" defer></script>
-  <script src="/events.js?v=20261215g" defer></script>
-  <script src="/pwa.js" defer></script>
+  <script src="/events.js?v=20261215h" defer></script>
+  <script src="/pwa.js?v=20261215b" defer></script>
 </body>
 </html>

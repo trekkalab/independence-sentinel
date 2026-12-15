@@ -8,6 +8,8 @@
  * - Related upcoming events for hub-and-spoke internal linking (Trekka Summit Steps 2 & 4)
  */
 
+import { buildGoogleCalendarUrl, buildIcsDownloadUrl } from '../lib/calendar-links.js'
+
 const SITE_ORIGIN = 'https://independencesentinel.com'
 
 const CATEGORY_LABELS = {
@@ -359,11 +361,8 @@ function renderEventHtml(ev, related) {
             <div class="action-bar">
               <a class="act-btn" href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer" data-track-event="event_source_click">Official Details &rarr;</a>
               <button type="button" class="act-btn secondary" data-share-btn data-share-url="${escAttr(canonicalUrl)}" data-share-title="${escAttr(ev.title)}" data-share-text="${escAttr(shareText)}">Share Event</button>
-              ${
-                icsHref
-                  ? `<a class="act-btn secondary" href="${escAttr(icsHref)}" download="${escAttr(ev.slug)}.ics" data-track-event="event_calendar_add">+ Calendar</a>`
-                  : ''
-              }
+              <a class="act-btn secondary" href="${escAttr(buildGoogleCalendarUrl(ev))}" target="_blank" rel="noopener noreferrer" data-track-event="event_calendar_google">+ Google Calendar</a>
+              <a class="act-btn secondary" href="${escAttr(buildIcsDownloadUrl(ev))}" download="${escAttr(ev.slug)}.ics" data-track-event="event_calendar_add">+ Apple / Outlook (.ics)</a>
               <a class="act-btn secondary" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer" data-track-event="event_directions_click">Directions</a>
             </div>
           </div>

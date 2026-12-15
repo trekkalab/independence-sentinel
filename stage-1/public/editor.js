@@ -836,7 +836,11 @@
       renderSourcesTab()
       return
     } else if (activeTab === 'ux') {
-      renderUxInsightsTab()
+      if (growth && growth.renderInsightsTab) {
+        growth.renderInsightsTab(growthCtx)
+      } else {
+        renderUxInsightsTab()
+      }
       return
     }
 
