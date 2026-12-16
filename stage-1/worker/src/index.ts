@@ -179,7 +179,7 @@ export default {
         }
         const ev = await env.DB.prepare(
           `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
-                  image_url, description, sentinel_take, age_restricted, fb_post_id
+                  image_url, description, sentinel_take, age_restricted, featured_in_newsletter, fb_post_id
              FROM events
             WHERE id = ?
             LIMIT 1`

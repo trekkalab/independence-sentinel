@@ -27,6 +27,7 @@ export interface EventForFacebook {
   description?: string | null
   sentinel_take?: string | null
   age_restricted?: number | null
+  featured_in_newsletter?: number | null
   fb_post_id?: string | null
 }
 
@@ -39,6 +40,28 @@ const CATEGORY_HASHTAGS: Record<string, string> = {
   music: '#IndependenceMO #LiveMusic #EasternJacksonCounty',
   history: '#IndependenceMO #LocalHistory #HistoricIndependence',
   schools: '#IndependenceMO #LocalSchools #EasternJacksonCounty',
+}
+
+const CATEGORY_ENGAGEMENT_PROMPTS: Record<string, string> = {
+  music: 'Tag the friend who owes you a live music night out — who is going?',
+  'food-markets': 'Who are you bringing with you? Tag a friend who never misses good local food.',
+  family: 'Know a local family looking for weekend plans? Share this with them!',
+  outdoors: 'Who is getting outside this weekend? Tag your walking or park buddy below.',
+  'arts-culture': 'Tag someone who loves local art and a real night out in the community.',
+  history: 'Have you visited this spot before? Tell us your favorite part in the comments!',
+  schools: 'Tag a parent, neighbor, or alum to cheer our local students on!',
+  community: 'Who are you bringing with you? Tag a neighbor who needs a reason to get out of the house.',
+}
+
+function detectCityLabel(ev: EventForFacebook): string {
+  const hay = `${ev.venue || ''} ${ev.title || ''}`.toLowerCase()
+  if (/blue springs/.test(hay)) return 'Blue Springs'
+  if (/lee'?s summit/.test(hay)) return "Lee's Summit"
+  if (/sugar creek/.test(hay)) return 'Sugar Creek'
+  if (/grain valley/.test(hay)) return 'Grain Valley'
+  if (/raytown/.test(hay)) return 'Raytown'
+  if (/oak grove/.test(hay)) return 'Oak Grove'
+  return 'Independence'
 }
 
 export function isFacebookConfigured(env: FacebookEnv): boolean {
@@ -75,22 +98,52 @@ async function resolvePageAccessToken(pageId: string, rawToken: string): Promise
   return rawToken
 }
 
-export function buildFacebookPostMessage(ev: EventForFacebook): string {
+export function buildFacebookPostMessage(
+  ev: EventForFacebook,
+  baseUrl = 'https://independencesentinel.com',
+  includeLinks = false
+): string {
+  const cleanBase = baseUrl.replace(/\/$/, '')
+  const city = detectCityLabel(ev)
+  const isFree = /\bfree\b/i.test(String(ev.price || ''))
+  const isThursdayPick = Number(ev.featured_in_newsletter) === 1
+  const cat = ev.category_slug || 'community'
+
+  // Scroll-stopping hook above Facebook's "See more" fold
+  const hookPrefix = isThursdayPick
+    ? `★ THURSDAY PICK${isFree ? ' · FREE' : ''} IN ${city.toUpperCase()}`
+    : `${isFree ? 'FREE ' : ''}LOCAL EVENT · ${city.toUpperCase()}`
+
   const lines: string[] = []
-  lines.push(`${ev.title}${ev.age_restricted ? ' (21+)' : ''}`)
-  lines.push(`When: ${ev.date_display || ev.start_date}`)
-  lines.push(`Where: ${ev.venue}${ev.price ? ` · ${ev.price}` : ''}`)
+  lines.push(`${hookPrefix}: ${ev.title}${ev.age_restricted ? ' (21+)' : ''}`)
+
   const take = String(ev.sentinel_take || '').trim()
   const desc = String(ev.description || '').trim()
   if (take) {
     lines.push('')
-    lines.push(`The Sentinel's Take: ${take}`)
+    lines.push(`“${take}” — The Sentinel`)
   } else if (desc) {
     lines.push('')
-    lines.push(desc.slice(0, 260))
+    lines.push(desc.slice(0, 240))
   }
+
   lines.push('')
-  lines.push(CATEGORY_HASHTAGS[ev.category_slug || 'community'] || '#IndependenceMO #EasternJacksonCounty')
+  lines.push(`📅 ${ev.date_display || ev.start_date}`)
+  lines.push(`📍 ${ev.venue}${ev.price ? ` · ${ev.price}` : ''}`)
+  lines.push('')
+  lines.push(CATEGORY_ENGAGEMENT_PROMPTS[cat] || CATEGORY_ENGAGEMENT_PROMPTS.community)
+
+  if (includeLinks) {
+    const campaign = isThursdayPick ? 'thursday_pick' : 'event_post'
+    const trackedEventUrl = `${cleanBase}/events/${encodeURIComponent(ev.slug)}?utm_source=facebook&utm_medium=social&utm_campaign=${campaign}`
+    const trackedJoinUrl = `${cleanBase}/join?utm_source=facebook&utm_medium=social&utm_campaign=${campaign}`
+    lines.push('')
+    lines.push(`👉 Full details, map & 1-tap calendar save:\n${trackedEventUrl}`)
+    lines.push(`📰 Free Thursday weekend short list:\n${trackedJoinUrl}`)
+  }
+
+  lines.push('')
+  lines.push(CATEGORY_HASHTAGS[cat] || '#IndependenceMO #EasternJacksonCounty')
   return lines.join('\n')
 }
 
@@ -125,8 +178,14 @@ export async function publishEventToFacebook(
   }
 
   const baseUrl = (env.SITE_URL || 'https://independencesentinel.com').replace(/\/$/, '')
-  const linkUrl = `${baseUrl}/events/${encodeURIComponent(ev.slug)}`
-  const message = (opts?.customMessage || '').trim() || buildFacebookPostMessage(ev)
+  const isThursdayPick = Number(ev.featured_in_newsletter) === 1
+  const campaign = isThursdayPick ? 'thursday_pick' : 'event_post'
+  const linkUrl = `${baseUrl}/events/${encodeURIComponent(ev.slug)}?utm_source=facebook&utm_medium=social&utm_campaign=${campaign}`
+  const custom = (opts?.customMessage || '').trim()
+  const photoCaption = custom
+    ? `${custom}\n\n👉 Full details, map & 1-tap calendar save:\n${linkUrl}`
+    : buildFacebookPostMessage(ev, baseUrl, true)
+  const linkMessage = custom || buildFacebookPostMessage(ev, baseUrl, false)
   const photoUrl = toAbsolutePublicImageUrl(ev.image_url, baseUrl)
   const pageId = env.FACEBOOK_PAGE_ID!.trim()
   const rawToken = env.FACEBOOK_PAGE_ACCESS_TOKEN!.trim()
@@ -140,9 +199,8 @@ export async function publishEventToFacebook(
     let postType: 'photo' | 'link' = 'link'
     let lastErrMsg = ''
 
-    // Prefer native Photo Post (higher organic reach on Facebook) whenever the event has an image
+    // Prefer native Photo Post (2-3x higher organic reach on Facebook) whenever the event has an image
     if (photoUrl) {
-      const photoCaption = `${message}\n\nFull details, map & calendar link:\n${linkUrl}`
       const photoParams = new URLSearchParams({
         url: photoUrl,
         caption: photoCaption,
@@ -170,7 +228,7 @@ export async function publishEventToFacebook(
     // Fallback to standard /feed link post if no image or photo upload rejected
     if (!postedId) {
       const feedParams = new URLSearchParams({
-        message,
+        message: linkMessage,
         link: linkUrl,
         access_token: token,
       })
@@ -189,7 +247,7 @@ export async function publishEventToFacebook(
           `INSERT INTO social_posts (id, platform, event_id, message, link_url, status, error_message)
            VALUES (?, 'facebook', ?, ?, ?, 'failed', ?)`
         )
-          .bind(logId, ev.id, message.slice(0, 1000), linkUrl, errMsg.slice(0, 300))
+          .bind(logId, ev.id, photoCaption.slice(0, 1000), linkUrl, errMsg.slice(0, 300))
           .run()
           .catch(() => {})
         return { ok: false, configured: true, error: errMsg }
@@ -210,7 +268,7 @@ export async function publishEventToFacebook(
       `INSERT INTO social_posts (id, platform, event_id, external_post_id, message, link_url, status)
        VALUES (?, 'facebook', ?, ?, ?, ?, 'posted')`
     )
-      .bind(logId, ev.id, postedId, message.slice(0, 1000), linkUrl)
+      .bind(logId, ev.id, postedId, photoCaption.slice(0, 1000), linkUrl)
       .run()
       .catch(() => {})
 
@@ -221,7 +279,7 @@ export async function publishEventToFacebook(
       `INSERT INTO social_posts (id, platform, event_id, message, link_url, status, error_message)
        VALUES (?, 'facebook', ?, ?, ?, 'failed', ?)`
     )
-      .bind(logId, ev.id, message.slice(0, 1000), linkUrl, errMsg.slice(0, 300))
+      .bind(logId, ev.id, photoCaption.slice(0, 1000), linkUrl, errMsg.slice(0, 300))
       .run()
       .catch(() => {})
     return { ok: false, configured: true, error: errMsg }
@@ -274,16 +332,21 @@ export async function publishWeeklyRoundupToFacebook(
     }
   }
 
+  const trackedEventsUrl = `${baseUrl}/events?utm_source=facebook&utm_medium=social&utm_campaign=weekend_roundup`
+  const trackedJoinUrl = `${baseUrl}/join?utm_source=facebook&utm_medium=social&utm_campaign=weekend_roundup`
+
   const defaultLines = [
-    `What's worth leaving the house for in Independence & Eastern Jackson County:`,
+    `★ THIS WEEKEND IN INDEPENDENCE & EASTERN JACKSON COUNTY — ${picks.length} things actually worth leaving the house for:`,
     '',
-    ...picks.map((ev) => `• ${ev.title} — ${ev.date_display || ev.start_date} @ ${ev.venue}${ev.price ? ` (${ev.price})` : ''}`),
+    ...picks.map((ev) => {
+      const isFree = /\bfree\b/i.test(String(ev.price || ''))
+      return `• ${isFree ? '[FREE] ' : ''}${ev.title} — ${ev.date_display || ev.start_date} @ ${ev.venue}`
+    }),
     '',
-    `Browse all upcoming local events & build your weekend plan:`,
-    `${baseUrl}/events`,
+    `Which one is on your weekend plan? Drop it in the comments — or tag someone who needs a night out!`,
     '',
-    `Get the free Thursday morning short list by email:`,
-    `${baseUrl}/join`,
+    `👉 Full weekend calendar, maps & 1-tap saves:\n${trackedEventsUrl}`,
+    `📰 Get Thursday's free short list in your inbox:\n${trackedJoinUrl}`,
     '',
     `#IndependenceMO #EasternJacksonCounty #LocalEvents #IndependenceSentinel`,
   ]
@@ -321,7 +384,7 @@ export async function publishWeeklyRoundupToFacebook(
     } else {
       const feedParams = new URLSearchParams({
         message,
-        link: `${baseUrl}/events`,
+        link: trackedEventsUrl,
         access_token: token,
       })
       const fRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/feed`, {

@@ -54,7 +54,7 @@ export async function pickWeeklyNewsletterLineup(env, { targetCount = 8, apply =
   const count = Math.max(4, Math.min(12, parseInt(String(targetCount || 8), 10) || 8))
   const bounds = getUpcomingWeekendBounds()
 
-  const [evRes, fpRes] = await Promise.all([
+  const [evRes, fpRes, evEngRes] = await Promise.all([
     env.DB.prepare(
       `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
               image_url, sentinel_take, description, source_name, age_restricted,
@@ -93,6 +93,16 @@ export async function pickWeeklyNewsletterLineup(env, { targetCount = 8, apply =
     )
       .all()
       .catch(() => ({ results: [] })),
+    env.DB.prepare(
+      `SELECT entity_slug, SUM(weight) AS eng_score, COUNT(*) AS hits
+         FROM first_party_events
+        WHERE entity_slug IS NOT NULL
+          AND event_type IN ('event_view', 'event_save', 'outbound_click')
+          AND created_at >= datetime('now', '-14 days')
+        GROUP BY entity_slug`
+    )
+      .all()
+      .catch(() => ({ results: [] })),
   ])
 
   const allCandidates = (evRes.results || []).filter(
@@ -105,13 +115,24 @@ export async function pickWeeklyNewsletterLineup(env, { targetCount = 8, apply =
   )
   const pool = weekendCandidates.length >= Math.min(6, count) ? weekendCandidates : allCandidates
 
-  // Normalize 30-day first-party click demand into 0..18 boost points
+  // Normalize 30-day first-party category click demand into 0..18 boost points
   const clickMap = {}
   let maxClicks = 1
   for (const r of fpRes.results || []) {
     const n = Number(r.cnt) || 0
     clickMap[r.category_slug] = n
     if (n > maxClicks) maxClicks = n
+  }
+
+  // Normalize 14-day per-event engagement (saves + outbound clicks + views) into 0..22 trending boost points
+  const eventEngMap = {}
+  let maxEventEng = 1
+  for (const r of evEngRes.results || []) {
+    const scoreVal = Number(r.eng_score) || 0
+    if (r.entity_slug && scoreVal > 0) {
+      eventEngMap[r.entity_slug] = scoreVal
+      if (scoreVal > maxEventEng) maxEventEng = scoreVal
+    }
   }
 
   // Compute base score for each candidate
@@ -137,8 +158,8 @@ export async function pickWeeklyNewsletterLineup(env, { targetCount = 8, apply =
       reasons.push('Eastern Jackson County')
     }
     if (ev.image_url) {
-      score += 12
-      reasons.push('Has Photo')
+      score += 16
+      reasons.push('Has Photo (High Social Reach)')
     }
     if (ev.sentinel_take && String(ev.sentinel_take).trim().length >= 20) {
       score += 10
@@ -162,6 +183,13 @@ export async function pickWeeklyNewsletterLineup(env, { targetCount = 8, apply =
       const demandBoost = Math.round((catClicks / maxClicks) * 18)
       score += demandBoost
       reasons.push(`High Reader Demand (+${demandBoost})`)
+    }
+
+    const evEng = eventEngMap[ev.slug] || 0
+    if (evEng > 0) {
+      const trendBoost = Math.max(4, Math.round((evEng / maxEventEng) * 22))
+      score += trendBoost
+      reasons.push(`Trending on Site (+${trendBoost})`)
     }
 
     return { ev, city, cat, baseScore: score, reasons }
