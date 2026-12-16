@@ -87,7 +87,7 @@ export interface ChannelStatusItem {
   settingKey: string
 }
 
-const DEFAULT_SOCIAL_CARD = '/images/social/instagram-welcome-post-1080x1350.png'
+const DEFAULT_SOCIAL_CARD = '/images/social/instagram-welcome-post-1080x1350.jpg'
 
 function cleanBaseUrl(env: SocialEnv): string {
   return (env.SITE_URL || 'https://independencesentinel.com').replace(/\/$/, '')

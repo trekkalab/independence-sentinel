@@ -351,7 +351,7 @@ export async function publishWeeklyRoundupToFacebook(
     `#IndependenceMO #EasternJacksonCounty #LocalEvents #IndependenceSentinel`,
   ]
   const message = (opts?.customMessage || '').trim() || defaultLines.join('\n')
-  const roundupPhoto = `${baseUrl}/images/social/instagram-welcome-post-1080x1350.png`
+  const roundupPhoto = `${baseUrl}/images/social/instagram-welcome-post-1080x1350.jpg`
   const pageId = env.FACEBOOK_PAGE_ID!.trim()
   const rawToken = env.FACEBOOK_PAGE_ACCESS_TOKEN!.trim()
   const logId = crypto.randomUUID()
