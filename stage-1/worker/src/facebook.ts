@@ -101,17 +101,34 @@ export async function publishEventToFacebook(
   const linkUrl = `${baseUrl}/events/${encodeURIComponent(ev.slug)}`
   const message = (opts?.customMessage || '').trim() || buildFacebookPostMessage(ev)
   const pageId = env.FACEBOOK_PAGE_ID!.trim()
-  const token = env.FACEBOOK_PAGE_ACCESS_TOKEN!.trim()
-
-  const params = new URLSearchParams({
-    message,
-    link: linkUrl,
-    access_token: token,
-  })
+  const rawToken = env.FACEBOOK_PAGE_ACCESS_TOKEN!.trim()
 
   const logId = crypto.randomUUID()
 
   try {
+    // If a User or System User token is stored, automatically derive the Page Access Token
+    // so Graph API v21.0 publishes cleanly as the Page itself.
+    let token = rawToken
+    try {
+      const ptRes = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}?fields=access_token&access_token=${encodeURIComponent(rawToken)}`
+      )
+      if (ptRes.ok) {
+        const ptData = (await ptRes.json().catch(() => ({}))) as { access_token?: string }
+        if (ptData && typeof ptData.access_token === 'string' && ptData.access_token.trim()) {
+          token = ptData.access_token.trim()
+        }
+      }
+    } catch {
+      // Fallback to rawToken directly if already a Page token
+    }
+
+    const params = new URLSearchParams({
+      message,
+      link: linkUrl,
+      access_token: token,
+    })
+
     const res = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/feed`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
