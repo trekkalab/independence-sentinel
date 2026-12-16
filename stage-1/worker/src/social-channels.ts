@@ -624,18 +624,48 @@ async function publishToBluesky(
 }
 
 // ---------------------------------------------------------------------------
-// 5. Pinterest Publisher (API v5 — Visual Discovery Pins)
+// 5. Pinterest Publisher (API v5 — Visual Discovery Pins + Smart 3-Board Routing)
 // ---------------------------------------------------------------------------
+const PINTEREST_SMART_BOARDS = {
+  easternJackson: '283023226522026200', // Things to Do in Eastern Jackson County
+  freeFamilyIndep: '283023226522026305', // Free Family Fun in Independence, MO
+  historicSquare: '283023226522026307', // Historic Independence Square
+}
+
+function selectPinterestBoardId(ev: EventForFacebook, fallbackBoardId: string): string {
+  const city = detectCity(ev)
+  const hay = `${ev.title || ''} ${ev.venue || ''} ${ev.description || ''}`.toLowerCase()
+  const cat = String(ev.category_slug || '').toLowerCase()
+  const isFree = /\bfree\b/i.test(String(ev.price || ''))
+
+  if (
+    city === 'Independence' &&
+    (/\b(square|lexington|englewood|truman|vaile|bingham|courthouse|mansion|museum|historic)\b/.test(hay) ||
+      cat === 'history' ||
+      cat === 'arts-culture')
+  ) {
+    return PINTEREST_SMART_BOARDS.historicSquare
+  }
+  if (
+    city === 'Independence' &&
+    (cat === 'family' || cat === 'outdoors' || cat === 'schools' || isFree)
+  ) {
+    return PINTEREST_SMART_BOARDS.freeFamilyIndep
+  }
+  return fallbackBoardId || PINTEREST_SMART_BOARDS.easternJackson
+}
+
 async function publishToPinterest(
   env: SocialEnv,
   title: string,
   description: string,
   imageUrl: string,
   linkUrl: string,
-  eventId: string | null
+  eventId: string | null,
+  boardIdOverride?: string
 ): Promise<ChannelPublishResult> {
   const token = (env.PINTEREST_ACCESS_TOKEN || '').trim()
-  const boardId = (env.PINTEREST_BOARD_ID || '').trim()
+  const boardId = (boardIdOverride || env.PINTEREST_BOARD_ID || '').trim()
   if (!token || !boardId) {
     return {
       platform: 'pinterest',
@@ -860,7 +890,8 @@ export async function publishEventToChannel(
   if (platform === 'pinterest') {
     const title = `${ev.title} — ${city}, MO (${ev.date_display || ev.start_date})`
     const desc = `${take ? take + ' ' : ''}Happening at ${ev.venue} (${ev.price || 'Check details'}). Discover more verified weekend events across Independence & Eastern Jackson County on The Independence Sentinel.`
-    return publishToPinterest(env, title, desc, imageUrl, trackedUrl, ev.id)
+    const boardId = selectPinterestBoardId(ev, env.PINTEREST_BOARD_ID || '')
+    return publishToPinterest(env, title, desc, imageUrl, trackedUrl, ev.id, boardId)
   }
 
   // Google Business Profile
