@@ -102,6 +102,7 @@ export async function onRequestGet({ request, env }) {
       inbound,
       sourcesPayload,
       fbStatusPayload,
+      socialStatusPayload,
       settings,
       socialPosts,
       groups,
@@ -179,10 +180,16 @@ export async function onRequestGet({ request, env }) {
       })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
+      fetch(`${workerUrl}/api/admin/social-status`, {
+        headers: { Authorization: `Bearer ${env.ADMIN_API_KEY}` },
+        signal: AbortSignal.timeout(4000),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
       getSiteSettings(env),
       env.DB.prepare(
         `SELECT id, platform, event_id, external_post_id, message, link_url, status, error_message, created_at
-           FROM social_posts ORDER BY created_at DESC LIMIT 30`
+           FROM social_posts ORDER BY created_at DESC LIMIT 40`
       )
         .all()
         .catch(() => ({ results: [] })),
@@ -247,6 +254,7 @@ export async function onRequestGet({ request, env }) {
       nextThursdayDate: getNextThursdayIso(),
       upcomingThursdays: getUpcomingThursdays(10),
       facebookStatus: fbStatusPayload || { configured: false, pageIdMasked: null },
+      socialChannels: (socialStatusPayload && socialStatusPayload.channels) || [],
       socialPosts: socialPosts.results || [],
       groups: groups.results || [],
       directoryListings: directoryListings.results || [],
@@ -716,6 +724,12 @@ export async function onRequestPost({ request, env, waitUntil }) {
         key === 'publish_business_directory' ||
         key === 'publish_advertise' ||
         key === 'facebook_auto_publish' ||
+        key === 'instagram_auto_publish' ||
+        key === 'threads_auto_publish' ||
+        key === 'x_auto_publish' ||
+        key === 'bluesky_auto_publish' ||
+        key === 'pinterest_auto_publish' ||
+        key === 'gbp_auto_publish' ||
         key === 'facebook_skip_alcohol' ||
         key === 'facebook_featured_only' ||
         key === 'auto_verify_publish' ||
@@ -1033,6 +1047,47 @@ export async function onRequestPost({ request, env, waitUntil }) {
         },
         body: JSON.stringify({
           customMessage: body.customMessage ? sanitizeText(body.customMessage, 1500, { allowNewlines: true }) : undefined,
+          skipAlcohol: isSettingEnabled(settings, 'facebook_skip_alcohol'),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      return json(data, res.status)
+    }
+
+    if (action === 'publish_social') {
+      const eventId = sanitizeText(body.eventId, 80)
+      if (!eventId) return json({ error: 'eventId is required.' }, 400)
+      const workerUrl =
+        env.WORKER_URL || 'https://independence-sentinel-mailer.1-travis-personal-projects.workers.dev'
+      const res = await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/publish-social`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.ADMIN_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          eventId,
+          platforms: body.platforms || body.platform || 'all',
+          customMessage: body.customMessage ? sanitizeText(body.customMessage, 1500, { allowNewlines: true }) : undefined,
+          force: Boolean(body.force),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      return json(data, res.status)
+    }
+
+    if (action === 'publish_social_roundup') {
+      const settings = await getSiteSettings(env)
+      const workerUrl =
+        env.WORKER_URL || 'https://independence-sentinel-mailer.1-travis-personal-projects.workers.dev'
+      const res = await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/publish-social-roundup`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.ADMIN_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          platforms: body.platforms || body.platform || 'all',
           skipAlcohol: isSettingEnabled(settings, 'facebook_skip_alcohol'),
         }),
       })
@@ -1383,29 +1438,42 @@ function queueAutoFacebookPublish(waitUntil, env, eventId, isAgeRestricted) {
     env.WORKER_URL || 'https://independence-sentinel-mailer.1-travis-personal-projects.workers.dev'
   const promise = (async () => {
     const settings = await getSiteSettings(env)
-    if (!isSettingEnabled(settings, 'facebook_auto_publish')) return
+    const channelMap = [
+      ['facebook', 'facebook_auto_publish'],
+      ['instagram', 'instagram_auto_publish'],
+      ['threads', 'threads_auto_publish'],
+      ['x', 'x_auto_publish'],
+      ['bluesky', 'bluesky_auto_publish'],
+      ['pinterest', 'pinterest_auto_publish'],
+      ['gbp', 'gbp_auto_publish'],
+    ]
+    const enabledPlatforms = channelMap
+      .filter(([, key]) => isSettingEnabled(settings, key))
+      .map(([platform]) => platform)
+    if (enabledPlatforms.length === 0) return
+
     if (isAgeRestricted && isSettingEnabled(settings, 'facebook_skip_alcohol')) return
     if (env.DB) {
       const ev = await env.DB.prepare(
-        `SELECT featured_in_newsletter, age_restricted, fb_post_id FROM events WHERE id = ? LIMIT 1`
+        `SELECT featured_in_newsletter, age_restricted FROM events WHERE id = ? LIMIT 1`
       )
         .bind(eventId)
         .first()
         .catch(() => null)
-      if (!ev || ev.fb_post_id) return
+      if (!ev) return
       if (ev.age_restricted && isSettingEnabled(settings, 'facebook_skip_alcohol')) return
       if (isSettingEnabled(settings, 'facebook_featured_only') && !ev.featured_in_newsletter) return
     }
-    await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/publish-facebook`, {
+    await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/publish-social`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${env.ADMIN_API_KEY}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ eventId }),
+      body: JSON.stringify({ eventId, platforms: enabledPlatforms }),
     })
   })().catch((err) => {
-    console.error('Facebook auto-publish background error:', err)
+    console.error('Multi-channel social auto-publish background error:', err)
   })
   if (typeof waitUntil === 'function') {
     waitUntil(promise)

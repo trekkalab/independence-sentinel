@@ -20,6 +20,13 @@ import {
   publishWeeklyRoundupToFacebook,
   type EventForFacebook,
 } from './facebook'
+import {
+  ALL_SOCIAL_PLATFORMS,
+  getAllSocialStatuses,
+  publishEventToChannel,
+  publishRoundupToChannels,
+  type SocialPlatform,
+} from './social-channels'
 import { constantTimeSecretEqual } from './safe-fetch'
 
 interface Env {
@@ -37,6 +44,22 @@ interface Env {
   ANTHROPIC_API_KEY?: string
   FACEBOOK_PAGE_ID?: string
   FACEBOOK_PAGE_ACCESS_TOKEN?: string
+  INSTAGRAM_ACCOUNT_ID?: string
+  THREADS_USER_ID?: string
+  THREADS_ACCESS_TOKEN?: string
+  X_API_KEY?: string
+  X_API_SECRET?: string
+  X_ACCESS_TOKEN?: string
+  X_ACCESS_TOKEN_SECRET?: string
+  BLUESKY_HANDLE?: string
+  BLUESKY_APP_PASSWORD?: string
+  PINTEREST_ACCESS_TOKEN?: string
+  PINTEREST_BOARD_ID?: string
+  GBP_ACCOUNT_ID?: string
+  GBP_LOCATION_ID?: string
+  GBP_CLIENT_ID?: string
+  GBP_CLIENT_SECRET?: string
+  GBP_REFRESH_TOKEN?: string
 }
 
 interface SendIssuePayload {
@@ -206,6 +229,84 @@ export default {
           skipAlcohol: payload.skipAlcohol !== false,
         })
         return json(result, result.ok ? 200 : result.configured ? 502 : 400)
+      }
+
+      if (url.pathname === '/api/admin/social-status' && request.method === 'GET') {
+        if (!(await isAdminAuthorized(request, env))) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const channels = await getAllSocialStatuses(env)
+        return json({ ok: true, channels })
+      }
+
+      if (url.pathname === '/api/admin/publish-social' && request.method === 'POST') {
+        if (!(await isAdminAuthorized(request, env))) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const payload = ((await request.json().catch(() => ({}))) || {}) as Record<string, any>
+        const eventId = String(payload.eventId || '').trim()
+        if (!eventId) return json({ error: 'eventId is required.' }, 400)
+
+        const ev = await env.DB.prepare(
+          `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
+                  image_url, description, sentinel_take, age_restricted, featured_in_newsletter, fb_post_id
+             FROM events
+            WHERE id = ?
+            LIMIT 1`
+        )
+          .bind(eventId)
+          .first<EventForFacebook>()
+        if (!ev) return json({ error: 'Event not found.' }, 404)
+
+        const validSet = new Set<string>(ALL_SOCIAL_PLATFORMS)
+        let targetPlatforms: SocialPlatform[] = []
+        if (payload.platforms === 'all' || payload.platform === 'all') {
+          const statuses = await getAllSocialStatuses(env)
+          targetPlatforms = statuses.filter((s) => s.configured).map((s) => s.platform)
+        } else if (Array.isArray(payload.platforms)) {
+          targetPlatforms = payload.platforms.filter((p: any) => validSet.has(String(p))) as SocialPlatform[]
+        } else if (typeof payload.platform === 'string' && validSet.has(payload.platform)) {
+          targetPlatforms = [payload.platform as SocialPlatform]
+        }
+        if (targetPlatforms.length === 0) {
+          return json({ ok: false, error: 'No configured target social platforms selected.', results: [] }, 400)
+        }
+
+        const results = []
+        for (const platform of targetPlatforms) {
+          const r = await publishEventToChannel(env, ev, platform, {
+            force: Boolean(payload.force),
+            customMessage: typeof payload.customMessage === 'string' ? payload.customMessage : undefined,
+          })
+          results.push(r)
+        }
+        const anyOk = results.some((r) => r.ok)
+        return json({ ok: anyOk, results }, anyOk ? 200 : 400)
+      }
+
+      if (url.pathname === '/api/admin/publish-social-roundup' && request.method === 'POST') {
+        if (!(await isAdminAuthorized(request, env))) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const payload = ((await request.json().catch(() => ({}))) || {}) as Record<string, any>
+        const validSet = new Set<string>(ALL_SOCIAL_PLATFORMS)
+        let targetPlatforms: SocialPlatform[] = []
+        if (payload.platforms === 'all' || payload.platform === 'all') {
+          const statuses = await getAllSocialStatuses(env)
+          targetPlatforms = statuses.filter((s) => s.configured).map((s) => s.platform)
+        } else if (Array.isArray(payload.platforms)) {
+          targetPlatforms = payload.platforms.filter((p: any) => validSet.has(String(p))) as SocialPlatform[]
+        } else if (typeof payload.platform === 'string' && validSet.has(payload.platform)) {
+          targetPlatforms = [payload.platform as SocialPlatform]
+        }
+        if (targetPlatforms.length === 0) {
+          return json({ ok: false, error: 'No configured social channels available yet.', results: [] }, 400)
+        }
+
+        const out = await publishRoundupToChannels(env, targetPlatforms, {
+          skipAlcohol: payload.skipAlcohol !== false,
+        })
+        return json(out, out.ok ? 200 : 400)
       }
 
       if (url.pathname === '/api/admin/auto-verify' && request.method === 'POST') {

@@ -441,59 +441,77 @@
   }
 
   /* =========================================================================
-     2. FACEBOOK PAGE AUTO-PUBLISHING TAB
+     2. MULTI-CHANNEL SOCIAL DISTRIBUTION HUB (7 Free Channels + Nextdoor/Reddit + RSS)
      ========================================================================= */
   function renderFacebookTab(ctx) {
     var container = ctx.tabContent
     var state = ctx.state
     var settings = state.settings || {}
     var fb = state.facebookStatus || {}
-    var autoOn = String(settings.facebook_auto_publish || '0') === '1'
+    var channels = Array.isArray(state.socialChannels) && state.socialChannels.length > 0
+      ? state.socialChannels
+      : [
+          {
+            platform: 'facebook',
+            label: 'Facebook Page',
+            configured: Boolean(fb.configured),
+            detail: fb.configured
+              ? 'Connected (' + (fb.pageIdMasked || 'Page Ready') + ') · Native Photo Posts'
+              : 'Needs FACEBOOK_PAGE_ID & FACEBOOK_PAGE_ACCESS_TOKEN',
+            settingKey: 'facebook_auto_publish',
+          },
+        ]
+
     var skipAlc = String(settings.facebook_skip_alcohol || '1') === '1'
     var featuredOnly = String(settings.facebook_featured_only ?? '1') === '1'
+    var configuredCount = channels.filter(function (c) {
+      return c.configured
+    }).length
 
-    var statusCard = el(
+    // 1. Top Control & High-Reach Guardrail Card
+    var topCard = el(
       'div',
       {
         className: 'card',
-        style: 'border-top:3px solid ' + (fb.configured ? '#1f5c35' : '#8b6b2e') + ';',
+        style: 'border-top:3px solid ' + (configuredCount > 0 ? '#1f5c35' : '#8b6b2e') + ';',
       },
       [
         el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;' }, [
           el('div', {}, [
             el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;' }, [
-              el('h3', { textContent: 'Facebook Page Auto-Publishing' }),
+              el('h3', { textContent: 'Multi-Channel Social Distribution Hub' }),
               el('span', {
-                className: 'badge ' + (fb.configured ? 'ok' : 'warn'),
-                textContent: fb.configured
-                  ? 'CONNECTED (' + (fb.pageIdMasked || 'Page Ready') + ')'
-                  : 'NEEDS WORKER SECRETS',
+                className: 'badge ' + (configuredCount > 0 ? 'ok' : 'warn'),
+                textContent: configuredCount + ' of ' + channels.length + ' CHANNELS CONNECTED',
               }),
             ]),
             el('p', {
               className: 'meta',
               style: 'margin:6px 0 0;',
-              textContent: fb.configured
-                ? 'Meta Graph API v21.0 is connected. Publishes native Photo Posts (with automatic link-post fallback) linking straight to independencesentinel.com/events/<slug>.'
-                : 'To activate live posting, add FACEBOOK_PAGE_ID and FACEBOOK_PAGE_ACCESS_TOKEN (long-lived Page token with pages_manage_posts) as Worker secrets.',
+              textContent:
+                'Auto-publish high-engagement Thursday Picks & Weekend Roundups across Facebook, Instagram, Threads, X, Bluesky, Pinterest, and Google Business Profile — all with UTM traffic tracking back to independencesentinel.com.',
             }),
           ]),
         ]),
         el('div', { className: 'actions', style: 'margin-top:14px;' }, [
           el('button', {
             type: 'button',
-            className: 'btn ' + (autoOn ? '' : 'secondary'),
-            textContent: autoOn
-              ? '✓ Auto-Publish on Approval: ON (Turn Off)'
-              : 'Auto-Publish on Approval: OFF (Turn On)',
-            onClick: async function () {
-              var r = await ctx.apiPost({
-                action: 'update_setting',
-                key: 'facebook_auto_publish',
-                value: autoOn ? '0' : '1',
-              })
-              if (r) {
-                ctx.showMsg('Facebook auto-publish turned ' + (autoOn ? 'OFF.' : 'ON!'))
+            className: 'btn',
+            textContent: 'Post Weekend Roundup to All Connected (' + configuredCount + ')',
+            onClick: async function (evClick) {
+              var b = evClick.currentTarget
+              b.disabled = true
+              b.textContent = 'Posting Roundup...'
+              var r = await ctx.apiPost({ action: 'publish_social_roundup', platforms: 'all' })
+              b.disabled = false
+              b.textContent = 'Post Weekend Roundup to All Connected (' + configuredCount + ')'
+              if (r && r.results) {
+                var okList = r.results.filter(function (x) { return x.ok }).map(function (x) { return x.platform })
+                var errList = r.results.filter(function (x) { return !x.ok }).map(function (x) { return x.platform + ': ' + (x.error || 'failed') })
+                ctx.showMsg(
+                  (okList.length ? 'Posted Weekend Roundup to: ' + okList.join(', ') + '. ' : '') +
+                    (errList.length ? 'Skipped/Failed: ' + errList.join(' | ') : '')
+                )
                 ctx.apiGet()
               }
             },
@@ -514,7 +532,7 @@
                 ctx.showMsg(
                   featuredOnly
                     ? 'Auto-publish will now post all approved events.'
-                    : 'Auto-publish limited to starred Thursday Picks only (recommended for best reach).'
+                    : 'Auto-publish limited to starred Thursday Picks only (recommended for maximum reach).'
                 )
                 ctx.apiGet()
               }
@@ -533,31 +551,7 @@
                 value: skipAlc ? '0' : '1',
               })
               if (r) {
-                ctx.showMsg('Updated Facebook 21+ safety rule.')
-                ctx.apiGet()
-              }
-            },
-          }),
-          el('button', {
-            type: 'button',
-            className: 'btn',
-            textContent: 'Post Weekend Roundup to Facebook',
-            onClick: async function (evClick) {
-              var b = evClick.currentTarget
-              b.disabled = true
-              b.textContent = 'Posting Roundup...'
-              var r = await ctx.apiPost({ action: 'publish_facebook_roundup' })
-              b.disabled = false
-              b.textContent = 'Post Weekend Roundup to Facebook'
-              if (r && r.ok) {
-                ctx.showMsg(
-                  'Posted Weekend Roundup (' +
-                    (r.eventCount || 0) +
-                    ' Thursday Picks, ' +
-                    (r.postType || 'photo') +
-                    ' post)! Post ID: ' +
-                    (r.postId || 'ok')
-                )
+                ctx.showMsg('Updated 21+ alcohol social safety filter.')
                 ctx.apiGet()
               }
             },
@@ -565,34 +559,206 @@
         ]),
       ]
     )
-    container.appendChild(statusCard)
+    container.appendChild(topCard)
 
+    // 2. Per-Channel Status & Auto-Publish Toggle Matrix
+    var matrixCard = el('div', { className: 'card' }, [
+      el('h3', { style: 'margin-bottom:10px;', textContent: 'Connected Platforms & Auto-Publish Switches' }),
+    ])
+
+    channels.forEach(function (ch) {
+      var isOn = String(settings[ch.settingKey] || '0') === '1'
+      var toggleBtn = el('button', {
+        type: 'button',
+        className: 'btn ' + (isOn ? '' : 'secondary'),
+        textContent: isOn ? '✓ Auto-Publish: ON' : 'Auto-Publish: OFF',
+        onClick: async function () {
+          var r = await ctx.apiPost({
+            action: 'update_setting',
+            key: ch.settingKey,
+            value: isOn ? '0' : '1',
+          })
+          if (r) {
+            ctx.showMsg(ch.label + ' auto-publish turned ' + (isOn ? 'OFF.' : 'ON!'))
+            ctx.apiGet()
+          }
+        },
+      })
+      var roundupBtn = ch.configured
+        ? el('button', {
+            type: 'button',
+            className: 'btn secondary',
+            textContent: 'Post Roundup',
+            onClick: async function () {
+              roundupBtn.disabled = true
+              roundupBtn.textContent = 'Posting...'
+              var r = await ctx.apiPost({ action: 'publish_social_roundup', platforms: [ch.platform] })
+              roundupBtn.disabled = false
+              roundupBtn.textContent = 'Post Roundup'
+              if (r && r.ok) {
+                ctx.showMsg('Posted Weekend Roundup to ' + ch.label + '!')
+                ctx.apiGet()
+              }
+            },
+          })
+        : null
+
+      matrixCard.appendChild(
+        el(
+          'div',
+          {
+            style:
+              'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--sentinel-rule-hairline);',
+          },
+          [
+            el('div', { style: 'min-width:220px;flex:1;' }, [
+              el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;' }, [
+                el('strong', { textContent: ch.label }),
+                el('span', {
+                  className: 'badge ' + (ch.configured ? 'ok' : 'warn'),
+                  textContent: ch.configured ? 'CONNECTED' : 'NEEDS CREDENTIALS',
+                }),
+              ]),
+              el('div', { className: 'meta', textContent: ch.detail }),
+            ]),
+            el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, [roundupBtn, toggleBtn]),
+          ]
+        )
+      )
+    })
+    container.appendChild(matrixCard)
+
+    // 3. Free Passive RSS (Flipboard / Feedly) + 1-Click Nextdoor & Reddit Copy Box
+    var todayIso = new Date().toISOString().slice(0, 10)
     var approved = (state.events || []).filter(function (e) {
       return e.status === 'approved' && e.publish_to_site === 1
     })
+    var upcomingPicks = approved
+      .filter(function (e) {
+        return e.featured_in_newsletter === 1 && (!e.start_date || e.start_date >= todayIso) && (!skipAlc || !e.age_restricted)
+      })
+      .slice(0, 10)
+    var draftList = upcomingPicks.length ? upcomingPicks : approved.filter(function (e) { return !skipAlc || !e.age_restricted }).slice(0, 8)
 
+    function buildNextdoorDraft() {
+      var lines = [
+        'Hi neighbors! Here are ' + draftList.length + ' verified local events worth getting out of the house for around Independence & Eastern Jackson County:',
+        '',
+      ]
+      draftList.forEach(function (ev) {
+        var freeTag = /\bfree\b/i.test(String(ev.price || '')) ? ' (Free)' : ev.price ? ' (' + ev.price + ')' : ''
+        lines.push('• ' + ev.title + ' — ' + (ev.date_display || ev.start_date) + ' at ' + ev.venue + freeTag)
+      })
+      lines.push('')
+      lines.push('Full local calendar with maps & times: https://independencesentinel.com/events?utm_source=nextdoor&utm_medium=community')
+      lines.push('We also send a free 5-minute Thursday morning short list: https://independencesentinel.com/join?utm_source=nextdoor&utm_medium=community')
+      lines.push('')
+      lines.push('Did we miss a great local event this weekend? Drop it in the comments!')
+      return lines.join('\n')
+    }
+
+    function buildRedditDraft() {
+      var lines = [
+        '**This Weekend in Independence & Eastern Jackson County — ' + draftList.length + ' Verified Local Events**',
+        '',
+        'Put together the short list of what is worth leaving the house for around Independence, Blue Springs, Lee\'s Summit, Sugar Creek & Eastern Jackson County:',
+        '',
+      ]
+      draftList.forEach(function (ev) {
+        var freeTag = /\bfree\b/i.test(String(ev.price || '')) ? ' *(Free)*' : ev.price ? ' *(' + ev.price + ')*' : ''
+        lines.push(
+          '- **[' +
+            ev.title +
+            '](https://independencesentinel.com/events/' +
+            encodeURIComponent(ev.slug) +
+            '?utm_source=reddit&utm_medium=community)** — ' +
+            (ev.date_display || ev.start_date) +
+            ' @ ' +
+            ev.venue +
+            freeTag
+        )
+      })
+      lines.push('')
+      lines.push('Full searchable calendar (with city & free-only filters): https://independencesentinel.com/events?utm_source=reddit&utm_medium=community')
+      lines.push('')
+      lines.push('If anyone knows of another community event happening this weekend, feel free to share below!')
+      return lines.join('\n')
+    }
+
+    var communityBox = el('textarea', {
+      className: 'draft-box',
+      style: 'min-height:170px;margin-top:10px;',
+      value: buildNextdoorDraft(),
+    })
+
+    var passiveCard = el('div', { className: 'card' }, [
+      el('h3', { style: 'margin-bottom:6px;', textContent: 'Free Passive RSS & 1-Click Community Posts (Nextdoor / Reddit / Flipboard)' }),
+      el('p', {
+        className: 'meta',
+        style: 'margin:0 0 10px;',
+        textContent:
+          'Connect https://independencesentinel.com/events.xml to Flipboard or Feedly once for automatic free syndication — and use the 1-click copy buttons below for high-converting Nextdoor & Reddit weekend threads.',
+      }),
+      el('div', { className: 'actions' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn secondary',
+          textContent: 'Copy Flipboard/Feedly RSS URL (/events.xml)',
+          onClick: function () {
+            if (navigator.clipboard) navigator.clipboard.writeText('https://independencesentinel.com/events.xml')
+            ctx.showMsg('Copied https://independencesentinel.com/events.xml to clipboard!')
+          },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn',
+          textContent: 'Copy Nextdoor Weekend Post',
+          onClick: function () {
+            var txt = buildNextdoorDraft()
+            communityBox.value = txt
+            if (navigator.clipboard) navigator.clipboard.writeText(txt)
+            ctx.showMsg('Copied Nextdoor weekend roundup to clipboard!')
+          },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn secondary',
+          textContent: 'Copy Reddit (r/kansascity) Post',
+          onClick: function () {
+            var txt = buildRedditDraft()
+            communityBox.value = txt
+            if (navigator.clipboard) navigator.clipboard.writeText(txt)
+            ctx.showMsg('Copied Reddit Markdown weekend roundup to clipboard!')
+          },
+        }),
+      ]),
+      communityBox,
+    ])
+    container.appendChild(passiveCard)
+
+    // 4. Approved Events — One-Click Multi-Channel Publish
     var listCard = el('div', { className: 'card' }, [
       el('h3', {
         style: 'margin-bottom:10px;',
-        textContent: 'Approved Events — One-Click Native Photo Post (' + approved.length + ')',
+        textContent: 'Approved Events — One-Click Multi-Channel Publish (' + approved.length + ')',
       }),
     ])
 
     approved.slice(0, 40).forEach(function (ev) {
       var posted = Boolean(ev.fb_post_id)
-      var btn = el('button', {
+      var fbBtn = el('button', {
         type: 'button',
         className: 'btn ' + (posted ? 'secondary' : ''),
-        textContent: posted ? '✓ Posted (Re-post)' : 'Post to Facebook',
+        textContent: posted ? '✓ FB Posted (Re-post)' : 'Post to Facebook',
         onClick: async function () {
-          btn.disabled = true
-          btn.textContent = 'Posting...'
+          fbBtn.disabled = true
+          fbBtn.textContent = 'Posting...'
           var r = await ctx.apiPost({
             action: 'publish_facebook',
             eventId: ev.id,
             force: posted,
           })
-          btn.disabled = false
+          fbBtn.disabled = false
           if (r && r.ok) {
             ctx.showMsg(
               'Posted "' +
@@ -604,10 +770,40 @@
             )
             ctx.apiGet()
           } else {
-            btn.textContent = posted ? '✓ Posted (Re-post)' : 'Post to Facebook'
+            fbBtn.textContent = posted ? '✓ FB Posted (Re-post)' : 'Post to Facebook'
           }
         },
       })
+
+      var allBtn =
+        configuredCount > 1
+          ? el('button', {
+              type: 'button',
+              className: 'btn secondary',
+              textContent: 'Post to All (' + configuredCount + ')',
+              onClick: async function () {
+                allBtn.disabled = true
+                allBtn.textContent = 'Publishing...'
+                var r = await ctx.apiPost({
+                  action: 'publish_social',
+                  eventId: ev.id,
+                  platforms: 'all',
+                  force: false,
+                })
+                allBtn.disabled = false
+                allBtn.textContent = 'Post to All (' + configuredCount + ')'
+                if (r && r.results) {
+                  var okList = r.results.filter(function (x) { return x.ok }).map(function (x) { return x.platform })
+                  var errList = r.results.filter(function (x) { return !x.ok }).map(function (x) { return x.platform + ': ' + (x.error || 'err') })
+                  ctx.showMsg(
+                    (okList.length ? 'Published to: ' + okList.join(', ') + '. ' : '') +
+                      (errList.length ? 'Failed: ' + errList.join(' | ') : '')
+                  )
+                  ctx.apiGet()
+                }
+              },
+            })
+          : null
 
       listCard.appendChild(
         el(
@@ -619,6 +815,9 @@
           [
             el('div', {}, [
               el('strong', { textContent: ev.title }),
+              ev.featured_in_newsletter
+                ? el('span', { className: 'badge ok', style: 'margin-left:6px;', textContent: '★ Thursday Pick' })
+                : null,
               ev.age_restricted
                 ? el('span', { className: 'badge danger', style: 'margin-left:6px;', textContent: '21+' })
                 : null,
@@ -628,10 +827,10 @@
                   ev.date_display +
                   ' · ' +
                   ev.venue +
-                  (ev.fb_posted_at ? ' · Posted ' + ev.fb_posted_at : ''),
+                  (ev.fb_posted_at ? ' · FB Posted ' + ev.fb_posted_at : ''),
               }),
             ]),
-            btn,
+            el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, [fbBtn, allBtn]),
           ]
         )
       )
@@ -641,7 +840,7 @@
     var posts = state.socialPosts || []
     if (posts.length > 0) {
       var logCard = el('div', { className: 'card' }, [
-        el('h3', { style: 'margin-bottom:8px;', textContent: 'Recent Facebook Activity Log' }),
+        el('h3', { style: 'margin-bottom:8px;', textContent: 'Recent Multi-Channel Social Activity Log' }),
       ])
       posts.forEach(function (p) {
         logCard.appendChild(
