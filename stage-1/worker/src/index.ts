@@ -14,7 +14,12 @@ import { runEventGatherer, draftSentinelTake, INDEPENDENCE_SOURCES, type GatherS
 import { runAutoVerifyPendingEvents } from './verifier'
 import { runPublishedEventFreshnessCheck } from './freshness'
 import { sendPushToRole } from './webpush'
-import { isFacebookConfigured, publishEventToFacebook, type EventForFacebook } from './facebook'
+import {
+  isFacebookConfigured,
+  publishEventToFacebook,
+  publishWeeklyRoundupToFacebook,
+  type EventForFacebook,
+} from './facebook'
 import { constantTimeSecretEqual } from './safe-fetch'
 
 interface Env {
@@ -174,7 +179,7 @@ export default {
         }
         const ev = await env.DB.prepare(
           `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
-                  description, sentinel_take, age_restricted, fb_post_id
+                  image_url, description, sentinel_take, age_restricted, fb_post_id
              FROM events
             WHERE id = ?
             LIMIT 1`
@@ -187,6 +192,18 @@ export default {
         const result = await publishEventToFacebook(env, ev, {
           customMessage: typeof payload.customMessage === 'string' ? payload.customMessage : undefined,
           force: Boolean(payload.force),
+        })
+        return json(result, result.ok ? 200 : result.configured ? 502 : 400)
+      }
+
+      if (url.pathname === '/api/admin/publish-facebook-roundup' && request.method === 'POST') {
+        if (!(await isAdminAuthorized(request, env))) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const payload = ((await request.json().catch(() => ({}))) || {}) as Record<string, any>
+        const result = await publishWeeklyRoundupToFacebook(env, {
+          customMessage: typeof payload.customMessage === 'string' ? payload.customMessage : undefined,
+          skipAlcohol: payload.skipAlcohol !== false,
         })
         return json(result, result.ok ? 200 : result.configured ? 502 : 400)
       }

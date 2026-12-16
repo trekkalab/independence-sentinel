@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   publish_advertise: '1',
   facebook_auto_publish: '0',
   facebook_skip_alcohol: '1',
+  facebook_featured_only: '1',
   auto_verify_publish: '0',
   auto_freshness_check: '1',
   issue_sponsor_price_cents: '15000',

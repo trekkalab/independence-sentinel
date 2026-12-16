@@ -450,6 +450,7 @@
     var fb = state.facebookStatus || {}
     var autoOn = String(settings.facebook_auto_publish || '0') === '1'
     var skipAlc = String(settings.facebook_skip_alcohol || '1') === '1'
+    var featuredOnly = String(settings.facebook_featured_only ?? '1') === '1'
 
     var statusCard = el(
       'div',
@@ -473,7 +474,7 @@
               className: 'meta',
               style: 'margin:6px 0 0;',
               textContent: fb.configured
-                ? 'Meta Graph API v21.0 is connected. Posts link straight to independencesentinel.com/events/<slug> with full OG image cards.'
+                ? 'Meta Graph API v21.0 is connected. Publishes native Photo Posts (with automatic link-post fallback) linking straight to independencesentinel.com/events/<slug>.'
                 : 'To activate live posting, add FACEBOOK_PAGE_ID and FACEBOOK_PAGE_ACCESS_TOKEN (long-lived Page token with pages_manage_posts) as Worker secrets.',
             }),
           ]),
@@ -500,6 +501,28 @@
           el('button', {
             type: 'button',
             className: 'btn secondary',
+            textContent: featuredOnly
+              ? '✓ Thursday Picks Only (High Reach): ON'
+              : 'Thursday Picks Only: OFF (Posts All)',
+            onClick: async function () {
+              var r = await ctx.apiPost({
+                action: 'update_setting',
+                key: 'facebook_featured_only',
+                value: featuredOnly ? '0' : '1',
+              })
+              if (r) {
+                ctx.showMsg(
+                  featuredOnly
+                    ? 'Auto-publish will now post all approved events.'
+                    : 'Auto-publish limited to starred Thursday Picks only (recommended for best reach).'
+                )
+                ctx.apiGet()
+              }
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'btn secondary',
             textContent: skipAlc
               ? '✓ Skip 21+ Alcohol Events: ON'
               : 'Skip 21+ Alcohol Events: OFF',
@@ -511,6 +534,30 @@
               })
               if (r) {
                 ctx.showMsg('Updated Facebook 21+ safety rule.')
+                ctx.apiGet()
+              }
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'btn',
+            textContent: 'Post Weekend Roundup to Facebook',
+            onClick: async function (evClick) {
+              var b = evClick.currentTarget
+              b.disabled = true
+              b.textContent = 'Posting Roundup...'
+              var r = await ctx.apiPost({ action: 'publish_facebook_roundup' })
+              b.disabled = false
+              b.textContent = 'Post Weekend Roundup to Facebook'
+              if (r && r.ok) {
+                ctx.showMsg(
+                  'Posted Weekend Roundup (' +
+                    (r.eventCount || 0) +
+                    ' Thursday Picks, ' +
+                    (r.postType || 'photo') +
+                    ' post)! Post ID: ' +
+                    (r.postId || 'ok')
+                )
                 ctx.apiGet()
               }
             },
@@ -527,7 +574,7 @@
     var listCard = el('div', { className: 'card' }, [
       el('h3', {
         style: 'margin-bottom:10px;',
-        textContent: 'Approved Events — One-Click Facebook Publish (' + approved.length + ')',
+        textContent: 'Approved Events — One-Click Native Photo Post (' + approved.length + ')',
       }),
     ])
 
@@ -547,7 +594,14 @@
           })
           btn.disabled = false
           if (r && r.ok) {
-            ctx.showMsg('Posted "' + ev.title + '" to Facebook Page! Post ID: ' + (r.postId || 'ok'))
+            ctx.showMsg(
+              'Posted "' +
+                ev.title +
+                '" to Facebook (' +
+                (r.postType === 'photo' ? 'Native Photo Post' : 'Link Post') +
+                ')! Post ID: ' +
+                (r.postId || 'ok')
+            )
             ctx.apiGet()
           } else {
             btn.textContent = posted ? '✓ Posted (Re-post)' : 'Post to Facebook'

@@ -717,6 +717,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
         key === 'publish_advertise' ||
         key === 'facebook_auto_publish' ||
         key === 'facebook_skip_alcohol' ||
+        key === 'facebook_featured_only' ||
         key === 'auto_verify_publish' ||
         key === 'auto_freshness_check'
       ) {
@@ -1014,6 +1015,25 @@ export async function onRequestPost({ request, env, waitUntil }) {
           eventId,
           customMessage: body.customMessage ? sanitizeText(body.customMessage, 1000, { allowNewlines: true }) : undefined,
           force: Boolean(body.force),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      return json(data, res.status)
+    }
+
+    if (action === 'publish_facebook_roundup') {
+      const settings = await getSiteSettings(env)
+      const workerUrl =
+        env.WORKER_URL || 'https://independence-sentinel-mailer.1-travis-personal-projects.workers.dev'
+      const res = await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/publish-facebook-roundup`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.ADMIN_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          customMessage: body.customMessage ? sanitizeText(body.customMessage, 1500, { allowNewlines: true }) : undefined,
+          skipAlcohol: isSettingEnabled(settings, 'facebook_skip_alcohol'),
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -1365,6 +1385,17 @@ function queueAutoFacebookPublish(waitUntil, env, eventId, isAgeRestricted) {
     const settings = await getSiteSettings(env)
     if (!isSettingEnabled(settings, 'facebook_auto_publish')) return
     if (isAgeRestricted && isSettingEnabled(settings, 'facebook_skip_alcohol')) return
+    if (env.DB) {
+      const ev = await env.DB.prepare(
+        `SELECT featured_in_newsletter, age_restricted, fb_post_id FROM events WHERE id = ? LIMIT 1`
+      )
+        .bind(eventId)
+        .first()
+        .catch(() => null)
+      if (!ev || ev.fb_post_id) return
+      if (ev.age_restricted && isSettingEnabled(settings, 'facebook_skip_alcohol')) return
+      if (isSettingEnabled(settings, 'facebook_featured_only') && !ev.featured_in_newsletter) return
+    }
     await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/publish-facebook`, {
       method: 'POST',
       headers: {
