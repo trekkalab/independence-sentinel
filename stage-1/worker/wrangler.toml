@@ -16,9 +16,10 @@ binding = "DB"
 database_name = "independence-sentinel-stage1"
 database_id = "959ab397-0466-47e1-9a3e-1ae20784fc9f"
 
-# Daytime event gatherer + Automatic Thursday 8 AM CT newsletter (13 UTC = 8 AM CDT, 14 UTC = 8 AM CST; push alerts never fire before 8 AM CT)
+# Hourly daytime event gatherer, verifier, freshness checker, 2-Wave social drip & Thu 8 AM CT newsletter
+# (CST: 7 AM–8 PM hourly; CDT: 8 AM–9 PM hourly; push notifications strictly gated to >= 8 AM CT)
 [triggers]
-crons = ["0 0,2,13,14,16,18,20,22 * * *"]
+crons = ["0 0,1,2,13,14,15,16,17,18,19,20,21,22,23 * * *"]
 
 # Required secrets (set via `wrangler secret put <NAME>`):
 # - POSTMARK_SERVER_TOKEN     (IndependenceSentinel Postmark Server API Token)

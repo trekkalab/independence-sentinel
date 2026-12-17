@@ -441,6 +441,31 @@ async function verifyWithClaudeAndGemini(
   }
 }
 
+function getChicagoDayStartUtcSql(now = new Date()): string {
+  const chicagoDate = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Chicago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+  const [y, m, d] = chicagoDate.split('-').map(Number)
+  // Compute Chicago UTC offset accurately (handles both CST -6 and CDT -5)
+  const sampleUtc = new Date(Date.UTC(y, m - 1, d, 12, 0, 0))
+  const chicagoHourAtNoonUtc = parseInt(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago',
+      hour: 'numeric',
+      hour12: false,
+    }).format(sampleUtc),
+    10
+  )
+  const offsetHours = 12 - chicagoHourAtNoonUtc // 6 in CST, 5 in CDT
+  const startUtc = new Date(Date.UTC(y, m - 1, d, offsetHours, 0, 0))
+  return startUtc.toISOString().replace('T', ' ').slice(0, 19)
+}
+
+const DAILY_AUTO_PUBLISH_CAP = 12
+
 export async function runAutoVerifyPendingEvents(
   db: D1Database,
   keys: GatherKeys,
@@ -452,6 +477,23 @@ export async function runAutoVerifyPendingEvents(
       ? true
       : await isSettingOn(db, 'auto_verify_publish', false)
 
+  // Daily guardrail: up to 12 auto-published events per Central Time day, all from unique sources
+  const dayStartUtc = getChicagoDayStartUtcSql()
+  const todayPubRes = await db
+    .prepare(
+      `SELECT COALESCE(NULLIF(TRIM(source_name), ''), 'unknown') AS src
+         FROM events
+        WHERE auto_published = 1
+          AND verified_at >= ?`
+    )
+    .bind(dayStartUtc)
+    .all<{ src: string }>()
+    .catch(() => ({ results: [] }))
+
+  const todayRows = todayPubRes.results || []
+  const usedSourcesToday = new Set<string>(todayRows.map((r) => String(r.src || 'unknown').toLowerCase()))
+  let remainingDailyAutoSlots = Math.max(0, DAILY_AUTO_PUBLISH_CAP - todayRows.length)
+
   const pendingRes = await db
     .prepare(
       `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
@@ -459,14 +501,27 @@ export async function runAutoVerifyPendingEvents(
          FROM events
         WHERE status = 'pending'
           AND (verified_at IS NULL OR verification_status IS NULL)
-        ORDER BY created_at ASC
-        LIMIT ?`
+        ORDER BY start_date ASC, created_at ASC
+        LIMIT 60`
     )
-    .bind(limit)
     .all<any>()
     .catch(() => ({ results: [] }))
 
-  const rows = pendingRes.results || []
+  const allPending = pendingRes.results || []
+  // Select at most 1 candidate per unique source not already auto-published today (extras roll over to tomorrow)
+  const rows: any[] = []
+  const seenBatchSources = new Set<string>()
+  for (const ev of allPending) {
+    if (rows.length >= limit) break
+    const srcKey = String(ev.source_name || 'unknown').trim().toLowerCase() || 'unknown'
+    if (autoPublishEnabled) {
+      if (remainingDailyAutoSlots <= 0) break
+      if (usedSourcesToday.has(srcKey) || seenBatchSources.has(srcKey)) continue
+      seenBatchSources.add(srcKey)
+    }
+    rows.push(ev)
+  }
+
   const summary: AutoVerifyRunSummary = {
     checked: rows.length,
     autoPublished: 0,
@@ -581,11 +636,14 @@ export async function runAutoVerifyPendingEvents(
       continue
     }
 
-    // Stage 3: Strict Auto-Publish Gate (Official Trusted Source + 60d window + Verified >= 90%)
+    // Stage 3: Strict Auto-Publish Gate (Official Trusted Source + 65d window + Verified >= 90% + <=12/day unique sources)
+    const evSourceKey = String(ev.source_name || 'unknown').trim().toLowerCase() || 'unknown'
     const trustedHost = isTrustedOfficialUrl(ev.verify_url)
     const inWindow = isWithinAutoPublishWindow(ev.start_date, 65)
+    const withinDailySourceCap = remainingDailyAutoSlots > 0 && !usedSourcesToday.has(evSourceKey)
     const canAutoPublish =
       autoPublishEnabled &&
+      withinDailySourceCap &&
       trustedHost &&
       inWindow &&
       aiCheck.verified &&
@@ -620,6 +678,8 @@ export async function runAutoVerifyPendingEvents(
           ev.id
         )
         .run()
+      usedSourcesToday.add(evSourceKey)
+      remainingDailyAutoSlots = Math.max(0, remainingDailyAutoSlots - 1)
       summary.autoPublished++
       summary.items.push({ id: ev.id, title: ev.title, outcome: 'auto_published', confidence: aiCheck.confidence, notes: note })
     } else {

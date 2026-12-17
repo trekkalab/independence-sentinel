@@ -230,10 +230,22 @@ function buildWave2ReminderMessage(
     .join('\n')
 }
 
+function parseStartHour24(dateDisplay: string | null | undefined): number | null {
+  const s = String(dateDisplay || '')
+  const m = s.match(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/i)
+  if (!m) return null
+  let hr = parseInt(m[1], 10)
+  const isPm = /^p/i.test(m[3])
+  if (isPm && hr < 12) hr += 12
+  if (!isPm && hr === 12) hr = 0
+  return hr
+}
+
 async function pickEventForWave(
   env: SocialEnv,
   mode: 'wave1' | 'wave2',
   todayIso: string,
+  currentHourCt: number,
   skipAlcohol: boolean,
   avoidCategory: string | null
 ): Promise<EventForFacebook | null> {
@@ -270,7 +282,13 @@ async function pickEventForWave(
 
   const eligible = candidates.filter((ev) => {
     const key = mode === 'wave2' ? `${ev.id}:wave2` : ev.id
-    return !postedSet.has(key)
+    if (postedSet.has(key)) return false
+    // Don't promote an event today whose start hour has already passed
+    if (mode === 'wave2' && ev.start_date === todayIso) {
+      const startHr = parseStartHour24(ev.date_display)
+      if (startHr !== null && startHr <= currentHourCt) return false
+    }
+    return true
   })
   if (eligible.length === 0) return null
 
@@ -349,7 +367,7 @@ export async function runSocialDrip(env: SocialEnv, now = new Date()): Promise<S
     }
 
     const avoidCat = lastSlot.startsWith(clock.dateIso) ? lastCat || null : null
-    const ev = await pickEventForWave(env, 'wave1', clock.dateIso, skipAlcohol, avoidCat)
+    const ev = await pickEventForWave(env, 'wave1', clock.dateIso, clock.hour, skipAlcohol, avoidCat)
     if (!ev) {
       return { ran: false, wave: 'wave1', slotKey, reason: 'No unposted upcoming Wave 1 events left' }
     }
@@ -409,7 +427,7 @@ export async function runSocialDrip(env: SocialEnv, now = new Date()): Promise<S
     }
 
     const avoidCat = lastSlot.startsWith(clock.dateIso) ? lastCat || null : null
-    const ev = await pickEventForWave(env, 'wave2', clock.dateIso, skipAlcohol, avoidCat)
+    const ev = await pickEventForWave(env, 'wave2', clock.dateIso, clock.hour, skipAlcohol, avoidCat)
     if (!ev) {
       return { ran: false, wave: 'wave2_reminder', slotKey, reason: 'No unreminded events for today/tomorrow' }
     }
