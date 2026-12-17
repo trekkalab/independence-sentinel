@@ -23,6 +23,10 @@ export const DEFAULT_SETTINGS = {
   auto_send_newsletter: '1',
   auto_send_newsletter_push: '1',
   last_auto_newsletter_date: '',
+  social_auto_drip: '1',
+  social_drip_last_slot: '',
+  social_drip_last_cat: '',
+  social_drip_last_roundup_date: '',
   issue_sponsor_price_cents: '15000',
   featured_event_price_cents: '3500',
 }

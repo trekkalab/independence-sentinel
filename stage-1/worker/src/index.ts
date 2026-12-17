@@ -14,6 +14,8 @@ import { runEventGatherer, draftSentinelTake, INDEPENDENCE_SOURCES, type GatherS
 import { runAutoVerifyPendingEvents } from './verifier'
 import { runPublishedEventFreshnessCheck } from './freshness'
 import { sendPushToRole } from './webpush'
+import { getChicagoClock, runAutoThursdayNewsletter } from './auto-newsletter'
+import { runSocialDrip } from './social-drip'
 import {
   isFacebookConfigured,
   publishEventToFacebook,
@@ -421,6 +423,15 @@ export default {
                 tag: `sentinel-auto-send-${clock.dateIso}`,
               }).catch(() => {})
             }
+          }
+
+          // 2-Wave Smart Social Drip (Wave 1: 2/day Mon-Wed spotlights · Wave 2: Thu Roundup + Weekend reminders)
+          const dripRes = await runSocialDrip(env).catch((err) => {
+            console.error('Scheduled 2-Wave Social Drip failed:', err)
+            return null
+          })
+          if (dripRes && dripRes.ran) {
+            console.log('Social drip:', JSON.stringify(dripRes))
           }
         } catch (err) {
           console.error('Scheduled job failed:', err)

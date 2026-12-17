@@ -208,8 +208,9 @@ export async function onRequestPost(context) {
           ``,
           `You are on the list for Thursday's weekend guide — eight to twelve verified local picks across Independence and Eastern Jackson County, built to bring neighbors back together for in-person experiences.`,
           ``,
-          `Read Sample Issue No. 1: https://independencesentinel.com/#sample-issue`,
-          `Choose your event categories: ${prefsUrl}`,
+          `Browse this weekend's verified events: https://independencesentinel.com/events`,
+          `Read past editions: https://independencesentinel.com/issues`,
+          `Choose your event categories & city: ${prefsUrl}`,
           `Hosting an event? Submit it for approval: https://independencesentinel.com/submit`,
           ``,
           `One email a week. Unsubscribe with one click anytime.`,
@@ -299,13 +300,13 @@ function buildWelcomeEmailHtml({ firstName, prefsUrl, smsNewsletterConsent }) {
           : ''
       }
       <div style="margin:20px 0;">
-        <a href="https://independencesentinel.com/#sample-issue" style="display:inline-block;background:#1c1a17;color:#f7f1e6;text-decoration:none;font-family:-apple-system,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;padding:12px 18px;">
-          Read Sample Issue No. 1 &rarr;
+        <a href="https://independencesentinel.com/events" style="display:inline-block;background:#1c1a17;color:#f7f1e6;border:1px solid #8b6b2e;text-decoration:none;font-family:-apple-system,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;padding:12px 16px;white-space:nowrap;">
+          Browse Weekend Events &rarr;
         </a>
       </div>
-      <p style="font-family:-apple-system,sans-serif;font-size:13px;line-height:1.6;color:#6d6253;margin:18px 0 0;padding-top:14px;border-top:1px solid #dfd4c0;">
-        Want only certain types of events? <a href="${esc(prefsUrl)}" style="color:#8b6b2e;font-weight:700;">Choose your event categories</a>.<br/>
-        Hosting something in Independence? <a href="https://independencesentinel.com/submit" style="color:#8b6b2e;font-weight:700;">Submit an event for approval</a>. Listings are free.
+      <p style="font-family:-apple-system,sans-serif;font-size:13px;line-height:1.65;color:#6d6253;margin:18px 0 0;padding-top:14px;border-top:1px solid #dfd4c0;">
+        Want only certain types of events or a specific city? <a href="${esc(prefsUrl)}" style="color:#8b6b2e;font-weight:700;">Choose your event preferences</a>.<br/>
+        Catch up anytime in <a href="https://independencesentinel.com/issues" style="color:#8b6b2e;font-weight:700;">Past Editions</a> &middot; Hosting something local? <a href="https://independencesentinel.com/submit" style="color:#8b6b2e;font-weight:700;">Submit an event</a> (always free).
       </p>
     </td></tr>
   </table>

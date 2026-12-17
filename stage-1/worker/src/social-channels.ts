@@ -100,6 +100,15 @@ function toAbsImage(raw: string | null | undefined, baseUrl: string): string {
   return `${baseUrl}${DEFAULT_SOCIAL_CARD}`
 }
 
+/** Instagram Graph API strictly requires JPEG (rejects WebP and PNG). */
+function toInstagramJpegImage(absUrl: string, baseUrl: string): string {
+  if (/\.jpe?g(\?|$)/i.test(absUrl)) return absUrl
+  if (absUrl.startsWith(`${baseUrl}/images/events/`) && /\.webp(\?|$)/i.test(absUrl)) {
+    return absUrl.replace(/\.webp(\?|$)/i, '.jpg$1')
+  }
+  return `${baseUrl}${DEFAULT_SOCIAL_CARD}`
+}
+
 function detectCity(ev: EventForFacebook): string {
   const hay = `${ev.venue || ''} ${ev.title || ''}`.toLowerCase()
   if (/blue springs/.test(hay)) return 'Blue Springs'
@@ -797,15 +806,16 @@ export async function publishEventToChannel(
   env: SocialEnv,
   ev: EventForFacebook,
   platform: SocialPlatform,
-  opts?: { force?: boolean; customMessage?: string }
+  opts?: { force?: boolean; customMessage?: string; logEventId?: string }
 ): Promise<ChannelPublishResult> {
   if (platform === 'facebook') {
     const r = await publishEventToFacebook(env, ev, opts)
     return { platform: 'facebook', ...r }
   }
 
+  const dedupeEventId = opts?.logEventId || ev.id
   if (!opts?.force) {
-    const existingId = await alreadyPostedToPlatform(env, platform, ev.id)
+    const existingId = await alreadyPostedToPlatform(env, platform, dedupeEventId)
     if (existingId) {
       return { platform, ok: true, configured: true, skipped: true, postId: existingId }
     }
@@ -815,8 +825,13 @@ export async function publishEventToChannel(
   const city = detectCity(ev)
   const isFree = /\bfree\b/i.test(String(ev.price || ''))
   const isPick = Number(ev.featured_in_newsletter) === 1
-  const campaign = isPick ? 'thursday_pick' : 'event_post'
+  const campaign = dedupeEventId.endsWith(':wave2')
+    ? 'wave2_weekend'
+    : isPick
+      ? 'thursday_pick'
+      : 'wave1_spotlight'
   const imageUrl = toAbsImage(ev.image_url, baseUrl)
+  const igImageUrl = toInstagramJpegImage(imageUrl, baseUrl)
   const trackedUrl = buildTrackedUrl(baseUrl, `/events/${encodeURIComponent(ev.slug)}`, platform, campaign)
   const take = String(ev.sentinel_take || ev.description || '').trim()
 
@@ -838,7 +853,7 @@ export async function publishEventToChannel(
       ]
         .filter((l, i, arr) => !(l === '' && arr[i - 1] === ''))
         .join('\n')
-    return publishToInstagram(env, imageUrl, caption, ev.id, trackedUrl)
+    return publishToInstagram(env, igImageUrl, caption, dedupeEventId, trackedUrl)
   }
 
   if (platform === 'threads') {
@@ -852,7 +867,7 @@ export async function publishEventToChannel(
       ]
         .filter(Boolean)
         .join('\n\n')
-    return publishToThreads(env, text, imageUrl, ev.id, trackedUrl)
+    return publishToThreads(env, text, igImageUrl, dedupeEventId, trackedUrl)
   }
 
   if (platform === 'x') {
@@ -863,7 +878,7 @@ export async function publishEventToChannel(
     let body = `${prefix}${ev.title}${meta}`
     if (body.length > maxBody) body = body.slice(0, maxBody - 1) + '…'
     const tweetText = (opts?.customMessage || '').trim() || `${body}\n\n${trackedUrl}\n#IndependenceMO`
-    return publishToX(env, tweetText, ev.id, trackedUrl)
+    return publishToX(env, tweetText, dedupeEventId, trackedUrl)
   }
 
   if (platform === 'bluesky') {
@@ -882,8 +897,8 @@ export async function publishEventToChannel(
       `${ev.title} (${ev.date_display || ev.start_date})`,
       take || `${ev.venue} · ${ev.price || 'Local Event'}`,
       trackedUrl,
-      imageUrl,
-      ev.id
+      igImageUrl,
+      dedupeEventId
     )
   }
 
@@ -891,7 +906,7 @@ export async function publishEventToChannel(
     const title = `${ev.title} — ${city}, MO (${ev.date_display || ev.start_date})`
     const desc = `${take ? take + ' ' : ''}Happening at ${ev.venue} (${ev.price || 'Check details'}). Discover more verified weekend events across Independence & Eastern Jackson County on The Independence Sentinel.`
     const boardId = selectPinterestBoardId(ev, env.PINTEREST_BOARD_ID || '')
-    return publishToPinterest(env, title, desc, imageUrl, trackedUrl, ev.id, boardId)
+    return publishToPinterest(env, title, desc, igImageUrl, trackedUrl, dedupeEventId, boardId)
   }
 
   // Google Business Profile
@@ -905,7 +920,7 @@ export async function publishEventToChannel(
     ]
       .filter(Boolean)
       .join('\n\n')
-  return publishToGbp(env, summary, imageUrl, trackedUrl, ev.id)
+  return publishToGbp(env, summary, igImageUrl, trackedUrl, dedupeEventId)
 }
 
 // ---------------------------------------------------------------------------

@@ -551,6 +551,7 @@
 
     var skipAlc = String(settings.facebook_skip_alcohol || '1') === '1'
     var featuredOnly = String(settings.facebook_featured_only ?? '1') === '1'
+    var socialAutoDrip = String(settings.social_auto_drip ?? '1') !== '0'
     var configuredCount = channels.filter(function (c) {
       return c.configured
     }).length
@@ -620,6 +621,28 @@
                   featuredOnly
                     ? 'Auto-publish will now post all approved events.'
                     : 'Auto-publish limited to starred Thursday Picks only (recommended for maximum reach).'
+                )
+                ctx.apiGet()
+              }
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'btn secondary',
+            textContent: socialAutoDrip
+              ? '✓ 2-Wave Auto Drip (2/day M–W + Weekend): ON'
+              : '2-Wave Auto Drip: PAUSED',
+            onClick: async function () {
+              var r = await ctx.apiPost({
+                action: 'update_setting',
+                key: 'social_auto_drip',
+                value: socialAutoDrip ? '0' : '1',
+              })
+              if (r) {
+                ctx.showMsg(
+                  socialAutoDrip
+                    ? '2-Wave automatic social drip paused (manual posting only).'
+                    : '2-Wave Auto Drip enabled: 2 spotlights/day Mon–Wed + Thu Roundup + Fri–Sun reminders!'
                 )
                 ctx.apiGet()
               }

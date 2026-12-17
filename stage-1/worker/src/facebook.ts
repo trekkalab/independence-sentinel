@@ -150,7 +150,7 @@ export function buildFacebookPostMessage(
 export async function publishEventToFacebook(
   env: FacebookEnv,
   ev: EventForFacebook,
-  opts?: { customMessage?: string; force?: boolean }
+  opts?: { customMessage?: string; force?: boolean; logEventId?: string }
 ): Promise<{
   ok: boolean
   configured: boolean
@@ -168,6 +168,7 @@ export async function publishEventToFacebook(
     }
   }
 
+  const dedupeEventId = opts?.logEventId || ev.id
   if (ev.fb_post_id && !opts?.force) {
     return {
       ok: true,
@@ -179,7 +180,11 @@ export async function publishEventToFacebook(
 
   const baseUrl = (env.SITE_URL || 'https://independencesentinel.com').replace(/\/$/, '')
   const isThursdayPick = Number(ev.featured_in_newsletter) === 1
-  const campaign = isThursdayPick ? 'thursday_pick' : 'event_post'
+  const campaign = opts?.logEventId?.endsWith(':wave2')
+    ? 'wave2_weekend'
+    : isThursdayPick
+      ? 'thursday_pick'
+      : 'wave1_spotlight'
   const linkUrl = `${baseUrl}/events/${encodeURIComponent(ev.slug)}?utm_source=facebook&utm_medium=social&utm_campaign=${campaign}`
   const custom = (opts?.customMessage || '').trim()
   const photoCaption = custom
@@ -247,7 +252,7 @@ export async function publishEventToFacebook(
           `INSERT INTO social_posts (id, platform, event_id, message, link_url, status, error_message)
            VALUES (?, 'facebook', ?, ?, ?, 'failed', ?)`
         )
-          .bind(logId, ev.id, photoCaption.slice(0, 1000), linkUrl, errMsg.slice(0, 300))
+          .bind(logId, dedupeEventId, photoCaption.slice(0, 1000), linkUrl, errMsg.slice(0, 300))
           .run()
           .catch(() => {})
         return { ok: false, configured: true, error: errMsg }
@@ -268,7 +273,7 @@ export async function publishEventToFacebook(
       `INSERT INTO social_posts (id, platform, event_id, external_post_id, message, link_url, status)
        VALUES (?, 'facebook', ?, ?, ?, ?, 'posted')`
     )
-      .bind(logId, ev.id, postedId, photoCaption.slice(0, 1000), linkUrl)
+      .bind(logId, dedupeEventId, postedId, photoCaption.slice(0, 1000), linkUrl)
       .run()
       .catch(() => {})
 
@@ -279,7 +284,7 @@ export async function publishEventToFacebook(
       `INSERT INTO social_posts (id, platform, event_id, message, link_url, status, error_message)
        VALUES (?, 'facebook', ?, ?, ?, 'failed', ?)`
     )
-      .bind(logId, ev.id, photoCaption.slice(0, 1000), linkUrl, errMsg.slice(0, 300))
+      .bind(logId, dedupeEventId, photoCaption.slice(0, 1000), linkUrl, errMsg.slice(0, 300))
       .run()
       .catch(() => {})
     return { ok: false, configured: true, error: errMsg }
