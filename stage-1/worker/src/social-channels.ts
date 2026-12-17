@@ -941,6 +941,7 @@ export async function publishRoundupToChannels(
       WHERE status = 'approved'
         AND publish_to_site = 1
         AND featured_in_newsletter = 1
+        AND COALESCE(freshness_status, 'ok') NOT IN ('canceled', 'broken_link', 'sold_out', 'changed')
         AND start_date >= ?
         ${skipAlcohol ? 'AND COALESCE(age_restricted, 0) = 0' : ''}
       ORDER BY start_date ASC, title ASC
@@ -1032,5 +1033,196 @@ export async function publishRoundupToChannels(
     ok: results.some((r) => r.ok),
     eventCount: picks.length,
     results,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Cancellation / Reschedule / Change Update Commenter (Facebook & Instagram)
+// ---------------------------------------------------------------------------
+export interface EventUpdateResult {
+  ok: boolean
+  eventId: string
+  commentedCount: number
+  standaloneFbPostId?: string
+  skipped?: boolean
+  details: Array<{ platform: string; targetId: string; ok: boolean; commentId?: string; error?: string }>
+}
+
+export async function postEventUpdateToSocial(
+  env: SocialEnv,
+  opts: {
+    eventId: string
+    mode: 'auto_cautious' | 'confirmed_editor'
+    statusHint?: string
+    customMessage?: string
+    alsoPostStandaloneFb?: boolean
+  }
+): Promise<EventUpdateResult> {
+  const ev = await env.DB.prepare(
+    `SELECT id, slug, title, start_date, date_display, venue, fb_post_id, freshness_status
+       FROM events WHERE id = ? LIMIT 1`
+  )
+    .bind(opts.eventId)
+    .first<{
+      id: string
+      slug: string
+      title: string
+      start_date: string
+      date_display: string
+      venue: string
+      fb_post_id?: string | null
+      freshness_status?: string | null
+    }>()
+
+  if (!ev) {
+    return { ok: false, eventId: opts.eventId, commentedCount: 0, details: [] }
+  }
+
+  const logKey = opts.mode === 'auto_cautious' ? `${ev.id}:update-auto` : `${ev.id}:update-confirmed`
+  if (opts.mode === 'auto_cautious') {
+    const already = await env.DB.prepare(
+      `SELECT id FROM social_posts WHERE event_id = ? AND status = 'posted' LIMIT 1`
+    )
+      .bind(logKey)
+      .first<{ id: string }>()
+      .catch(() => null)
+    if (already?.id) {
+      return { ok: true, eventId: ev.id, commentedCount: 0, skipped: true, details: [] }
+    }
+  }
+
+  const baseUrl = cleanBaseUrl(env)
+  const eventUrl = `${baseUrl}/events/${encodeURIComponent(ev.slug)}`
+  const statusKind = opts.statusHint || ev.freshness_status || 'changed'
+
+  const defaultAutoMsg =
+    statusKind === 'sold_out'
+      ? `🎟️ HEADS-UP: The official venue page currently lists "${ev.title}" as Sold Out / At Capacity. Check live status & other local picks here: ${eventUrl}`
+      : `⚠️ HEADS-UP: The official venue page appears to have updated, postponed, or canceled "${ev.title}". Please double-check the latest verified details before heading out: ${eventUrl}`
+
+  const defaultConfirmedMsg =
+    statusKind === 'canceled'
+      ? `⚠️ VENUE UPDATE: "${ev.title}" has been confirmed canceled/postponed by the venue. Latest details & other weekend picks: ${eventUrl}`
+      : `⚠️ SCHEDULE UPDATE for "${ev.title}": Now ${ev.date_display || ev.start_date} at ${ev.venue}. Full updated details: ${eventUrl}`
+
+  const message =
+    (opts.customMessage || '').trim() ||
+    (opts.mode === 'auto_cautious' ? defaultAutoMsg : defaultConfirmedMsg)
+
+  // Find all previously published Facebook & Instagram post IDs for this event (Wave 1 + Wave 2)
+  const postedRows = await env.DB.prepare(
+    `SELECT platform, external_post_id
+       FROM social_posts
+      WHERE platform IN ('facebook', 'instagram')
+        AND status = 'posted'
+        AND external_post_id IS NOT NULL
+        AND event_id IN (?, ?)`
+  )
+    .bind(ev.id, `${ev.id}:wave2`)
+    .all<{ platform: 'facebook' | 'instagram'; external_post_id: string }>()
+    .catch(() => ({ results: [] }))
+
+  const fbTargets = new Set<string>()
+  const igTargets = new Set<string>()
+  if (ev.fb_post_id && ev.fb_post_id.trim()) fbTargets.add(ev.fb_post_id.trim())
+  for (const r of postedRows.results || []) {
+    const ext = String(r.external_post_id || '').trim()
+    if (!ext) continue
+    if (r.platform === 'facebook') fbTargets.add(ext)
+    if (r.platform === 'instagram') igTargets.add(ext)
+  }
+
+  const rawToken = (env.FACEBOOK_PAGE_ACCESS_TOKEN || '').trim()
+  const pageId = (env.FACEBOOK_PAGE_ID || '').trim()
+  if (!rawToken || !pageId) {
+    return { ok: false, eventId: ev.id, commentedCount: 0, details: [] }
+  }
+
+  const pageToken = await resolveFbPageToken(pageId, rawToken)
+  const details: EventUpdateResult['details'] = []
+  let commentedCount = 0
+
+  // 1. Comment on every existing Facebook post for this event
+  for (const fbId of fbTargets) {
+    try {
+      const res = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(fbId)}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ message, access_token: pageToken }).toString(),
+      })
+      const data = (await res.json().catch(() => ({}))) as { id?: string; error?: { message?: string } }
+      if (res.ok && data.id) {
+        commentedCount++
+        details.push({ platform: 'facebook', targetId: fbId, ok: true, commentId: data.id })
+        await logSocialPost(env, 'facebook', logKey, 'posted', `[COMMENT] ${message}`, eventUrl, data.id)
+      } else {
+        const err = data?.error?.message || `FB comment HTTP ${res.status}`
+        details.push({ platform: 'facebook', targetId: fbId, ok: false, error: err })
+      }
+    } catch (err: any) {
+      details.push({ platform: 'facebook', targetId: fbId, ok: false, error: String(err?.message || 'FB network error') })
+    }
+  }
+
+  // 2. Comment on every existing Instagram post for this event
+  for (const igId of igTargets) {
+    try {
+      const igMsg = message.replace(eventUrl, 'link in bio (independencesentinel.com/events)')
+      const res = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(igId)}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ message: igMsg, access_token: pageToken }).toString(),
+      })
+      const data = (await res.json().catch(() => ({}))) as { id?: string; error?: { message?: string } }
+      if (res.ok && data.id) {
+        commentedCount++
+        details.push({ platform: 'instagram', targetId: igId, ok: true, commentId: data.id })
+        await logSocialPost(env, 'instagram', logKey, 'posted', `[COMMENT] ${igMsg}`, eventUrl, data.id)
+      } else {
+        const err = data?.error?.message || `IG comment HTTP ${res.status}`
+        details.push({ platform: 'instagram', targetId: igId, ok: false, error: err })
+      }
+    } catch (err: any) {
+      details.push({ platform: 'instagram', targetId: igId, ok: false, error: String(err?.message || 'IG network error') })
+    }
+  }
+
+  // 3. Optional standalone Facebook Page Schedule Update post (editor-confirmed only)
+  let standaloneFbPostId: string | undefined
+  if (opts.mode === 'confirmed_editor' && opts.alsoPostStandaloneFb) {
+    try {
+      const res = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/feed`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          message,
+          link: eventUrl,
+          access_token: pageToken,
+        }).toString(),
+      })
+      const data = (await res.json().catch(() => ({}))) as { id?: string; error?: { message?: string } }
+      if (res.ok && data.id) {
+        standaloneFbPostId = data.id
+        details.push({ platform: 'facebook_feed', targetId: pageId, ok: true, commentId: data.id })
+        await logSocialPost(env, 'facebook', logKey, 'posted', `[ALERT POST] ${message}`, eventUrl, data.id)
+      } else {
+        details.push({
+          platform: 'facebook_feed',
+          targetId: pageId,
+          ok: false,
+          error: data?.error?.message || `FB feed HTTP ${res.status}`,
+        })
+      }
+    } catch (err: any) {
+      details.push({ platform: 'facebook_feed', targetId: pageId, ok: false, error: String(err?.message || 'FB error') })
+    }
+  }
+
+  return {
+    ok: commentedCount > 0 || Boolean(standaloneFbPostId) || (fbTargets.size === 0 && igTargets.size === 0),
+    eventId: ev.id,
+    commentedCount,
+    standaloneFbPostId,
+    details,
   }
 }

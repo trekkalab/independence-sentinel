@@ -27,6 +27,7 @@ import {
   getAllSocialStatuses,
   publishEventToChannel,
   publishRoundupToChannels,
+  postEventUpdateToSocial,
   type SocialPlatform,
 } from './social-channels'
 import { constantTimeSecretEqual } from './safe-fetch'
@@ -311,6 +312,25 @@ export default {
         return json(out, out.ok ? 200 : 400)
       }
 
+      if (url.pathname === '/api/admin/social-event-update' && request.method === 'POST') {
+        if (!(await isAdminAuthorized(request, env))) {
+          return json({ error: 'Unauthorized' }, 401)
+        }
+        const payload = ((await request.json().catch(() => ({}))) || {}) as Record<string, any>
+        const eventId = String(payload.eventId || '').trim()
+        if (!eventId) {
+          return json({ error: 'eventId is required' }, 400)
+        }
+        const out = await postEventUpdateToSocial(env, {
+          eventId,
+          mode: payload.mode === 'auto_cautious' ? 'auto_cautious' : 'confirmed_editor',
+          statusHint: payload.statusHint ? String(payload.statusHint) : undefined,
+          customMessage: payload.customMessage ? String(payload.customMessage) : undefined,
+          alsoPostStandaloneFb: payload.alsoPostStandaloneFb === true,
+        })
+        return json(out, out.ok ? 200 : 400)
+      }
+
       if (url.pathname === '/api/admin/auto-verify' && request.method === 'POST') {
         if (!(await isAdminAuthorized(request, env))) {
           return json({ error: 'Unauthorized' }, 401)
@@ -397,14 +417,26 @@ export default {
               console.error('Scheduled freshness check failed:', err)
               return null
             })
-            if (canSendPush && freshSummary && freshSummary.flaggedItems.length > 0) {
-              const first = freshSummary.flaggedItems[0]
-              await sendPushToRole(env, 'editor', {
-                title: `Published Event Changed (${freshSummary.flaggedItems.length})`,
-                body: `${first.title}: ${first.status.replace('_', ' ')} — auto-badged on site.`,
-                url: '/editor',
-                tag: 'sentinel-freshness-alert',
-              }).catch(() => {})
+            if (freshSummary && freshSummary.flaggedItems.length > 0) {
+              for (const item of freshSummary.flaggedItems) {
+                if (item.status === 'canceled' || item.status === 'sold_out') {
+                  await postEventUpdateToSocial(env, {
+                    eventId: item.id,
+                    mode: 'auto_cautious',
+                    statusHint: item.status,
+                  }).catch((err) => console.error('Auto social change notice failed:', err))
+                }
+              }
+
+              if (canSendPush) {
+                const first = freshSummary.flaggedItems[0]
+                await sendPushToRole(env, 'editor', {
+                  title: `Published Event Changed (${freshSummary.flaggedItems.length})`,
+                  body: `${first.title}: ${first.status.replace('_', ' ')} — blocked from future posts & heads-up commented on FB/IG.`,
+                  url: '/editor',
+                  tag: 'sentinel-freshness-alert',
+                }).catch(() => {})
+              }
             }
           }
 

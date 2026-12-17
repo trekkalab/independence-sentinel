@@ -837,6 +837,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
            FROM events
           WHERE status = 'approved'
             AND featured_in_newsletter = 1
+            AND COALESCE(freshness_status, 'ok') NOT IN ('canceled', 'broken_link', 'sold_out', 'changed')
             AND start_date >= ?
           ORDER BY is_paid_featured DESC, start_date ASC, title ASC
           LIMIT 30`
@@ -1110,6 +1111,45 @@ export async function onRequestPost({ request, env, waitUntil }) {
       })
       const data = await res.json().catch(() => ({}))
       return json(data, res.status)
+    }
+
+    if (action === 'post_social_event_update') {
+      const eventId = sanitizeText(body.eventId || '', 100)
+      if (!eventId) return json({ error: 'eventId is required.' }, 400)
+      const workerUrl =
+        env.WORKER_URL || 'https://independence-sentinel-mailer.1-travis-personal-projects.workers.dev'
+      const res = await fetch(`${workerUrl.replace(/\/$/, '')}/api/admin/social-event-update`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.ADMIN_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          eventId,
+          mode: 'confirmed_editor',
+          statusHint: body.statusHint ? sanitizeText(body.statusHint, 40) : undefined,
+          customMessage: body.customMessage ? sanitizeText(body.customMessage, 1000, { allowNewlines: true }) : undefined,
+          alsoPostStandaloneFb: Boolean(body.alsoPostStandaloneFb),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      return json(data, res.status)
+    }
+
+    if (action === 'reset_freshness_ok') {
+      const eventId = sanitizeText(body.id || body.eventId || '', 100)
+      if (!eventId) return json({ error: 'event id is required.' }, 400)
+      await env.DB.prepare(
+        `UPDATE events
+            SET freshness_status = 'ok',
+                freshness_notes = 'Manually verified by editor.',
+                last_freshness_check_at = datetime('now'),
+                updated_at = datetime('now')
+          WHERE id = ?`
+      )
+        .bind(eventId)
+        .run()
+      return json({ ok: true, id: eventId, freshness_status: 'ok' })
     }
 
     // -----------------------------------------------------------------------

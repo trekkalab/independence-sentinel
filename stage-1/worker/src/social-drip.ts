@@ -246,6 +246,7 @@ async function pickEventForWave(
        FROM events
       WHERE status = 'approved'
         AND publish_to_site = 1
+        AND COALESCE(freshness_status, 'ok') NOT IN ('canceled', 'broken_link', 'sold_out', 'changed')
         AND start_date >= ?
         AND start_date <= ?
         ${skipAlcohol ? 'AND COALESCE(age_restricted, 0) = 0' : ''}

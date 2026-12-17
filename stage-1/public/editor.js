@@ -841,6 +841,59 @@
         }
       })
       actions.appendChild(btnFb)
+
+      if (ev.fb_post_id || (ev.freshness_status && ev.freshness_status !== 'ok')) {
+        var btnUpd = document.createElement('button')
+        btnUpd.type = 'button'
+        btnUpd.className = ev.freshness_status && ev.freshness_status !== 'ok' ? 'btn' : 'btn secondary'
+        btnUpd.textContent = 'Post Update to FB & IG'
+        btnUpd.addEventListener('click', async function () {
+          var isCanc = ev.freshness_status === 'canceled'
+          var defaultMsg = isCanc
+            ? '⚠️ VENUE UPDATE: "' + ev.title + '" has been confirmed canceled/postponed by the venue. Latest verified details: https://independencesentinel.com/events/' + ev.slug
+            : '⚠️ SCHEDULE UPDATE for "' + ev.title + '": Now ' + (ev.date_display || ev.start_date) + ' at ' + ev.venue + '. Updated details: https://independencesentinel.com/events/' + ev.slug
+          var msg = window.prompt('Edit the confirmed update comment to post on existing Facebook & Instagram posts:', defaultMsg)
+          if (!msg || !msg.trim()) return
+          var alsoStandalone = window.confirm('Also publish a standalone Schedule Update alert post on the Facebook Page feed? (Click Cancel to ONLY comment on existing FB & IG posts.)')
+          btnUpd.disabled = true
+          btnUpd.textContent = 'Posting Update...'
+          var r = await apiPost({
+            action: 'post_social_event_update',
+            eventId: ev.id,
+            statusHint: ev.freshness_status || 'changed',
+            customMessage: msg.trim(),
+            alsoPostStandaloneFb: alsoStandalone,
+          })
+          btnUpd.disabled = false
+          btnUpd.textContent = 'Post Update to FB & IG'
+          if (r && r.ok) {
+            showMsg(
+              'Posted confirmed update (' +
+                (r.commentedCount || 0) +
+                ' comment(s)' +
+                (r.standaloneFbPostId ? ' + 1 Facebook Page alert' : '') +
+                ')!'
+            )
+            apiGet()
+          }
+        })
+        actions.appendChild(btnUpd)
+      }
+
+      if (ev.freshness_status && ev.freshness_status !== 'ok') {
+        var btnClear = document.createElement('button')
+        btnClear.type = 'button'
+        btnClear.className = 'btn secondary'
+        btnClear.textContent = 'Clear Alert (Verified OK)'
+        btnClear.addEventListener('click', async function () {
+          var r = await apiPost({ action: 'reset_freshness_ok', id: ev.id })
+          if (r && r.ok) {
+            showMsg('Cleared freshness alert on "' + ev.title + '" — re-enabled for social & newsletter.')
+            apiGet()
+          }
+        })
+        actions.appendChild(btnClear)
+      }
     }
 
     var btnRej = document.createElement('button')

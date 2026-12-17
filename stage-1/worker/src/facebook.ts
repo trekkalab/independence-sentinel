@@ -320,6 +320,7 @@ export async function publishWeeklyRoundupToFacebook(
       WHERE status = 'approved'
         AND publish_to_site = 1
         AND featured_in_newsletter = 1
+        AND COALESCE(freshness_status, 'ok') NOT IN ('canceled', 'broken_link', 'sold_out', 'changed')
         AND start_date >= ?
         ${skipAlcohol ? 'AND COALESCE(age_restricted, 0) = 0' : ''}
       ORDER BY start_date ASC, title ASC
