@@ -884,6 +884,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
           .replaceAll('{{GREETING}}', 'Good morning, Independence.')
           .replaceAll('{{EDITION_CITY_LABEL}}', 'Independence &amp; Eastern Jackson County')
           .replaceAll('{{UNSUBSCRIBE_TOKEN}}', 'preview')
+          .replaceAll('{{{ pm:unsubscribe }}}', 'https://independencesentinel.com/preferences')
         return json({ ok: true, ...compiled, htmlBody: previewHtml })
       }
 
@@ -927,6 +928,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
           .replaceAll('{{GREETING}}', 'Good morning, Independence.')
           .replaceAll('{{EDITION_CITY_LABEL}}', 'Independence &amp; Eastern Jackson County')
           .replaceAll('{{UNSUBSCRIBE_TOKEN}}', 'web-archive')
+          .replaceAll('{{PREFERENCES_URL}}', 'https://independencesentinel.com/preferences')
+          .replaceAll('{{{ pm:unsubscribe }}}', 'https://independencesentinel.com/preferences')
         await env.DB.prepare(
           `INSERT INTO published_issues
              (id, slug, issue_number, vol_label, issue_date, subject, preview_text, intro_note,

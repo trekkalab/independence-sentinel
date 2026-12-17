@@ -252,31 +252,39 @@ export async function buildNewsletterIssue({
         .filter(Boolean)
         .join('')
 
+      const isLogoBanner = /(?:logo|mymcpl|mcpl)/i.test(imgUrl)
+
       return `<!-- SENTINEL_EVENT_START city="${citySlug}" cat="${catSlug}" paid="${ev.is_paid_featured ? '1' : '0'}" -->
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;background:#fffdf8;border:1px solid #d6cab5;border-top:2px solid #181512;">
         ${
           imgUrl && !ev.age_restricted
-            ? `<tr>
-                <td style="padding:0;border-bottom:1px solid #dfd4c0;">
-                  <a href="${escHtml(eventUrl)}" style="display:block;text-decoration:none;">
-                    <img src="${escHtml(imgUrl)}" alt="${escHtml(
-                ev.title
-              )}" width="558" style="display:block;width:100%;max-width:558px;height:auto;border:0;" />
-                  </a>
-                </td>
-              </tr>`
+            ? isLogoBanner
+              ? `<tr>
+                  <td align="center" style="padding:16px 24px;background:#ffffff;border-bottom:1px solid #dfd4c0;">
+                    <a href="${escHtml(eventUrl)}" style="display:inline-block;text-decoration:none;">
+                      <img src="${escHtml(imgUrl)}" alt="${escHtml(
+                  ev.title
+                )}" style="display:block;max-width:260px;max-height:110px;width:auto;height:auto;border:0;margin:0 auto;" />
+                    </a>
+                  </td>
+                </tr>`
+              : `<tr>
+                  <td style="padding:0;border-bottom:1px solid #dfd4c0;">
+                    <a href="${escHtml(eventUrl)}" style="display:block;text-decoration:none;">
+                      <img src="${escHtml(imgUrl)}" alt="${escHtml(
+                  ev.title
+                )}" width="558" style="display:block;width:100%;max-width:558px;height:auto;border:0;" />
+                    </a>
+                  </td>
+                </tr>`
             : ''
         }
         <tr>
-          <td style="padding:10px 18px;background:#f7f1e6;border-bottom:1px solid #dfd4c0;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#181512;">
-                  ${escHtml(ev.date_display || ev.start_date)}
-                </td>
-                <td align="right" style="white-space:nowrap;">${badges}</td>
-              </tr>
-            </table>
+          <td style="padding:11px 18px;background:#f7f1e6;border-bottom:1px solid #dfd4c0;">
+            <div style="margin:0 0 5px;line-height:1.45;">${badges}</div>
+            <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#181512;line-height:1.35;">
+              ${escHtml(ev.date_display || ev.start_date)}
+            </div>
           </td>
         </tr>
         <tr>
@@ -303,14 +311,16 @@ export async function buildNewsletterIssue({
                     )}</p>`
                   : ''
             }
-            <p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.8;">
-              <a href="${escHtml(eventUrl)}" style="color:#5f4718;text-decoration:underline;">Details &amp; Directions &rarr;</a>
-              ${
-                !ev.age_restricted
-                  ? `&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="${escHtml(gcalUrl)}" style="color:#181512;text-decoration:underline;">Google Calendar</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="${escHtml(icsUrl)}" style="color:#181512;text-decoration:underline;">Apple / Outlook (.ics)</a>`
-                  : ''
-              }
+            <p style="margin:0 0 ${!ev.age_restricted ? '4px' : '0'};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1.5;">
+              <a href="${escHtml(eventUrl)}" style="color:#5f4718;text-decoration:underline;white-space:nowrap;">Details &amp; Directions &rarr;</a>
             </p>
+            ${
+              !ev.age_restricted
+                ? `<p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;line-height:1.75;color:#575046;">
+                    <a href="${escHtml(gcalUrl)}" style="color:#181512;text-decoration:underline;white-space:nowrap;">+ Google Calendar</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="${escHtml(icsUrl)}" style="color:#181512;text-decoration:underline;white-space:nowrap;">+ Apple / Outlook (.ics)</a>
+                  </p>`
+                : ''
+            }
           </td>
         </tr>
       </table><!-- SENTINEL_EVENT_END -->`
@@ -363,7 +373,7 @@ export async function buildNewsletterIssue({
           <p style="margin:0 0 12px;">
             <a href="${escHtml(
               trackedSponsorUrl
-            )}" style="display:inline-block;background:#181512;color:#f7f1e6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;padding:10px 16px;">${escHtml(
+            )}" style="display:inline-block;background:#181512;color:#f7f1e6;border:1px solid #8b6b2e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;padding:10px 16px;">${escHtml(
     activeSponsor.cta_label
   )}</a>
           </p>
@@ -378,17 +388,17 @@ export async function buildNewsletterIssue({
   const pollHtml = `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px;background:#fffdf8;border:1px solid #d6cab5;">
       <tr>
-        <td style="padding:16px 18px;text-align:center;">
+        <td style="padding:16px 14px;text-align:center;">
           <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#5f4718;margin-bottom:6px;">
             One-Tap Reader Poll
           </div>
           <p style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:15.5px;font-weight:700;color:#181512;">
             How was this week&rsquo;s edition? Your tap helps tune next Thursday&rsquo;s picks.
           </p>
-          <p style="margin:0;">
-            <a href="${escHtml(feedbackBase)}&amp;rating=spot_on" style="display:inline-block;margin:4px;padding:9px 15px;background:#181512;color:#f7f1e6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;">Spot On</a>
-            <a href="${escHtml(feedbackBase)}&amp;rating=good" style="display:inline-block;margin:4px;padding:9px 15px;background:#f7f1e6;color:#181512;border:1px solid #c9b794;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;">Good</a>
-            <a href="${escHtml(feedbackBase)}&amp;rating=too_quiet" style="display:inline-block;margin:4px;padding:9px 15px;background:#f7f1e6;color:#575046;border:1px solid #d6cab5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;">Too Quiet</a>
+          <p style="margin:0;line-height:2.4;">
+            <a href="${escHtml(feedbackBase)}&amp;rating=spot_on" style="display:inline-block;margin:2px;padding:8px 11px;background:#181512;color:#f7f1e6;border:1px solid #8b6b2e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;text-decoration:none;white-space:nowrap;">Spot On</a>
+            <a href="${escHtml(feedbackBase)}&amp;rating=good" style="display:inline-block;margin:2px;padding:8px 11px;background:#f7f1e6;color:#181512;border:1px solid #8b6b2e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;text-decoration:none;white-space:nowrap;">Good</a>
+            <a href="${escHtml(feedbackBase)}&amp;rating=too_quiet" style="display:inline-block;margin:2px;padding:8px 11px;background:#f7f1e6;color:#575046;border:1px solid #b5a382;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;text-decoration:none;white-space:nowrap;">Too Quiet</a>
           </p>
         </td>
       </tr>
@@ -421,7 +431,7 @@ export async function buildNewsletterIssue({
     <tr>
       <td align="center" style="padding:20px 10px 36px;">
         <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#faf6ee;border:1px solid #d6cab5;">
-          <!-- 1891 Broadsheet Masthead (non-wrapping VOL/NO row + date on its own line below city) -->
+          <!-- 1891 Broadsheet Masthead (guaranteed single-line metadata on 320px+ mobile) -->
           <tr>
             <td style="padding:24px 20px 16px;">
               <div style="border-top:3px solid #181512;padding-top:3px;">
@@ -433,24 +443,26 @@ export async function buildNewsletterIssue({
               </div>
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:3px double #181512;border-bottom:1.5px solid #181512;">
                 <tr>
-                  <td width="30%" style="padding:7px 2px 3px;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#575046;">
+                  <td width="50%" align="left" style="padding:7px 2px 3px;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#575046;">
                     ${escHtml(volLabel)}
                   </td>
-                  <td width="40%" align="center" style="padding:7px 4px 3px;white-space:nowrap;font-family:Georgia,'Times New Roman',serif;font-size:11.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#181512;">
-                    INDEPENDENCE, MISSOURI
-                  </td>
-                  <td width="30%" align="right" style="padding:7px 2px 3px;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#575046;">
+                  <td width="50%" align="right" style="padding:7px 2px 3px;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#575046;">
                     FREE WEEKLY
                   </td>
                 </tr>
                 <tr>
-                  <td colspan="3" align="center" style="padding:2px 4px 8px;font-family:Georgia,'Times New Roman',serif;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#2a241d;">
+                  <td colspan="2" align="center" style="padding:2px 4px 2px;font-family:Georgia,'Times New Roman',serif;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#181512;">
+                    INDEPENDENCE, MISSOURI
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" align="center" style="padding:1px 4px 8px;font-family:Georgia,'Times New Roman',serif;font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#575046;">
                     ${escHtml(dateLabel)}
                   </td>
                 </tr>
               </table>
               <p style="margin:10px 0 0;text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#5f4718;">
-                What&rsquo;s Happening in {{EDITION_CITY_LABEL}} &nbsp;&middot;&nbsp; <a href="${escHtml(webArchiveUrl)}" style="color:#5f4718;text-decoration:underline;">Read Online</a>
+                What&rsquo;s Happening in {{EDITION_CITY_LABEL}} &nbsp;&middot;&nbsp; <a href="${escHtml(webArchiveUrl)}" style="color:#5f4718;text-decoration:underline;white-space:nowrap;">Read Online</a>
               </p>
             </td>
           </tr>
@@ -476,7 +488,7 @@ export async function buildNewsletterIssue({
                 `<p style="font-family:Georgia,'Times New Roman',serif;font-size:15px;color:#575046;">No events are starred for Thursday yet. Star approved events in /editor to populate this edition.</p>`
               }
               <p style="margin:6px 0 0;text-align:center;">
-                <a href="${SITE_ORIGIN}/events" style="display:inline-block;background:#181512;color:#f7f1e6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;padding:11px 20px;">Browse Full Calendar &rarr;</a>
+                <a href="${SITE_ORIGIN}/events" style="display:inline-block;background:#181512;color:#f7f1e6;border:1px solid #8b6b2e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;padding:11px 20px;">Browse Full Calendar &rarr;</a>
               </p>
             </td>
           </tr>
@@ -495,7 +507,7 @@ export async function buildNewsletterIssue({
             </td>
           </tr>
 
-          <!-- Colophon Footer (No reply-to clutter; form link for event submissions) -->
+          <!-- Colophon Footer (Uses Postmark Broadcast native unsubscribe tag to avoid duplicate footer link) -->
           <tr>
             <td style="padding:18px 20px 26px;background:#f4ecdd;border-top:2px solid #181512;text-align:center;">
               <p style="margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:14.5px;font-weight:700;color:#181512;">
@@ -505,10 +517,10 @@ export async function buildNewsletterIssue({
                 Want to sponsor an upcoming Thursday edition? <a href="${SITE_ORIGIN}/advertise" style="color:#5f4718;">View open Thursday slots</a> &middot; <a href="${SITE_ORIGIN}/issues" style="color:#5f4718;">Past Editions</a><br />
                 The Independence Sentinel &middot; Independence, Missouri. Times change &mdash; confirm with the venue before you drive.
               </p>
-              <p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#575046;">
-                <a href="{{PREFERENCES_URL}}" style="color:#5f4718;text-decoration:underline;">Manage Event &amp; City Preferences</a>
+              <p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#575046;line-height:1.9;">
+                <a href="{{PREFERENCES_URL}}" style="color:#5f4718;text-decoration:underline;white-space:nowrap;">Manage Event &amp; City Preferences</a>
                 &nbsp;&middot;&nbsp;
-                <a href="{{UNSUBSCRIBE_URL}}" style="color:#5f4718;text-decoration:underline;">Unsubscribe</a>
+                <a href="{{{ pm:unsubscribe }}}" style="color:#5f4718;text-decoration:underline;white-space:nowrap;">Unsubscribe</a>
               </p>
             </td>
           </tr>
@@ -564,7 +576,7 @@ export async function buildNewsletterIssue({
   textLines.push(`Past editions: ${SITE_ORIGIN}/issues`)
   textLines.push(`Submit an event: ${SITE_ORIGIN}/submit`)
   textLines.push('Manage preferences: {{PREFERENCES_URL}}')
-  textLines.push('Unsubscribe: {{UNSUBSCRIBE_URL}}')
+  textLines.push('Unsubscribe: {{{ pm:unsubscribe }}}')
 
   return {
     issueSlug,
