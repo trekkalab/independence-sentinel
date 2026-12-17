@@ -129,6 +129,55 @@ function defaultHouseSponsor() {
   }
 }
 
+const SENTINEL_INTRO_BANK = [
+  'Here is your short list of what is worth leaving the house for between now and Monday — focused on Independence, with standout picks from across Eastern Jackson County. Our mission — just like The Sentinel Room — is to bring people back together for in-person experiences so we can reconnect like humans in the real world. Every listing is verified against official local sources.',
+  'Your couch has worked hard all week and honestly deserves a weekend off. Below is our verified short list of what is worth putting real shoes on for across Independence and Eastern Jackson County — built to get neighbors back in the same room again.',
+  'Here is your official permission slip to close the laptop, ignore at least half your chores, and get out the door between now and Monday. We checked the official calendars across Independence and Eastern Jackson County so you do not have to guess what is actually happening.',
+  'Before the weekend quietly vanishes into errands and doomscrolling, here are the local gatherings actually worth circling on the fridge. Every stop below is verified against official venues across Independence and Eastern Jackson County — real places to run into real neighbors.',
+  'Good news: you do not have to fight highway traffic across the state line to have a great weekend. We combed through official local calendars across Independence and Eastern Jackson County to pull the strongest in-person picks between now and Monday.',
+  'Somebody in your house is about to ask "what should we do this weekend?" — and for once, you will have an actual answer ready. Here is our verified Independence and Eastern Jackson County lineup, built to trade a little screen time for real face time.',
+  'Consider this your Thursday nudge to leave the group chat and meet up in person instead. We verified the times, venues, and admission details across Independence and Eastern Jackson County so all you have to do is pick one and show up.',
+  'A hometown only feels like a hometown when people actually leave their driveways. Below are our favorite verified happenings across Independence and Eastern Jackson County between now and Monday — zero rumor-mill listings, every detail checked at the source.',
+  'We did the squinting at PDF calendars and buried municipal schedules so you do not have to. Here is everything actually worth your weekend across Independence and Eastern Jackson County — freshly verified and ready for your calendar.',
+  'If your weekend plan currently consists of "maybe Costco and see what happens," allow us to gently intervene. Below are our verified local picks across Independence and Eastern Jackson County — built to get real people together in real rooms.',
+  'Phones are great for checking the weather, terrible for replacing actual neighbors. Here is our verified Thursday short list across Independence and Eastern Jackson County — grab a friend, pick a stop, and go be part of the room.',
+  'No algorithm picked this list, and nobody paid to be an editorial pick. Just a verified Thursday dispatch of what is genuinely worth showing up for around Independence and Eastern Jackson County between now and Monday.',
+  'Think of this as the friendly tap on the shoulder reminding you that good things are happening ten minutes from your front door. Every listing below is verified against official local sources across Independence and Eastern Jackson County.',
+  'Between now and Monday there is far too much good local stuff happening to spend the whole weekend arguing with the thermostat. Here is our verified Independence and Eastern Jackson County lineup — checked at the source before we hit send.',
+  'The best weekends around here rarely need a big budget or a long drive — just a heads-up before Saturday slips away. Here is what we verified across Independence and Eastern Jackson County for the days ahead.',
+  'Here is your weekly antidote to "there is nothing to do around here." We verified every venue, start time, and price below across Independence and Eastern Jackson County — pick one, invite somebody you actually like, and get out there.',
+]
+
+function buildRotatingSentinelSubject(issueNumber, eventCount, dateLabel) {
+  const shortDate = String(dateLabel || '').replace(/,\s*\d{4}$/, '')
+  const n = Math.max(1, Number(eventCount) || 0)
+  const templates = [
+    `This weekend in Independence: ${n} verified local picks (${shortDate})`,
+    `${n} reasons to put on real shoes this weekend (${shortDate})`,
+    `Your Independence weekend plan: ${n} verified picks (${shortDate})`,
+    `Skip the scroll: ${n} verified things to do around Independence (${shortDate})`,
+    `Worth leaving the house for: ${n} verified local picks (${shortDate})`,
+    `What’s actually happening this weekend: ${n} verified picks (${shortDate})`,
+    `Real plans, zero guesswork: ${n} Independence picks (${shortDate})`,
+    `The Thursday Short List: ${n} verified weekend picks (${shortDate})`,
+  ]
+  const idx = (Math.max(1, Number(issueNumber) || 1) - 1) % templates.length
+  return templates[idx]
+}
+
+function buildRotatingSentinelIntro(issueNumber, weatherLine, events) {
+  const idx = (Math.max(1, Number(issueNumber) || 1) - 1) % SENTINEL_INTRO_BANK.length
+  let body = SENTINEL_INTRO_BANK[idx]
+  // Gently weave in a quick weather/highlight teaser on rotating weeks if weather is present
+  if (weatherLine && idx % 2 === 1 && Array.isArray(events) && events.length > 0) {
+    const firstTitle = String(events[0].title || '').trim()
+    if (firstTitle) {
+      body += ` Highlights kick off with ${firstTitle} — and the weekend forecast is right above.`
+    }
+  }
+  return `{{GREETING}}\n\n${body}`
+}
+
 export async function buildNewsletterIssue({
   issueNumber = 1,
   issueDate = getNextThursdayIso(),
@@ -148,8 +197,7 @@ export async function buildNewsletterIssue({
   const webArchiveUrl = `${SITE_ORIGIN}/issues/${encodeURIComponent(issueSlug)}`
 
   const resolvedSubject =
-    subject.trim() ||
-    `This weekend in Independence: ${events.length} verified local picks (${dateLabel})`
+    subject.trim() || buildRotatingSentinelSubject(issueNumber, events.length, dateLabel)
   const resolvedPreview =
     previewText.trim() ||
     (events.length > 0
@@ -163,7 +211,7 @@ export async function buildNewsletterIssue({
     ? rawIntro.includes('{{GREETING}}')
       ? rawIntro
       : `{{GREETING}}\n\n${rawIntro}`
-    : `{{GREETING}}\n\nHere is your short list of what is worth leaving the house for between now and Monday — focused on Independence, with standout picks from across Eastern Jackson County. Our mission — just like The Sentinel Room — is to bring people back together for in-person experiences so we can reconnect like humans in the real world. Every listing is verified against official local sources.`
+    : buildRotatingSentinelIntro(issueNumber, weatherLine, events)
 
   const activeSponsor = sponsor
     ? {

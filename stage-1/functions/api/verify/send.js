@@ -92,7 +92,7 @@ export async function onRequestPost({ request, env }) {
     .run()
 
   // Send 6-digit Email code via Postmark
-  const fromEmail = env.FROM_EMAIL || 'The Sentinel <noreply@independencesentinel.com>'
+  const fromEmail = env.FROM_EMAIL || 'The Independence Sentinel News <noreply@independencesentinel.com>'
   const pmRes = await fetch('https://api.postmarkapp.com/email', {
     method: 'POST',
     headers: {

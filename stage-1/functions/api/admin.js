@@ -824,24 +824,38 @@ export async function onRequestPost({ request, env, waitUntil }) {
       const defaultIssueNum = (Number(sentCountRow && sentCountRow.cnt) || 0) + 1
       const issueNumber = Math.max(1, parseInt(String(body.issueNumber || defaultIssueNum), 10) || defaultIssueNum)
 
+      const todayChicagoIso = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Chicago',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date())
+
       const evRows = await env.DB.prepare(
         `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
                 verify_url, image_url, description, sentinel_take, age_restricted, is_paid_featured
            FROM events
-          WHERE status = 'approved' AND featured_in_newsletter = 1
+          WHERE status = 'approved'
+            AND featured_in_newsletter = 1
+            AND start_date >= ?
           ORDER BY is_paid_featured DESC, start_date ASC, title ASC
           LIMIT 30`
       )
+        .bind(todayChicagoIso)
         .all()
         .catch(() =>
           env.DB.prepare(
             `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
                     verify_url, image_url, description, sentinel_take, age_restricted
                FROM events
-              WHERE status = 'approved' AND featured_in_newsletter = 1
+              WHERE status = 'approved'
+                AND featured_in_newsletter = 1
+                AND start_date >= ?
               ORDER BY start_date ASC, title ASC
               LIMIT 30`
-          ).all()
+          )
+            .bind(todayChicagoIso)
+            .all()
         )
 
       let sponsorRow = null

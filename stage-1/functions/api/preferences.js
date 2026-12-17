@@ -280,7 +280,7 @@ export async function onRequestPost(context) {
         }
 
         if (env.POSTMARK_SERVER_TOKEN && byEmail.unsubscribe_token) {
-          const fromEmail = env.FROM_EMAIL || 'The Sentinel <noreply@independencesentinel.com>'
+          const fromEmail = env.FROM_EMAIL || 'The Independence Sentinel News <noreply@independencesentinel.com>'
           const magicUrl = `https://independencesentinel.com/preferences?email=${encodeURIComponent(
             byEmail.email
           )}&token=${encodeURIComponent(byEmail.unsubscribe_token)}`
@@ -385,7 +385,7 @@ export async function onRequestPost(context) {
   }
 
   if (env.POSTMARK_SERVER_TOKEN && env.APPROVAL_EMAIL) {
-    const fromEmail = env.FROM_EMAIL || 'The Sentinel <noreply@independencesentinel.com>'
+    const fromEmail = env.FROM_EMAIL || 'The Independence Sentinel News <noreply@independencesentinel.com>'
     const statusLabel = unsubscribed
       ? 'UNSUBSCRIBED'
       : `${categories.length} of ${VALID_CATEGORIES.length} categories enabled`

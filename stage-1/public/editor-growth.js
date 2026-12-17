@@ -200,7 +200,8 @@
     var introIn = el('textarea', {
       className: 'input',
       rows: '4',
-      placeholder: "Optional Editor's Note (blank = classic Sentinel welcome note)",
+      placeholder:
+        "Leave blank to auto-rotate a fresh, witty Sentinel intro each week (or write a custom Editor's Note)",
       style: 'resize:vertical;',
     })
 
@@ -404,6 +405,92 @@
       iframe,
     ])
 
+    var autoSendOn = String((state.settings && state.settings.auto_send_newsletter) || '1') !== '0'
+    var autoPushOn = String((state.settings && state.settings.auto_send_newsletter_push) || '1') !== '0'
+    var lastAutoDate = (state.settings && state.settings.last_auto_newsletter_date) || ''
+
+    var autoBanner = el(
+      'div',
+      {
+        className: 'card',
+        style:
+          'border-top:3px solid ' +
+          (autoSendOn ? '#1f5c35' : '#8b6b2e') +
+          ';background:' +
+          (autoSendOn ? '#f4faf6' : 'var(--sentinel-paper-warm)') +
+          ';',
+      },
+      [
+        el(
+          'div',
+          {
+            style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;',
+          },
+          [
+            el('div', { style: 'max-width:680px;' }, [
+              el('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;' }, [
+                el('strong', { style: 'font-size:17px;', textContent: 'Automatic Thursday Morning Newsletter' }),
+                el('span', {
+                  className: 'chip ' + (autoSendOn ? 'approved' : 'pending'),
+                  textContent: autoSendOn ? 'AUTO-SEND ON · THU 8:00 AM CT' : 'PAUSED · MANUAL ONLY',
+                }),
+              ]),
+              el('p', {
+                className: 'meta',
+                style: 'margin:6px 0 0;',
+                textContent:
+                  'Fires automatically every Thursday at 8:00 AM Central (DST-safe) with a fresh witty Sentinel intro, live weekend weather, auto-picked top 8 events if fewer than 5 are starred, and double-send protection' +
+                  (lastAutoDate ? ' · Last sent: ' + lastAutoDate + '.' : '.'),
+              }),
+            ]),
+            el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;' }, [
+              el('button', {
+                type: 'button',
+                className: autoPushOn ? 'btn secondary' : 'btn secondary',
+                textContent: 'Auto Reader Push: ' + (autoPushOn ? 'ON' : 'OFF'),
+                onClick: async function () {
+                  var res = await ctx.apiPost({
+                    action: 'update_setting',
+                    key: 'auto_send_newsletter_push',
+                    value: autoPushOn ? '0' : '1',
+                  })
+                  if (res) {
+                    ctx.showMsg(
+                      autoPushOn
+                        ? 'Automatic Thursday Web Push alerts turned OFF.'
+                        : 'Automatic Thursday Web Push alerts turned ON (always 8:00 AM+ CT).'
+                    )
+                    ctx.apiGet()
+                  }
+                },
+              }),
+              el('button', {
+                type: 'button',
+                className: autoSendOn ? 'btn secondary' : 'btn',
+                textContent: autoSendOn ? 'Pause Auto-Send' : 'Enable Auto-Send',
+                onClick: async function () {
+                  var res = await ctx.apiPost({
+                    action: 'update_setting',
+                    key: 'auto_send_newsletter',
+                    value: autoSendOn ? '0' : '1',
+                  })
+                  if (res) {
+                    ctx.showMsg(
+                      autoSendOn
+                        ? 'Automatic Thursday newsletter paused (manual send only).'
+                        : 'Automatic Thursday 8:00 AM CT newsletter enabled!'
+                    )
+                    ctx.apiGet()
+                  }
+                },
+              }),
+            ]),
+          ]
+        ),
+      ]
+    )
+
+    container.appendChild(autoBanner)
     container.appendChild(formCard)
     container.appendChild(previewCard)
 

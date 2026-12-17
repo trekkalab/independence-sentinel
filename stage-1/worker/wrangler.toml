@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 [vars]
 # Postmark Server: IndependenceSentinel (ID 21384980)
 POSTMARK_MESSAGE_STREAM = "broadcast"
-FROM_EMAIL = "The Sentinel <noreply@independencesentinel.com>"
+FROM_EMAIL = "The Independence Sentinel News <noreply@independencesentinel.com>"
 INBOUND_ALLOWED_RECIPIENT = "events@independencesentinel.com"
 VAPID_PUBLIC_KEY = "BCY7WVJn03t8G6M_JepeX4CLX6nZ1qMThBODDXSEtpx4TO9NH-XN3Srj2xHBNkd845G0SPzjCKAj9eaJJjffUWE"
 SITE_URL = "https://independencesentinel.com"
@@ -16,9 +16,9 @@ binding = "DB"
 database_name = "independence-sentinel-stage1"
 database_id = "959ab397-0466-47e1-9a3e-1ae20784fc9f"
 
-# Daytime event gatherer: every other hour from 8 AM to 8 PM CST (9 AM to 9 PM CDT) — never before 8 AM
+# Daytime event gatherer + Automatic Thursday 8 AM CT newsletter (13 UTC = 8 AM CDT, 14 UTC = 8 AM CST; push alerts never fire before 8 AM CT)
 [triggers]
-crons = ["0 0,2,14,16,18,20,22 * * *"]
+crons = ["0 0,2,13,14,16,18,20,22 * * *"]
 
 # Required secrets (set via `wrangler secret put <NAME>`):
 # - POSTMARK_SERVER_TOKEN     (IndependenceSentinel Postmark Server API Token)

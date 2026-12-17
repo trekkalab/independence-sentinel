@@ -348,6 +348,9 @@ export default {
     ctx.waitUntil(
       (async () => {
         try {
+          const clock = getChicagoClock()
+          const canSendPush = clock.hour >= 8
+
           const summary = await runEventGatherer(env.DB, {
             geminiApiKey: env.GEMINI_API_KEY,
             anthropicApiKey: env.ANTHROPIC_API_KEY,
@@ -368,7 +371,7 @@ export default {
             return null
           })
 
-          if (verifySummary && verifySummary.quarantined > 0) {
+          if (canSendPush && verifySummary && verifySummary.quarantined > 0) {
             await sendPushToRole(env, 'editor', {
               title: `Sentinel Security Quarantine (${verifySummary.quarantined})`,
               body: `${verifySummary.quarantined} event(s) flagged for Quarantined (Manual Only) review.`,
@@ -377,7 +380,7 @@ export default {
             }).catch(() => {})
           }
 
-          if (summary.insertedCount > 0) {
+          if (canSendPush && summary.insertedCount > 0) {
             await notifyEditorOfNewEvents(summary, env)
           }
 
@@ -392,13 +395,30 @@ export default {
               console.error('Scheduled freshness check failed:', err)
               return null
             })
-            if (freshSummary && freshSummary.flaggedItems.length > 0) {
+            if (canSendPush && freshSummary && freshSummary.flaggedItems.length > 0) {
               const first = freshSummary.flaggedItems[0]
               await sendPushToRole(env, 'editor', {
                 title: `Published Event Changed (${freshSummary.flaggedItems.length})`,
                 body: `${first.title}: ${first.status.replace('_', ' ')} — auto-badged on site.`,
                 url: '/editor',
                 tag: 'sentinel-freshness-alert',
+              }).catch(() => {})
+            }
+          }
+
+          // Automatic Thursday 8:00 AM America/Chicago Newsletter (DST-safe, double-send guarded)
+          const autoNews = await runAutoThursdayNewsletter(env).catch((err) => {
+            console.error('Automatic Thursday newsletter failed:', err)
+            return null
+          })
+          if (autoNews && (autoNews.ran || autoNews.sent)) {
+            console.log('Auto Thursday newsletter:', JSON.stringify(autoNews))
+            if (canSendPush && autoNews.sent) {
+              await sendPushToRole(env, 'editor', {
+                title: `Thursday Edition Sent (${autoNews.issueSlug || 'Live'})`,
+                body: `Auto-sent to ${autoNews.sentCount || 0} active subscriber(s) + archived online.`,
+                url: `/issues/${autoNews.issueSlug || ''}`,
+                tag: `sentinel-auto-send-${clock.dateIso}`,
               }).catch(() => {})
             }
           }

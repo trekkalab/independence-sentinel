@@ -175,7 +175,7 @@ export async function onRequestPost(context) {
 
   const postmarkToken = env.POSTMARK_SERVER_TOKEN
   const approvalEmail = env.APPROVAL_EMAIL
-  const fromEmail = env.FROM_EMAIL || 'The Sentinel <noreply@independencesentinel.com>'
+  const fromEmail = env.FROM_EMAIL || 'The Independence Sentinel News <noreply@independencesentinel.com>'
 
   if (!postmarkToken) {
     if (!savedToDb) {
