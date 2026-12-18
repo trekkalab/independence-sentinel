@@ -33,7 +33,7 @@ export async function onRequestGet({ request, params, env }) {
     const ev = await env.DB.prepare(
       `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
               verify_url, image_url, description, sentinel_take, source_name,
-              featured_in_newsletter, age_restricted, verified_at, updated_at,
+              featured_in_newsletter, age_restricted, created_at, verified_at, updated_at,
               last_freshness_check_at, freshness_status, freshness_notes
          FROM events
         WHERE slug = ? AND status = 'approved' AND publish_to_site = 1
@@ -45,7 +45,7 @@ export async function onRequestGet({ request, params, env }) {
         env.DB.prepare(
           `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
                   verify_url, image_url, description, sentinel_take, source_name,
-                  featured_in_newsletter, age_restricted, verified_at, updated_at
+                  featured_in_newsletter, age_restricted, created_at, verified_at, updated_at
              FROM events
             WHERE slug = ? AND status = 'approved' AND publish_to_site = 1
             LIMIT 1`
@@ -122,7 +122,9 @@ function renderEventHtml(ev, related) {
       : ev.image_url
     : null
   const categoryLabel = CATEGORY_LABELS[ev.category_slug] || ev.category_slug
-  const isFree = /^free\b/i.test(String(ev.price || '').trim())
+  const isFree =
+    /^(?:free\b|no charge\b)/i.test(String(ev.price || '').trim()) ||
+    (/\bfree admission\b/i.test(String(ev.price || '')) && !/\$\s*\d/.test(String(ev.price || '')))
   const isAgeRestricted = Number(ev.age_restricted) === 1
   const metaDesc = (
     ev.sentinel_take ||
@@ -135,12 +137,26 @@ function renderEventHtml(ev, related) {
   const shareText = `${ev.title} — ${ev.date_display} at ${ev.venue} (Independence, MO)`
 
   // Google 2026 Single-Event JSON-LD (leaf page only)
+  const schemaDates = buildSchemaDates(ev.start_date, ev.date_display)
+  const schemaStatus =
+    ev.freshness_status === 'canceled'
+      ? 'https://schema.org/EventCancelled'
+      : 'https://schema.org/EventScheduled'
+  const offerAvailability =
+    ev.freshness_status === 'canceled'
+      ? 'https://schema.org/Discontinued'
+      : ev.freshness_status === 'sold_out'
+        ? 'https://schema.org/SoldOut'
+        : 'https://schema.org/InStock'
+  const offerValidFrom = toSchemaValidFrom(ev.created_at || ev.verified_at || ev.updated_at, ev.start_date)
+
   const eventSchema = {
     '@type': 'Event',
     '@id': `${canonicalUrl}#event`,
     name: ev.title,
-    startDate: ev.start_date,
-    eventStatus: 'https://schema.org/EventScheduled',
+    startDate: schemaDates.startDate,
+    endDate: schemaDates.endDate,
+    eventStatus: schemaStatus,
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: {
       '@type': 'Place',
@@ -155,6 +171,10 @@ function renderEventHtml(ev, related) {
     description: ev.description || ev.sentinel_take || metaDesc,
     url: canonicalUrl,
     isAccessibleForFree: isFree,
+    performer: {
+      '@type': 'PerformingGroup',
+      name: ev.source_name || ev.venue || 'Independence Community Organizer',
+    },
     organizer: {
       '@type': 'Organization',
       name: ev.source_name || 'Independence Community Organizer',
@@ -164,21 +184,24 @@ function renderEventHtml(ev, related) {
   if (absImageUrl) {
     eventSchema.image = [absImageUrl]
   }
+  const numPriceMatch = String(ev.price || '').match(/\$\s*(\d+(?:\.\d{1,2})?)/)
   if (isFree) {
     eventSchema.offers = {
       '@type': 'Offer',
-      price: '0',
+      price: 0,
       priceCurrency: 'USD',
-      availability: 'https://schema.org/InStock',
+      availability: offerAvailability,
+      validFrom: offerValidFrom,
       url: ev.verify_url,
     }
-  } else {
-    const numMatch = String(ev.price || '').match(/\$\s*(\d+(?:\.\d{1,2})?)/)
+  } else if (numPriceMatch) {
     eventSchema.offers = {
       '@type': 'Offer',
-      availability: 'https://schema.org/InStock',
+      price: Number(numPriceMatch[1]),
+      priceCurrency: 'USD',
+      availability: offerAvailability,
+      validFrom: offerValidFrom,
       url: ev.verify_url,
-      ...(numMatch ? { price: numMatch[1], priceCurrency: 'USD' } : {}),
     }
   }
 
@@ -589,6 +612,98 @@ function buildIcsDataUrl(ev, canonicalUrl) {
     'END:VCALENDAR',
   ]
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lines.join('\r\n'))
+}
+
+function getChicagoOffsetForIsoDate(isoDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ''))) return '-06:00'
+  const [y, m, d] = isoDate.split('-').map((n) => parseInt(n, 10))
+  try {
+    const sampleUtc = new Date(Date.UTC(y, m - 1, d, 18, 0, 0))
+    const chicagoHour = parseInt(
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Chicago',
+        hour: 'numeric',
+        hour12: false,
+      }).format(sampleUtc),
+      10
+    )
+    const diff = 18 - (chicagoHour === 24 ? 0 : chicagoHour) // 6 in CST, 5 in CDT
+    return diff === 5 ? '-05:00' : '-06:00'
+  } catch {
+    return '-06:00'
+  }
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0')
+}
+
+function buildSchemaDates(startDate, dateDisplay) {
+  const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(String(startDate || ''))
+    ? String(startDate)
+    : new Date().toISOString().slice(0, 10)
+  const tzOffset = getChicagoOffsetForIsoDate(cleanDate)
+  const raw = String(dateDisplay || '')
+
+  // Extract up to two clock times (e.g. "10:00am - 10:30am" or "6 p.m.")
+  const timeMatches = []
+  const re = /\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(a\.?m\.?|p\.?m\.?)\b/gi
+  let m
+  while ((m = re.exec(raw)) !== null && timeMatches.length < 2) {
+    let hour = parseInt(m[1], 10)
+    const minute = m[2] ? parseInt(m[2], 10) : 0
+    const isPm = m[3].toLowerCase().startsWith('p')
+    if (isPm && hour < 12) hour += 12
+    if (!isPm && hour === 12) hour = 0
+    timeMatches.push({ hour, minute })
+  }
+
+  // Google best practice: all-day or unknown clock time -> date-only YYYY-MM-DD for both startDate & endDate
+  if (timeMatches.length === 0) {
+    return { startDate: cleanDate, endDate: cleanDate }
+  }
+
+  const start = timeMatches[0]
+  const startIso = `${cleanDate}T${pad2(start.hour)}:${pad2(start.minute)}:00${tzOffset}`
+
+  let endDateStr = cleanDate
+  let endHour = start.hour + 2
+  let endMinute = start.minute
+  if (timeMatches.length >= 2) {
+    const end = timeMatches[1]
+    const startMins = start.hour * 60 + start.minute
+    const endMins = end.hour * 60 + end.minute
+    if (endMins > startMins) {
+      endHour = end.hour
+      endMinute = end.minute
+    } else if (endMins < startMins) {
+      // Event crosses midnight into the next day
+      const [y, mo, da] = cleanDate.split('-').map((n) => parseInt(n, 10))
+      const next = new Date(Date.UTC(y, mo - 1, da + 1))
+      endDateStr = `${next.getUTCFullYear()}-${pad2(next.getUTCMonth() + 1)}-${pad2(next.getUTCDate())}`
+      endHour = end.hour
+      endMinute = end.minute
+    }
+  } else if (endHour >= 24) {
+    const [y, mo, da] = cleanDate.split('-').map((n) => parseInt(n, 10))
+    const next = new Date(Date.UTC(y, mo - 1, da + 1))
+    endDateStr = `${next.getUTCFullYear()}-${pad2(next.getUTCMonth() + 1)}-${pad2(next.getUTCDate())}`
+    endHour -= 24
+  }
+
+  return {
+    startDate: startIso,
+    endDate: `${endDateStr}T${pad2(endHour)}:${pad2(endMinute)}:00${tzOffset}`,
+  }
+}
+
+function toSchemaValidFrom(rawTs, fallbackStartDate) {
+  const parsed = parseUtcTimestamp(rawTs)
+  if (parsed) return parsed.toISOString().replace(/\.\d{3}Z$/, 'Z')
+  const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(String(fallbackStartDate || ''))
+    ? String(fallbackStartDate)
+    : new Date().toISOString().slice(0, 10)
+  return `${cleanDate}T00:00:00${getChicagoOffsetForIsoDate(cleanDate)}`
 }
 
 function parseUtcTimestamp(raw) {
