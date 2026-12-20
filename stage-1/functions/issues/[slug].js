@@ -48,9 +48,9 @@ export async function onRequestGet({ params, env }) {
   }
 
   if (!issue) {
-    // Graceful redirect to homepage Sample Issue No. 1 if issue-001 hasn't been broadcast yet
+    // Graceful redirect to homepage Issue 1 if issue-001 hasn't been broadcast yet
     if (slug === 'issue-001') {
-      return Response.redirect('https://independencesentinel.com/#sample-issue', 302)
+      return Response.redirect('https://independencesentinel.com/#issue-1', 302)
     }
     return Response.redirect('https://independencesentinel.com/issues', 302)
   }

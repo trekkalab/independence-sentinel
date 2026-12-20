@@ -737,8 +737,8 @@
         prefLink.textContent = 'Choose your event categories';
 
         var issueLink = document.createElement('a');
-        issueLink.href = '/#sample-issue';
-        issueLink.textContent = 'Read Sample Issue No. 1';
+        issueLink.href = '/issues/issue-001';
+        issueLink.textContent = 'Read Issue 1';
 
         links.appendChild(prefLink);
         links.appendChild(issueLink);

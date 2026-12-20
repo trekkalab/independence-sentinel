@@ -82,11 +82,11 @@ export async function onRequestGet({ env }) {
             <span>Thursday, December 17, 2026</span>
           </div>
           <div class="issue-body">
-            <h2><a href="/#sample-issue">Eight reasons to put on real pants this weekend</a></h2>
-            <p class="issue-desc">Sample Issue No. 1: Santa, marionettes, a mansion that does not know when to stop, and donuts with dice across Independence, Missouri.</p>
+            <h2><a href="/#issue-1">Eight reasons to put on real pants this weekend</a></h2>
+            <p class="issue-desc">Issue 1: Santa, marionettes, a mansion that does not know when to stop, and donuts with dice across Independence, Missouri.</p>
           </div>
           <div class="issue-foot">
-            <a href="/#sample-issue">Read Sample Issue No. 1 &rarr;</a>
+            <a href="/#issue-1">Read Issue 1 &rarr;</a>
           </div>
         </article>`
 
