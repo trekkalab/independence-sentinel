@@ -278,6 +278,8 @@ function renderEventHtml(ev, related) {
   <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/tokens.css?v=20261215h" />
   <link rel="stylesheet" href="/site.css?v=20261215h" />
+  <link rel="stylesheet" href="/forms.css?v=20261215c" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script src="/clarity.js" defer></script>
   <script type="application/ld+json">${ldJson}</script>
   <style>
@@ -313,6 +315,11 @@ function renderEventHtml(ev, related) {
     .sub-meta { margin-top: 10px; font-family: var(--sentinel-font-sans); font-size: 15px; font-weight: 600; color: var(--sentinel-ink-muted); }
     .take-box { margin: 18px 0 0; padding: 14px 18px; background: var(--sentinel-paper-warm); border: 1px solid var(--sentinel-rule-soft); border-left: 4px solid var(--sentinel-brass); font-size: 1.05rem; line-height: 1.65; color: var(--sentinel-ink-primary); }
     .take-label { display: block; margin-bottom: 4px; font-family: var(--sentinel-font-sans); font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sentinel-brass-deep); }
+    .inline-signup-status.is-ok { background: #e7f3eb; border: 1px solid #2e6f40; color: #184a28; }
+    .inline-signup-status.is-err { background: #fdf2f2; border: 1px solid #b91c1c; color: #7f1d1d; font-weight: 700; }
+    .inline-signup-links { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+    .inline-signup-links a { color: #184a28; }
+    #ev-inline-submit:hover { background: var(--sentinel-brass-deep) !important; border-color: var(--sentinel-brass-deep) !important; }
     .desc-copy { margin: 16px 0 0; font-size: 1.04rem; line-height: 1.72; color: var(--sentinel-ink-body); }
     .action-bar { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
     .act-btn { display: inline-flex; align-items: center; gap: 6px; padding: 11px 16px; border: 1.5px solid var(--sentinel-ink-black); background: var(--sentinel-ink-black); color: var(--sentinel-paper-warm); text-decoration: none; font-family: var(--sentinel-font-sans); font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
@@ -428,6 +435,38 @@ function renderEventHtml(ev, related) {
             ${renderLastVerifiedRow(ev)}
           </tbody>
         </table>
+
+        <section id="event-subscribe" class="inline-signup" aria-labelledby="inline-signup-heading" style="margin-top:24px;padding:20px 18px;background:var(--sentinel-paper-warm);border:1px solid var(--sentinel-rule-medium);border-top:3px solid var(--sentinel-ink-black);">
+          <div style="font-family:var(--sentinel-font-sans);font-size:11px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:var(--sentinel-brass-deep);margin-bottom:6px;">
+            Free Thursday Short List &middot; Independence &amp; Eastern Jackson County
+          </div>
+          <h2 id="inline-signup-heading" style="margin:0 0 6px;font-family:var(--sentinel-font-serif);font-size:clamp(1.25rem,2.6vw,1.55rem);font-weight:800;line-height:1.2;color:var(--sentinel-ink-black);">
+            Want more ${isFree ? 'free ' : ''}${escHtml(categoryLabel.toLowerCase())} picks like this?
+          </h2>
+          <p style="margin:0 0 14px;font-family:var(--sentinel-font-sans);font-size:13.5px;line-height:1.55;color:var(--sentinel-ink-muted);">
+            One free email every Thursday morning with verified local happenings across Independence &amp; Eastern Jackson County. Zero spam, unsubscribe in one click.
+          </p>
+          <form id="event-inline-subscribe-form" method="POST" action="/api/subscribe" novalidate>
+            <input type="hidden" name="source" value="event_page" />
+            <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+              <label for="ev-inline-hp">Website</label>
+              <input id="ev-inline-hp" name="website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;">
+              <div class="fl-field" style="flex:1 1 240px;min-width:0;margin:0;">
+                <input id="ev-inline-email" name="email" type="email" autocomplete="email" placeholder=" " required style="width:100%;background:#fffdf8;" />
+                <label for="ev-inline-email">Your Email Address *</label>
+              </div>
+              <button id="ev-inline-submit" type="submit" style="flex:0 1 auto;background:var(--sentinel-ink-black);color:var(--sentinel-paper-warm);border:1.5px solid var(--sentinel-ink-black);padding:13px 20px;font-family:var(--sentinel-font-sans);font-size:12px;font-weight:800;letter-spacing:0.13em;text-transform:uppercase;cursor:pointer;white-space:nowrap;">
+                Send Me Thursday&rsquo;s List &rarr;
+              </button>
+            </div>
+            <div style="margin-top:10px;">
+              <div class="cf-turnstile" data-sitekey="0x4AAAAAAGwFuTvAfT4973fV" data-theme="light" data-size="flexible"></div>
+            </div>
+          </form>
+          <div id="ev-inline-status" class="inline-signup-status" role="status" aria-live="polite" hidden style="margin-top:12px;padding:12px 14px;font-family:var(--sentinel-font-sans);font-size:13.5px;line-height:1.55;"></div>
+        </section>
       </div>
 
       ${relatedHtml}
@@ -438,7 +477,7 @@ function renderEventHtml(ev, related) {
           <h3>$1.20 a year in 1891. Free every Thursday today.</h3>
           <p>One free email every Thursday morning covering Independence &amp; Eastern Jackson County. Unsubscribe with one click.</p>
         </div>
-        <a class="subscribe-callout-btn" href="/join" data-track-event="subscribe_cta_click">Subscribe Free &rarr;</a>
+        <a class="subscribe-callout-btn" href="#event-subscribe" data-track-event="subscribe_cta_click">Subscribe Free &rarr;</a>
       </aside>
 
       <footer class="colophon">
@@ -459,6 +498,7 @@ function renderEventHtml(ev, related) {
 
   <script src="/img-fallback.js" defer></script>
   <script src="/share.js" defer></script>
+  <script src="/event-subscribe.js?v=20261220a" defer></script>
   <script src="/sentinel-track.js?v=20261215a" defer></script>
   <script src="/pwa.js" defer></script>
 </body>
