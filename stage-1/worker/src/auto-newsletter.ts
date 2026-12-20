@@ -52,21 +52,25 @@ async function draftTimelySentinelIntro(
     ].join('\n')
 
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${encodeURIComponent(
-        env.GEMINI_API_KEY
-      )}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': env.GEMINI_API_KEY,
+        },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.85, maxOutputTokens: 140 },
+          generationConfig: { temperature: 0.85, maxOutputTokens: 160 },
         }),
       }
     )
     if (!res.ok) return ''
     const data = (await res.json().catch(() => ({}))) as any
-    const text = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || '')
+    const text = (data?.candidates?.[0]?.content?.parts || [])
+      .filter((p: any) => !p.thought)
+      .map((p: any) => String(p.text || ''))
+      .join(' ')
       .replace(/^["'\s]+|["'\s]+$/g, '')
       .replace(/\s+/g, ' ')
       .trim()

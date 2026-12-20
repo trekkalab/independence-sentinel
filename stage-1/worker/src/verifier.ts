@@ -359,17 +359,6 @@ async function verifyWithClaudeAndGemini(
     }
   }
 
-  if (!keys.anthropicApiKey) {
-    return {
-      verified: false,
-      confidence: 0,
-      flags: ['claude_api_key_missing'],
-      ageRestricted: ALCOHOL_RE.test(`${safeEv.title} ${safeEv.venue} ${safeEv.description}`),
-      editedTake: candidateTake,
-      factNotes: 'ANTHROPIC_API_KEY not configured; requires manual review.',
-    }
-  }
-
   const systemPrompt =
     `You are the Automated Fact-Checker and Security Gate for The Independence Sentinel (Independence & Eastern Jackson County, Missouri). ` +
     `You receive a sanitized event record inside <${evTag}> and sanitized plain text fetched from its official source page inside <${srcTag}>. ` +
@@ -386,58 +375,114 @@ async function verifyWithClaudeAndGemini(
     `<${evTag}>\n${JSON.stringify({ ...safeEv, candidate_take: candidateTake }, null, 2).replaceAll(nonce, '')}\n</${evTag}>\n\n` +
     `<${srcTag}>\n${sanitizedSource.replaceAll(nonce, '')}\n</${srcTag}>`
 
-  const models = ['claude-sonnet-4-5-20250929', 'claude-haiku-4-5-20251001']
-  for (const model of models) {
+  const parseVerificationJson = (rawTxt: string) => {
+    const s = rawTxt.indexOf('{')
+    const e = rawTxt.lastIndexOf('}')
+    if (s === -1 || e <= s) return null
+    const parsed = JSON.parse(rawTxt.slice(s, e + 1))
+    const flags = Array.isArray(parsed.flags)
+      ? parsed.flags.map((f: unknown) => cleanShort(f, 50)).filter(Boolean)
+      : []
+    const confidence = Math.max(0, Math.min(100, Math.round(Number(parsed.confidence) || 0)))
+    const verified = Boolean(parsed.verified) && flags.length === 0 && confidence >= 90
+    const ageRestricted =
+      Boolean(parsed.age_restricted) ||
+      ALCOHOL_RE.test(`${safeEv.title} ${safeEv.venue} ${safeEv.description}`)
+    const editedTake = cleanShort(parsed.edited_take || candidateTake, 240)
+    const factNotes = cleanShort(parsed.fact_notes || '', 300)
+    return { verified, confidence, flags, ageRestricted, editedTake, factNotes }
+  }
+
+  let lastErrReason = ''
+
+  // Primary verifier: Claude (when ANTHROPIC_API_KEY is configured and active)
+  if (keys.anthropicApiKey) {
+    const models = ['claude-sonnet-4-5-20250929', 'claude-haiku-4-5-20251001']
+    for (const model of models) {
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'x-api-key': keys.anthropicApiKey,
+            'anthropic-version': '2023-06-01',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 550,
+            temperature: 0.1,
+            system: systemPrompt,
+            messages: [{ role: 'user', content: userPrompt }],
+          }),
+          signal: AbortSignal.timeout(20000),
+        })
+        if (!res.ok) {
+          lastErrReason = `Claude HTTP ${res.status}`
+          if (res.status === 401 || res.status === 403) break
+          continue
+        }
+        const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> }
+        const txt = (data.content || [])
+          .filter((c) => c.type === 'text')
+          .map((c) => c.text || '')
+          .join('\n')
+        const out = parseVerificationJson(txt)
+        if (out) return out
+      } catch (err: any) {
+        lastErrReason = `Claude error: ${String(err?.message || 'timeout').slice(0, 60)}`
+        continue
+      }
+    }
+  }
+
+  // Automatic fallback verifier: Gemini 3.5 Flash-Lite (zero-tool, same nonce-sandboxed security prompt)
+  if (keys.geminiApiKey) {
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'x-api-key': keys.anthropicApiKey,
-          'anthropic-version': '2023-06-01',
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 550,
-          temperature: 0.1,
-          system: systemPrompt,
-          messages: [{ role: 'user', content: userPrompt }],
-        }),
-        signal: AbortSignal.timeout(22000),
-      })
-      if (!res.ok) continue
-      const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> }
-      const txt = (data.content || [])
-        .filter((c) => c.type === 'text')
-        .map((c) => c.text || '')
-        .join('\n')
-      const s = txt.indexOf('{')
-      const e = txt.lastIndexOf('}')
-      if (s === -1 || e <= s) continue
-      const parsed = JSON.parse(txt.slice(s, e + 1))
-      const flags = Array.isArray(parsed.flags)
-        ? parsed.flags.map((f: unknown) => cleanShort(f, 50)).filter(Boolean)
-        : []
-      const confidence = Math.max(0, Math.min(100, Math.round(Number(parsed.confidence) || 0)))
-      const verified = Boolean(parsed.verified) && flags.length === 0 && confidence >= 90
-      const ageRestricted =
-        Boolean(parsed.age_restricted) ||
-        ALCOHOL_RE.test(`${safeEv.title} ${safeEv.venue} ${safeEv.description}`)
-      const editedTake = cleanShort(parsed.edited_take || candidateTake, 240)
-      const factNotes = cleanShort(parsed.fact_notes || '', 300)
-      return { verified, confidence, flags, ageRestricted, editedTake, factNotes }
-    } catch {
-      continue
+      const gRes = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': keys.geminiApiKey,
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 600,
+              responseMimeType: 'application/json',
+            },
+          }),
+          signal: AbortSignal.timeout(20000),
+        }
+      )
+      if (gRes.ok) {
+        const gJson = (await gRes.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>
+        }
+        const gTxt = (gJson.candidates?.[0]?.content?.parts || [])
+          .filter((p) => !p.thought)
+          .map((p) => p.text || '')
+          .join('\n')
+        const out = parseVerificationJson(gTxt)
+        if (out) return out
+      } else {
+        lastErrReason = `${lastErrReason ? lastErrReason + '; ' : ''}Gemini HTTP ${gRes.status}`
+      }
+    } catch (err: any) {
+      lastErrReason = `${lastErrReason ? lastErrReason + '; ' : ''}Gemini error: ${String(err?.message || 'timeout').slice(0, 60)}`
     }
   }
 
   return {
     verified: false,
     confidence: 0,
-    flags: ['claude_verification_failed'],
+    flags: ['ai_verification_failed'],
     ageRestricted: ALCOHOL_RE.test(`${safeEv.title} ${safeEv.venue} ${safeEv.description}`),
     editedTake: candidateTake,
-    factNotes: 'Claude verification timed out; left in Pending Review.',
+    factNotes: `AI verification unavailable (${lastErrReason || 'no active key'}); left in Pending Review.`,
   }
 }
 
