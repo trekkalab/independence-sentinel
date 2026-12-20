@@ -255,6 +255,7 @@ function renderEventHtml(ev, related) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escHtml(ev.title)} — Independence &amp; Eastern Jackson County | The Independence Sentinel</title>
   <meta name="description" content="${escAttr(metaDesc)}" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="${escAttr(canonicalUrl)}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -499,6 +500,7 @@ function renderEventHtml(ev, related) {
   <script src="/img-fallback.js" defer></script>
   <script src="/share.js" defer></script>
   <script src="/event-subscribe.js?v=20261220a" defer></script>
+  <script src="/subscribe-prompt.js?v=20261220a" defer></script>
   <script src="/sentinel-track.js?v=20261215a" defer></script>
   <script src="/pwa.js" defer></script>
 </body>

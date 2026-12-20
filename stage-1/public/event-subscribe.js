@@ -65,6 +65,10 @@
         return;
       }
 
+      try {
+        localStorage.setItem('sentinel_subscribed_v1', '1');
+      } catch (_err) {}
+
       if (typeof window.clarity === 'function') {
         try {
           window.clarity('event', 'event_page_inline_subscribe');

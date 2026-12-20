@@ -23,6 +23,9 @@ https://independence-sentinel.pages.dev/*
 /event-subscribe.js
   Cache-Control: public, max-age=300, must-revalidate
 
+/subscribe-prompt.js
+  Cache-Control: public, max-age=300, must-revalidate
+
 /clarity.js
   Cache-Control: public, max-age=300, must-revalidate
 

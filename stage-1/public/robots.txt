@@ -66,3 +66,4 @@ Disallow: /editor
 Disallow: /admin
 
 Sitemap: https://independencesentinel.com/sitemap.xml
+Sitemap: https://independencesentinel.com/news-sitemap.xml

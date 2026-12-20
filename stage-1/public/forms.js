@@ -727,6 +727,9 @@
           ' for Thursday\'s edition' +
           (smsNewsletterConsent ? ' (with weekly SMS alerts enabled)' : '') +
           '. Watch your inbox for a welcome note.';
+        try {
+          localStorage.setItem('sentinel_subscribed_v1', '1');
+        } catch (_e) {}
         joinStatus.appendChild(p);
 
         var links = document.createElement('div');

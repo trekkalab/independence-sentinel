@@ -97,6 +97,7 @@ export async function onRequestGet({ env }) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Past Editions Archive — The Independence Sentinel</title>
   <meta name="description" content="Read past Thursday weekend editions of The Independence Sentinel covering Independence and Eastern Jackson County, Missouri." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://independencesentinel.com/issues" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -167,6 +168,7 @@ export async function onRequestGet({ env }) {
       <div class="issues-grid">${cardsHtml}</div>
     </main>
   </div>
+  <script src="/subscribe-prompt.js?v=20261220a" defer></script>
 </body>
 </html>`
 

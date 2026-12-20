@@ -56,18 +56,39 @@ export async function onRequestGet({ params, env }) {
   }
 
   const canonical = `https://independencesentinel.com/issues/${encodeURIComponent(issue.slug)}`
+  const coverImg = 'https://independencesentinel.com/images/social/facebook-cover-1640x624.png'
+  const pubDate = issue.sent_at
+    ? String(issue.sent_at).replace(' ', 'T') + (String(issue.sent_at).includes('T') ? '' : 'Z')
+    : `${issue.issue_date}T14:00:00Z`
   const ldJson = JSON.stringify({
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'Article',
+        '@type': 'NewsArticle',
         headline: issue.subject,
         alternativeHeadline: `${issue.vol_label} — ${issue.issue_date}`,
         description: issue.preview_text || issue.subject,
-        datePublished: issue.sent_at || issue.issue_date,
+        image: [coverImg],
+        datePublished: pubDate,
+        dateModified: pubDate,
+        mainEntityOfPage: canonical,
         url: canonical,
-        author: { '@type': 'Organization', name: 'The Independence Sentinel' },
-        publisher: { '@type': 'Organization', name: 'The Independence Sentinel' },
+        author: {
+          '@type': 'NewsMediaOrganization',
+          name: 'The Independence Sentinel News',
+          url: 'https://independencesentinel.com/',
+        },
+        publisher: {
+          '@type': 'NewsMediaOrganization',
+          name: 'The Independence Sentinel News',
+          url: 'https://independencesentinel.com/',
+          logo: {
+            '@type': 'ImageObject',
+            url: 'https://independencesentinel.com/images/social/facebook-profile-1080x1080.png',
+            width: 1080,
+            height: 1080,
+          },
+        },
       },
       {
         '@type': 'BreadcrumbList',
@@ -89,10 +110,12 @@ export async function onRequestGet({ params, env }) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(issue.subject)} — ${esc(issue.vol_label)} | The Independence Sentinel</title>
   <meta name="description" content="${esc(issue.preview_text || issue.subject)}" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta property="og:title" content="${esc(issue.subject)}" />
   <meta property="og:description" content="${esc(issue.preview_text || issue.subject)}" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="${esc(canonical)}" />
+  <meta property="og:image" content="${coverImg}" />
   <link rel="canonical" href="${esc(canonical)}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -125,6 +148,7 @@ export async function onRequestGet({ params, env }) {
   </div>
   ${innerHtml}
   <script src="/share.js" defer></script>
+  <script src="/subscribe-prompt.js?v=20261220a" defer></script>
 </body>
 </html>`
 
