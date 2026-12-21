@@ -260,7 +260,8 @@ async function fetchSanitizedPrimarySource(verifyUrl: string): Promise<{
         headers: {
           'User-Agent':
             'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-          Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
         },
       },
       { maxHops: 3, timeoutMs: 7000 }
@@ -586,6 +587,7 @@ export async function runAutoVerifyPendingEvents(
   }
 
   for (const ev of rows) {
+    try {
     // Stage 1A: Deterministic pre-AI scan on event fields + URL
     const fieldFlags = scanEventFieldsForThreats(ev)
     const hardSecurityHit = fieldFlags.some(
@@ -714,6 +716,7 @@ export async function runAutoVerifyPendingEvents(
                   auto_published = 1,
                   age_restricted = CASE WHEN ? = 1 THEN 1 ELSE age_restricted END,
                   sentinel_take = CASE WHEN (sentinel_take IS NULL OR sentinel_take = '') AND ? != '' THEN ? ELSE sentinel_take END,
+                  verified_by = 'auto-verifier',
                   verified_at = datetime('now'),
                   verification_status = 'verified',
                   verification_confidence = ?,
@@ -768,6 +771,17 @@ export async function runAutoVerifyPendingEvents(
         .run()
       summary.leftPending++
       summary.items.push({ id: ev.id, title: ev.title, outcome: 'pending_review', confidence: aiCheck.confidence, notes: note })
+    }
+    } catch (evErr: any) {
+      console.error('Auto-verify event error:', ev.id, ev.title, evErr)
+      summary.leftPending++
+      summary.items.push({
+        id: ev.id,
+        title: ev.title,
+        outcome: 'pending_review',
+        confidence: 0,
+        notes: `Verifier error: ${String(evErr?.message || evErr).slice(0, 180)}`,
+      })
     }
   }
 

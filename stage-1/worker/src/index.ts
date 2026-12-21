@@ -392,6 +392,14 @@ export default {
             console.error('Scheduled auto-verify failed:', err)
             return null
           })
+          if (verifySummary) {
+            console.log('Scheduled auto-verify complete:', JSON.stringify({
+              checked: verifySummary.checked,
+              autoPublished: verifySummary.autoPublished,
+              quarantined: verifySummary.quarantined,
+              leftPending: verifySummary.leftPending,
+            }))
+          }
 
           if (canSendPush && verifySummary && verifySummary.quarantined > 0) {
             await sendPushToRole(env, 'editor', {
