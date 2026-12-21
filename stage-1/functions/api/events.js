@@ -8,6 +8,8 @@
  *   ?q=vaile                 Substring search across title, venue, description
  */
 
+import { getChicagoTodayIso, isUpcomingOrOngoing, resolveEventEndDate } from '../lib/upcoming-events.js'
+
 const VALID_CATEGORIES = new Set([
   'arts-culture',
   'food-markets',
@@ -27,6 +29,7 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url)
   const category = (url.searchParams.get('category') || '').trim().toLowerCase()
   const featured = url.searchParams.get('featured') === '1'
+  const includePast = url.searchParams.get('include_past') === '1'
   const q = (url.searchParams.get('q') || '').trim().slice(0, 80)
 
   const where = ["status = 'approved'", 'publish_to_site = 1']
@@ -56,20 +59,34 @@ export async function onRequestGet({ request, env }) {
          FROM events
         WHERE ${where.join(' AND ')}
         ORDER BY start_date ASC, featured_in_newsletter DESC, title ASC
-        LIMIT 120`
+        LIMIT 200`
     const queryFallback = `SELECT id, slug, title, start_date, date_display, venue, price,
               category_slug, verify_url, image_url, description, sentinel_take,
               source_name, featured_in_newsletter, age_restricted, verified_at
          FROM events
         WHERE ${where.join(' AND ')}
         ORDER BY start_date ASC, featured_in_newsletter DESC, title ASC
-        LIMIT 120`
+        LIMIT 200`
     const runQ = async (sql) => {
       const stmt = env.DB.prepare(sql)
       return params.length ? stmt.bind(...params).all() : stmt.all()
     }
     const result = await runQ(queryFull).catch(() => runQ(queryFallback))
-    const events = result.results || []
+    const rawEvents = result.results || []
+    const todayIso = getChicagoTodayIso()
+
+    const events = includePast
+      ? rawEvents
+      : rawEvents
+          .filter((ev) => isUpcomingOrOngoing(ev, todayIso))
+          .map((ev) => {
+            const dates = resolveEventEndDate(ev)
+            return {
+              ...ev,
+              end_date: dates.endIso || ev.start_date,
+              is_ongoing: Boolean(dates.startIso && dates.startIso < todayIso && dates.endIso >= todayIso),
+            }
+          })
 
     return new Response(JSON.stringify({ count: events.length, events }), {
       status: 200,

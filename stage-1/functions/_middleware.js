@@ -5,6 +5,7 @@
  * - Applies X-Robots-Tag: noindex ONLY to /api/* and *.pages.dev (never public canonical pages)
  */
 import { getSiteSettings, isSettingEnabled } from './lib/site-settings.js'
+import { loadHomepageLiveData } from './lib/home-renderer.js'
 
 export async function onRequest(context) {
   const url = new URL(context.request.url)
@@ -78,37 +79,85 @@ export async function onRequest(context) {
       })
     }
 
-    // Render today's live Independence, MO (America/Chicago) date and D1-backed Volume / Issue No.
-    // into the masthead on the edge (zero JS flash, CLS = 0, always fresh in served HTML)
+    // Render today's live Independence, MO (America/Chicago) date, D1-backed Volume / Issue No.,
+    // and live upcoming/ongoing events directly into the homepage on the edge (zero JS flash, CLS = 0).
     if (isHome) {
       needsTransform = true
       const now = new Date()
-      const displayDate = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Chicago',
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      }).format(now)
-      const isoParts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'America/Chicago',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(now)
-      const volLabel = await resolveMastheadVolume(context.env)
+      const [volLabel, homeData] = await Promise.all([
+        resolveMastheadVolume(context.env),
+        loadHomepageLiveData(context.env, now),
+      ])
 
-      headers.set('Cache-Control', 'public, max-age=300')
+      headers.set('Cache-Control', 'public, max-age=180')
       rewriter = rewriter
         .on('#masthead-date', {
           element(el) {
-            el.setAttribute('datetime', isoParts)
-            el.setInnerContent(displayDate)
+            el.setAttribute('datetime', homeData.todayIso)
+            el.setInnerContent(homeData.displayDate)
           },
         })
         .on('#masthead-vol', {
           element(el) {
             el.setInnerContent(volLabel)
+          },
+        })
+        .on('.jump-strip', {
+          element(el) {
+            el.setInnerContent(homeData.jumpStripHtml, { html: true })
+          },
+        })
+        .on('#issue-kicker', {
+          element(el) {
+            el.setInnerContent(homeData.issueKickerText)
+          },
+        })
+        .on('#issue-lead-grid', {
+          element(el) {
+            el.setInnerContent(homeData.issueLeadGridHtml, { html: true })
+          },
+        })
+        .on('#friday-picks', {
+          element(el) {
+            el.setInnerContent(homeData.leadSectionHtml, { html: true })
+          },
+        })
+        .on('#saturday-picks', {
+          element(el) {
+            if (homeData.nextUpSectionHtml) {
+              el.setInnerContent(homeData.nextUpSectionHtml, { html: true })
+            } else {
+              el.setAttribute('hidden', '')
+            }
+          },
+        })
+        .on('#weekend-kicker', {
+          element(el) {
+            el.setInnerContent(homeData.carouselKicker)
+          },
+        })
+        .on('#weekend-cards-grid', {
+          element(el) {
+            if (homeData.carouselCardsHtml) {
+              el.setAttribute('data-ssr-upcoming', String(homeData.carouselCount))
+              el.setInnerContent(homeData.carouselCardsHtml, { html: true })
+            }
+          },
+        })
+        .on('#schedule-kicker', {
+          element(el) {
+            el.setInnerContent(homeData.scheduleKicker)
+          },
+        })
+        .on('#schedule-tbody', {
+          element(el) {
+            el.setInnerContent(homeData.scheduleRowsHtml, { html: true })
+          },
+        })
+        .on('#updated-date', {
+          element(el) {
+            el.setAttribute('datetime', homeData.todayIso)
+            el.setInnerContent(homeData.shortDate)
           },
         })
     }
