@@ -539,16 +539,25 @@ export async function runAutoVerifyPendingEvents(
   const usedSourcesToday = new Set<string>(todayRows.map((r) => String(r.src || 'unknown').toLowerCase()))
   let remainingDailyAutoSlots = Math.max(0, DAILY_AUTO_PUBLISH_CAP - todayRows.length)
 
+  const todayChicagoIso = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Chicago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+
   const pendingRes = await db
     .prepare(
       `SELECT id, slug, title, start_date, date_display, venue, price, category_slug,
               verify_url, description, sentinel_take, source_type, source_name, age_restricted
          FROM events
         WHERE status = 'pending'
+          AND start_date >= ?
           AND (verified_at IS NULL OR verification_status IS NULL)
         ORDER BY start_date ASC, created_at ASC
         LIMIT 60`
     )
+    .bind(todayChicagoIso)
     .all<any>()
     .catch(() => ({ results: [] }))
 

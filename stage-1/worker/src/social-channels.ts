@@ -100,8 +100,12 @@ function toAbsImage(raw: string | null | undefined, baseUrl: string): string {
   return `${baseUrl}${DEFAULT_SOCIAL_CARD}`
 }
 
-/** Instagram Graph API strictly requires JPEG (rejects WebP and PNG). */
+/** Instagram Graph API strictly requires JPEG (rejects WebP/PNG) and aspect ratio between 4:5 and 1.91:1. */
 function toInstagramJpegImage(absUrl: string, baseUrl: string): string {
+  // Known wide logo banners (e.g. MCPL header logo) exceed Instagram's 1.91:1 max width ratio
+  if (/(?:logo|mymcpl|mcpl|fa772e8ada)/i.test(absUrl)) {
+    return `${baseUrl}${DEFAULT_SOCIAL_CARD}`
+  }
   if (/\.jpe?g(\?|$)/i.test(absUrl)) return absUrl
   if (absUrl.startsWith(`${baseUrl}/images/events/`) && /\.webp(\?|$)/i.test(absUrl)) {
     return absUrl.replace(/\.webp(\?|$)/i, '.jpg$1')
@@ -288,6 +292,23 @@ async function logSocialPost(
 // ---------------------------------------------------------------------------
 // 1. Instagram Business Publisher (Meta Graph API v21.0 — 2-step container)
 // ---------------------------------------------------------------------------
+async function waitForIgContainerReady(creationId: string, pageToken: string): Promise<'FINISHED' | 'ERROR' | 'TIMEOUT'> {
+  for (let i = 0; i < 6; i++) {
+    await new Promise((r) => setTimeout(r, i === 0 ? 2500 : 2000))
+    try {
+      const sRes = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(creationId)}?fields=status_code&access_token=${encodeURIComponent(pageToken)}`
+      )
+      if (!sRes.ok) continue
+      const sData = (await sRes.json().catch(() => ({}))) as { status_code?: string }
+      const code = String(sData?.status_code || '').toUpperCase()
+      if (code === 'FINISHED' || code === 'PUBLISHED') return 'FINISHED'
+      if (code === 'ERROR' || code === 'EXPIRED') return 'ERROR'
+    } catch {}
+  }
+  return 'TIMEOUT'
+}
+
 async function publishToInstagram(
   env: SocialEnv,
   imageUrl: string,
@@ -305,9 +326,12 @@ async function publishToInstagram(
     }
   }
 
-  try {
+  const baseUrl = cleanBaseUrl(env)
+  const fallbackCard = `${baseUrl}${DEFAULT_SOCIAL_CARD}`
+
+  const createContainer = async (img: string) => {
     const cParams = new URLSearchParams({
-      image_url: imageUrl,
+      image_url: img,
       caption: caption.slice(0, 2150),
       access_token: pageToken,
     })
@@ -317,14 +341,34 @@ async function publishToInstagram(
       body: cParams.toString(),
     })
     const cData = (await cRes.json().catch(() => ({}))) as { id?: string; error?: { message?: string } }
-    if (!cRes.ok || !cData.id) {
-      const errMsg = cData?.error?.message || `IG container HTTP ${cRes.status}`
-      await logSocialPost(env, 'instagram', eventId, 'failed', caption, linkUrl, undefined, errMsg)
-      return { platform: 'instagram', ok: false, configured: true, error: errMsg }
+    return { ok: cRes.ok && Boolean(cData.id), id: cData.id, errMsg: cData?.error?.message || `IG container HTTP ${cRes.status}` }
+  }
+
+  try {
+    let container = await createContainer(imageUrl)
+
+    // Auto-fallback to guaranteed 4:5 Sentinel JPEG card if a venue image has an unsupported aspect ratio or format
+    if (!container.ok && imageUrl !== fallbackCard && /aspect ratio|media type|image|format|download/i.test(container.errMsg)) {
+      container = await createContainer(fallbackCard)
+    }
+
+    if (!container.ok || !container.id) {
+      await logSocialPost(env, 'instagram', eventId, 'failed', caption, linkUrl, undefined, container.errMsg)
+      return { platform: 'instagram', ok: false, configured: true, error: container.errMsg }
+    }
+
+    // Wait until Instagram finishes ingesting the image so media_publish never hits "Media ID is not available"
+    const readyState = await waitForIgContainerReady(container.id, pageToken)
+    if (readyState === 'ERROR' && imageUrl !== fallbackCard) {
+      const retryContainer = await createContainer(fallbackCard)
+      if (retryContainer.ok && retryContainer.id) {
+        container = retryContainer
+        await waitForIgContainerReady(container.id, pageToken)
+      }
     }
 
     const pParams = new URLSearchParams({
-      creation_id: cData.id,
+      creation_id: container.id,
       access_token: pageToken,
     })
     const pRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(igId)}/media_publish`, {
