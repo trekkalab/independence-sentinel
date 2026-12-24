@@ -16,6 +16,8 @@
  *      `/issues/issue-XXX` web archive, IndexNow ping, and optional reader push).
  */
 
+import { getHolidayContextForDate } from './holidays'
+
 export interface AutoNewsletterEnv {
   DB: D1Database
   SITE_URL: string
@@ -43,11 +45,16 @@ async function draftTimelySentinelIntro(
     const picks = (rows.results || []).map((r) => `${r.title} (${r.venue})`).join('; ')
     if (!picks) return ''
 
+    const holiday = getHolidayContextForDate(dateIso)
+
     const prompt = [
       'Write a single short, punchy 2-sentence Thursday morning newsletter intro for "The Independence Sentinel News" in Independence, Missouri.',
-      'Voice: warm, dry Midwest broadsheet wit — neighborly, lightly funny, grounded, never corny or salesy, no emojis, no exclamation spam.',
+      holiday?.tone === 'dignified'
+        ? 'Voice: warm, sincere, grounded Midwest broadsheet journalism — neighborly and respectful, never corny or salesy, no emojis, no exclamation spam.'
+        : 'Voice: warm, dry Midwest broadsheet wit — neighborly, lightly funny, grounded, never corny or salesy, no emojis, no exclamation spam.',
       'Mission: encourage readers to get off their phones and reconnect with real people in person across Independence and Eastern Jackson County.',
       `This week's date: ${dateIso}. Top verified picks: ${picks}.`,
+      ...(holiday ? [holiday.promptContext] : []),
       'Rules: Do NOT include a greeting like "Good morning" (that is added automatically). Return ONLY the 2 sentences of plain prose (max 320 characters).',
     ].join('\n')
 
@@ -61,7 +68,7 @@ async function draftTimelySentinelIntro(
         },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.85, maxOutputTokens: 160 },
+          generationConfig: { temperature: holiday?.tone === 'dignified' ? 0.55 : 0.85, maxOutputTokens: 200 },
         }),
       }
     )

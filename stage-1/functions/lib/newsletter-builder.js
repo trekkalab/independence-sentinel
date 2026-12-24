@@ -9,6 +9,7 @@
  */
 
 import { buildGoogleCalendarUrl, buildIcsDownloadUrl } from './calendar-links.js'
+import { getHolidayContextForDate } from './holidays.js'
 import { signTrackedRedirectUrl } from './track-sign.js'
 
 const SITE_ORIGIN = 'https://independencesentinel.com'
@@ -148,9 +149,12 @@ const SENTINEL_INTRO_BANK = [
   'Here is your weekly antidote to "there is nothing to do around here." We verified every venue, start time, and price below across Independence and Eastern Jackson County — pick one, invite somebody you actually like, and get out there.',
 ]
 
-function buildRotatingSentinelSubject(issueNumber, eventCount, dateLabel) {
+function buildRotatingSentinelSubject(issueNumber, eventCount, dateLabel, holiday = null) {
   const shortDate = String(dateLabel || '').replace(/,\s*\d{4}$/, '')
   const n = Math.max(1, Number(eventCount) || 0)
+  if (holiday && typeof holiday.subject === 'function') {
+    return holiday.subject(n, shortDate)
+  }
   const templates = [
     `This weekend in Independence: ${n} verified local picks (${shortDate})`,
     `${n} reasons to put on real shoes this weekend (${shortDate})`,
@@ -165,7 +169,10 @@ function buildRotatingSentinelSubject(issueNumber, eventCount, dateLabel) {
   return templates[idx]
 }
 
-function buildRotatingSentinelIntro(issueNumber, weatherLine, events) {
+function buildRotatingSentinelIntro(issueNumber, weatherLine, events, holiday = null) {
+  if (holiday && holiday.fallbackIntro) {
+    return `{{GREETING}}\n\n${holiday.fallbackIntro}`
+  }
   const idx = (Math.max(1, Number(issueNumber) || 1) - 1) % SENTINEL_INTRO_BANK.length
   let body = SENTINEL_INTRO_BANK[idx]
   // Gently weave in a quick weather/highlight teaser on rotating weeks if weather is present
@@ -195,9 +202,10 @@ export async function buildNewsletterIssue({
   const issueSlug = `issue-${String(Math.max(1, issueNumber)).padStart(3, '0')}`
   const dateLabel = formatIssueDate(issueDate)
   const webArchiveUrl = `${SITE_ORIGIN}/issues/${encodeURIComponent(issueSlug)}`
+  const holiday = getHolidayContextForDate(issueDate)
 
   const resolvedSubject =
-    subject.trim() || buildRotatingSentinelSubject(issueNumber, events.length, dateLabel)
+    subject.trim() || buildRotatingSentinelSubject(issueNumber, events.length, dateLabel, holiday)
   const resolvedPreview =
     previewText.trim() ||
     (events.length > 0
@@ -211,7 +219,7 @@ export async function buildNewsletterIssue({
     ? rawIntro.includes('{{GREETING}}')
       ? rawIntro
       : `{{GREETING}}\n\n${rawIntro}`
-    : buildRotatingSentinelIntro(issueNumber, weatherLine, events)
+    : buildRotatingSentinelIntro(issueNumber, weatherLine, events, holiday)
 
   const activeSponsor = sponsor
     ? {
@@ -452,6 +460,26 @@ export async function buildNewsletterIssue({
       </tr>
     </table>`
 
+  const holidayStripHtml = holiday
+    ? `<tr>
+        <td style="padding:0 20px ${weatherLine ? '10px' : '14px'};">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#181512;border:1px solid #8b6b2e;">
+            <tr>
+              <td style="padding:10px 14px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.45;color:#f7f1e6;">
+                <strong style="letter-spacing:0.08em;color:#e6c67d;">${escHtml(
+                  holiday.ribbonText.split(' · ')[0]
+                )}</strong>${
+                  holiday.ribbonText.includes(' · ')
+                    ? ` &nbsp;&middot;&nbsp; ${escHtml(holiday.ribbonText.split(' · ').slice(1).join(' · '))}`
+                    : ''
+                }
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>`
+    : ''
+
   const weatherStripHtml = weatherLine
     ? `<tr>
         <td style="padding:0 20px 14px;">
@@ -515,6 +543,7 @@ export async function buildNewsletterIssue({
             </td>
           </tr>
 
+          ${holidayStripHtml}
           ${weatherStripHtml}
 
           <!-- Editor Note -->
@@ -584,6 +613,7 @@ export async function buildNewsletterIssue({
     'INDEPENDENCE, MISSOURI',
     dateLabel,
     `Read Online: ${webArchiveUrl}`,
+    ...(holiday ? [holiday.ribbonText] : []),
     ...(weatherLine ? [`Weekend Forecast: ${weatherLine}`] : []),
     '====================================================',
     '',
@@ -634,6 +664,14 @@ export async function buildNewsletterIssue({
     dateLabel,
     webArchiveUrl,
     weatherLine,
+    holiday: holiday
+      ? {
+          name: holiday.name,
+          date: holiday.date,
+          isToday: holiday.isToday,
+          ribbonText: holiday.ribbonText,
+        }
+      : null,
     subject: resolvedSubject,
     previewText: resolvedPreview,
     introNote: resolvedIntro,
