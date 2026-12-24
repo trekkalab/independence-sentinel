@@ -896,7 +896,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
       if (action === 'preview_newsletter') {
         const previewHtml = compiled.htmlBody
-          .replaceAll('{{GREETING}}', 'Good morning, Independence.')
+          .replaceAll('{{GREETING}}', 'Good morning, Fellow Citizens.')
           .replaceAll('{{EDITION_CITY_LABEL}}', 'Independence &amp; Eastern Jackson County')
           .replaceAll('{{UNSUBSCRIBE_TOKEN}}', 'preview')
           .replaceAll('{{{ pm:unsubscribe }}}', 'https://independencesentinel.com/preferences')
@@ -940,7 +940,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
           }))
         )
         const archiveHtml = compiled.htmlBody
-          .replaceAll('{{GREETING}}', 'Good morning, Independence.')
+          .replaceAll('{{GREETING}}', 'Good morning, Fellow Citizens.')
           .replaceAll('{{EDITION_CITY_LABEL}}', 'Independence &amp; Eastern Jackson County')
           .replaceAll('{{UNSUBSCRIBE_TOKEN}}', 'web-archive')
           .replaceAll('{{PREFERENCES_URL}}', 'https://independencesentinel.com/preferences')
@@ -969,7 +969,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
             compiled.issueDate,
             compiled.subject,
             compiled.previewText,
-            compiled.introNote.replaceAll('{{GREETING}}', 'Good morning, Independence.'),
+            compiled.introNote.replaceAll('{{GREETING}}', 'Good morning, Fellow Citizens.'),
             compiled.weatherLine || null,
             archiveHtml,
             eventsSnapshot,

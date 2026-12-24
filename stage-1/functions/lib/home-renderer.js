@@ -276,7 +276,7 @@ export async function loadHomepageLiveData(env, now = new Date()) {
       </p>
     </div>
     <div class="editor-note">
-      <p>Readers,</p>
+      <p>Fellow Citizens,</p>
       <p>
         Every listing below is <strong>upcoming or happening right now</strong> in Independence and Eastern Jackson County. Past events roll off automatically as soon as their date passes, and new verified events flow in every hour.
       </p>

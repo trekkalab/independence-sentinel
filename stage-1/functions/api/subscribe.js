@@ -277,7 +277,7 @@ export async function onRequestPost(context) {
 function buildWelcomeEmailHtml({ firstName, prefsUrl, smsNewsletterConsent }) {
   const headline = firstName
     ? `Welcome, ${esc(firstName)} &mdash; you&rsquo;re on the Thursday list.`
-    : `You&rsquo;re on the Thursday list.`
+    : `Welcome, Fellow Citizen &mdash; you&rsquo;re on the Thursday list.`
   return `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:24px 12px;background:#e9dfcd;color:#181512;">
@@ -289,8 +289,11 @@ function buildWelcomeEmailHtml({ firstName, prefsUrl, smsNewsletterConsent }) {
       <h1 style="font-family:Georgia,serif;font-size:26px;margin:10px 0 14px;color:#181512;">
         ${headline}
       </h1>
-      <p style="font-family:Georgia,serif;font-size:16px;line-height:1.68;color:#2a241d;margin:0 0 16px;">
+      <p style="font-family:Georgia,serif;font-size:16px;line-height:1.68;color:#2a241d;margin:0 0 14px;">
         Every Thursday morning, we send the short list: eight to twelve verified local picks across Independence and Eastern Jackson County &mdash; built to bring neighbors back together for in-person experiences in the real world.
+      </p>
+      <p style="font-family:Georgia,serif;font-size:15px;line-height:1.62;color:#575046;font-style:italic;margin:0 0 16px;">
+        Around here we greet our readers as &ldquo;Fellow Citizens&rdquo; &mdash; a quiet hometown nod to Independence&rsquo;s own Mr. Citizen, Harry S. Truman.
       </p>
       ${
         smsNewsletterConsent

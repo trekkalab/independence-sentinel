@@ -675,11 +675,7 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
       const prefsUrl = `${baseUrl}/preferences?email=${encodeURIComponent(
         sub.email
       )}&token=${encodeURIComponent(sub.unsubscribe_token)}`
-      const cleanFirst = String(sub.first_name || '')
-        .trim()
-        .replace(/[<>&"']/g, '')
-        .slice(0, 60)
-      const greetingText = cleanFirst ? `Good morning, ${cleanFirst}.` : 'Good morning, Independence.'
+      const greetingText = 'Good morning, Fellow Citizens.'
       const trackingToken = Number(sub.tracking_opt_out) === 1 ? 'anon' : encodeURIComponent(sub.unsubscribe_token)
       const personalizedHtml = personalizeEmailHtml(
         payload.htmlBody,
