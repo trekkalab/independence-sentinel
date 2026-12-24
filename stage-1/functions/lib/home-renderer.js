@@ -3,7 +3,7 @@
  *
  * Queries D1 on the edge (via functions/_middleware.js) and builds HTML
  * fragments for the front page so Googlebot and human readers ALWAYS see
- * live upcoming/ongoing events — zero stale past events, zero JS flash, CLS = 0.
+ * live upcoming/ongoing events: zero stale past events, zero JS flash, CLS = 0.
  */
 
 import {
@@ -102,7 +102,7 @@ function renderEventCard(ev, { isLead = false, idx = 1, todayIso = '' } = {}) {
   const priceText = String(ev.price || '').trim() || 'Confirm with venue'
   const take = cleanSnippet(ev.sentinel_take || '', isLead ? 240 : 185)
   const desc = !take ? cleanSnippet(ev.description || '', isLead ? 220 : 165) : ''
-  const shareText = `${title} — ${dateDisplay} at ${venue}`
+  const shareText = `${title} - ${dateDisplay} at ${venue}`
   const imgSrc = getCardImage(ev)
   const imgAlt = `${title} at ${venue}`
   const dates = resolveEventEndDate(ev)
@@ -283,7 +283,7 @@ export async function loadHomepageLiveData(env, now = new Date()) {
       <p>
         Currently tracking <strong>${upcoming.length} upcoming verified ${upcoming.length === 1 ? 'event' : 'events'}</strong> ahead of Thursday&rsquo;s next email dispatch.
       </p>
-      <p class="sig">&mdash; The Sentinel</p>
+      <p class="sig">- The Sentinel</p>
     </div>`
 
   const leadSectionHtml = leadEvent

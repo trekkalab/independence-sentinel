@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Client-Side Directory Filter (CSP-Safe)
+ * The Independence Sentinel | Client-Side Directory Filter (CSP-Safe)
  * Filters server-rendered cards on /groups and /directory by city, category, and search query.
  */
 (function () {

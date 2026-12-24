@@ -2,7 +2,7 @@
  * Defense-in-depth input sanitization for form submissions & inbound emails
  * before storage, approval delivery, or any future Stage 2 AI extraction.
  *
- * Zero external dependencies — runs identically in Cloudflare Pages Functions,
+ * Zero external dependencies: runs identically in Cloudflare Pages Functions,
  * Cloudflare Workers, and Node.js 22+.
  */
 

@@ -2,7 +2,7 @@
  * Cloudflare Pages Function: GET /api/media/:key
  *
  * Serves mirrored event photos directly from the Cloudflare R2 bucket (env.MEDIA)
- * with immutable 1-year edge caching and ETag support — immune to third-party
+ * with immutable 1-year edge caching and ETag support: immune to third-party
  * hotlink blocks, expired venue URLs, or slow upstream image hosts.
  */
 

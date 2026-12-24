@@ -1,14 +1,14 @@
 /**
- * The Independence Sentinel — Multi-Channel Free Social Distribution Engine
+ * The Independence Sentinel | Multi-Channel Free Social Distribution Engine
  *
  * Zero-dependency Cloudflare Workers publishers (native Web Crypto + fetch) for:
- *   1. Facebook Page        (Meta Graph API v21.0 — already wired in ./facebook.ts)
- *   2. Instagram Business   (Meta Graph API v21.0 — reuses your existing Meta Page token!)
- *   3. Meta Threads         (Threads API v1.0 — clickable links + images)
+ *   1. Facebook Page        (Meta Graph API v21.0: already wired in ./facebook.ts)
+ *   2. Instagram Business   (Meta Graph API v21.0: reuses your existing Meta Page token!)
+ *   3. Meta Threads         (Threads API v1.0: clickable links + images)
  *   4. X / Twitter          (X API v2 with pure Web Crypto OAuth 1.0a HMAC-SHA1)
- *   5. Bluesky              (AT Protocol — rich external link card + uploaded thumbnail blob)
- *   6. Pinterest            (Pinterest API v5 — clickable Pins on local discovery boards)
- *   7. Google Business Prof (GBP Local Posts API v4 — Search & Maps Updates)
+ *   5. Bluesky              (AT Protocol: rich external link card + uploaded thumbnail blob)
+ *   6. Pinterest            (Pinterest API v5: clickable Pins on local discovery boards)
+ *   7. Google Business Prof (GBP Local Posts API v4: Search & Maps Updates)
  *
  * Also tracks every post in D1 `social_posts` to prevent accidental double-posting
  * and tags every link with clean UTM attribution (`utm_source=<platform>&utm_medium=social`).
@@ -290,7 +290,7 @@ async function logSocialPost(
 }
 
 // ---------------------------------------------------------------------------
-// 1. Instagram Business Publisher (Meta Graph API v21.0 — 2-step container)
+// 1. Instagram Business Publisher (Meta Graph API v21.0: 2-step container)
 // ---------------------------------------------------------------------------
 async function waitForIgContainerReady(creationId: string, pageToken: string): Promise<'FINISHED' | 'ERROR' | 'TIMEOUT'> {
   for (let i = 0; i < 6; i++) {
@@ -566,7 +566,7 @@ async function publishToX(
 }
 
 // ---------------------------------------------------------------------------
-// 4. Bluesky Publisher (AT Protocol — Rich External Link Card + Thumbnail)
+// 4. Bluesky Publisher (AT Protocol: Rich External Link Card + Thumbnail)
 // ---------------------------------------------------------------------------
 async function publishToBluesky(
   env: SocialEnv,
@@ -677,7 +677,7 @@ async function publishToBluesky(
 }
 
 // ---------------------------------------------------------------------------
-// 5. Pinterest Publisher (API v5 — Visual Discovery Pins + Smart 3-Board Routing)
+// 5. Pinterest Publisher (API v5: Visual Discovery Pins + Smart 3-Board Routing)
 // ---------------------------------------------------------------------------
 const PINTEREST_SMART_BOARDS = {
   easternJackson: '283023226522026200', // Things to Do in Eastern Jackson County
@@ -749,10 +749,10 @@ async function publishToPinterest(
     const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string }
     if (!res.ok || !data.id) {
       const errMsg = data?.message || `Pinterest HTTP ${res.status}`
-      await logSocialPost(env, 'pinterest', eventId, 'failed', `${title} — ${description}`, linkUrl, undefined, errMsg)
+      await logSocialPost(env, 'pinterest', eventId, 'failed', `${title} - ${description}`, linkUrl, undefined, errMsg)
       return { platform: 'pinterest', ok: false, configured: true, error: errMsg }
     }
-    await logSocialPost(env, 'pinterest', eventId, 'posted', `${title} — ${description}`, linkUrl, data.id)
+    await logSocialPost(env, 'pinterest', eventId, 'posted', `${title} - ${description}`, linkUrl, data.id)
     return { platform: 'pinterest', ok: true, configured: true, postId: data.id, postType: 'pin' }
   } catch (err: any) {
     const errMsg = String(err?.message || 'Pinterest network error')
@@ -885,7 +885,7 @@ export async function publishEventToChannel(
       [
         `★ ${isPick ? 'THURSDAY PICK' : 'LOCAL EVENT'}${isFree ? ' · FREE' : ''} IN ${city.toUpperCase()}: ${ev.title}`,
         '',
-        take ? `“${take.slice(0, 320)}” — The Sentinel` : '',
+        take ? `“${take.slice(0, 320)}” - The Sentinel` : '',
         '',
         `📅 ${ev.date_display || ev.start_date}`,
         `📍 ${ev.venue}${ev.price ? ` · ${ev.price}` : ''}`,
@@ -947,7 +947,7 @@ export async function publishEventToChannel(
   }
 
   if (platform === 'pinterest') {
-    const title = `${ev.title} — ${city}, MO (${ev.date_display || ev.start_date})`
+    const title = `${ev.title} - ${city}, MO (${ev.date_display || ev.start_date})`
     const desc = `${take ? take + ' ' : ''}Happening at ${ev.venue} (${ev.price || 'Check details'}). Discover more verified weekend events across Independence & Eastern Jackson County on The Independence Sentinel.`
     const boardId = selectPinterestBoardId(ev, env.PINTEREST_BOARD_ID || '')
     return publishToPinterest(env, title, desc, igImageUrl, trackedUrl, dedupeEventId, boardId)
@@ -1024,7 +1024,7 @@ export async function publishRoundupToChannels(
 
     if (platform === 'instagram') {
       const caption = [
-        `★ THIS WEEKEND IN INDEPENDENCE & EASTERN JACKSON COUNTY — ${picks.length} verified picks worth leaving the house for:`,
+        `★ THIS WEEKEND IN INDEPENDENCE & EASTERN JACKSON COUNTY: ${picks.length} verified picks worth leaving the house for:`,
         '',
         bulletList,
         '',
@@ -1040,7 +1040,7 @@ export async function publishRoundupToChannels(
       results.push(await publishToThreads(env, text, cardImg, null, eventsUrl))
     } else if (platform === 'x') {
       const top2 = picks.slice(0, 2).map((e) => e.title).join(', ')
-      const tweet = `★ This weekend in Independence & Eastern Jackson County — ${picks.length} verified picks including ${top2.slice(0, 95)} & more.\n\nFull calendar:\n${eventsUrl}\n\n#IndependenceMO #KCMO`
+      const tweet = `★ This weekend in Independence & Eastern Jackson County: ${picks.length} verified picks including ${top2.slice(0, 95)} & more.\n\nFull calendar:\n${eventsUrl}\n\n#IndependenceMO #KCMO`
       results.push(await publishToX(env, tweet, null, eventsUrl))
     } else if (platform === 'bluesky') {
       const top3 = picks.slice(0, 3).map((e) => `• ${e.title}`).join('\n')
@@ -1050,7 +1050,7 @@ export async function publishRoundupToChannels(
           env,
           text,
           `This Weekend in Independence & Eastern Jackson County (${picks.length} Picks)`,
-          'Verified local events worth leaving the house for — free every Thursday from The Independence Sentinel.',
+          'Verified local events worth leaving the house for, free every Thursday from The Independence Sentinel.',
           eventsUrl,
           cardImg,
           null
@@ -1068,7 +1068,7 @@ export async function publishRoundupToChannels(
         )
       )
     } else if (platform === 'gbp') {
-      const summary = `This Weekend in Independence & Eastern Jackson County — ${picks.length} verified local events:\n\n${bulletList}\n\nTap Learn More to browse the full calendar and subscribe free to Thursday's edition.`
+      const summary = `This Weekend in Independence & Eastern Jackson County: ${picks.length} verified local events:\n\n${bulletList}\n\nTap Learn More to browse the full calendar and subscribe free to Thursday's edition.`
       results.push(await publishToGbp(env, summary, cardImg, eventsUrl, null))
     }
   }

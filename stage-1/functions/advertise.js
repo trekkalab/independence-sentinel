@@ -32,7 +32,7 @@ export async function onRequestGet({ request, env }) {
 
   if (!isPublished && !isEditor) {
     return new Response(
-      `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /><title>Sponsor &amp; Advertise — The Independence Sentinel</title><meta name="robots" content="noindex, nofollow" /><link rel="stylesheet" href="/tokens.css?v=20261215h" /><link rel="stylesheet" href="/site.css?v=20261215h" /></head><body style="margin:0;background:var(--sentinel-paper-canvas);font-family:var(--sentinel-font-serif);padding:40px 16px;text-align:center;"><main style="max-width:620px;margin:0 auto;background:var(--sentinel-paper-email);border:1px solid var(--sentinel-rule-soft);border-top:3px solid #181512;padding:30px 24px;"><h1>Sponsorship Bookings Paused</h1><p>Self-serve sponsorship bookings are temporarily paused. Check back soon or browse our <a href="/events">Independence Events Calendar</a>.</p></main></body></html>`,
+      `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /><title>Sponsor &amp; Advertise | The Independence Sentinel</title><meta name="robots" content="noindex, nofollow" /><link rel="stylesheet" href="/tokens.css?v=20261215h" /><link rel="stylesheet" href="/site.css?v=20261215h" /></head><body style="margin:0;background:var(--sentinel-paper-canvas);font-family:var(--sentinel-font-serif);padding:40px 16px;text-align:center;"><main style="max-width:620px;margin:0 auto;background:var(--sentinel-paper-email);border:1px solid var(--sentinel-rule-soft);border-top:3px solid #181512;padding:30px 24px;"><h1>Sponsorship Bookings Paused</h1><p>Self-serve sponsorship bookings are temporarily paused. Check back soon or browse our <a href="/events">Independence Events Calendar</a>.</p></main></body></html>`,
       {
         status: 200,
         headers: {
@@ -71,7 +71,7 @@ export async function onRequestGet({ request, env }) {
     .map((t) => {
       const taken = bookedDates.has(t.iso)
       return `<option value="${esc(t.iso)}"${taken ? ' disabled' : ''}>${esc(t.label)}${
-        taken ? ' — BOOKED' : ' — Available'
+        taken ? ', BOOKED' : ', Available'
       }</option>`
     })
     .join('')
@@ -81,7 +81,7 @@ export async function onRequestGet({ request, env }) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sponsor The Independence Sentinel — Issue Sponsorships &amp; Featured Events</title>
+  <title>Sponsor The Independence Sentinel | Issue Sponsorships &amp; Featured Events</title>
   <meta name="description" content="Reach Independence and Eastern Jackson County readers every Thursday morning. Book an exclusive issue sponsorship or self-serve featured event listing." />
   <link rel="canonical" href="https://independencesentinel.com/advertise" />
   ${!isPublished ? '<meta name="robots" content="noindex, nofollow" />' : ''}
@@ -145,7 +145,7 @@ export async function onRequestGet({ request, env }) {
 <body data-page-type="advertise">
   ${
     !isPublished
-      ? `<div class="preview-banner">EDITOR PREVIEW ONLY — /advertise is currently switched OFF. Flip it live in <a href="/editor">/editor &rarr; Sponsorships &amp; Stripe</a>.</div>`
+      ? `<div class="preview-banner">EDITOR PREVIEW ONLY, /advertise is currently switched OFF. Flip it live in <a href="/editor">/editor &rarr; Sponsorships &amp; Stripe</a>.</div>`
       : ''
   }
   <nav class="site-nav" aria-label="Site navigation">
@@ -172,11 +172,11 @@ export async function onRequestGet({ request, env }) {
         checkoutState === 'success'
           ? `<div class="adv-status is-ok">Payment received! Thank you for supporting local journalism in Independence. ${
               checkoutType === 'sponsorship'
-                ? 'Your Thursday issue sponsorship slot is locked in — our editorial desk will send a proof before publication.'
+                ? 'Your Thursday issue sponsorship slot is locked in, our editorial desk will send a proof before publication.'
                 : 'Your featured event has been sent straight to our editorial verification desk for publication.'
             }</div>`
           : checkoutState === 'cancelled'
-            ? `<div class="adv-status is-error">Checkout was cancelled — no card was charged. You can update your details and try again anytime.</div>`
+            ? `<div class="adv-status is-error">Checkout was cancelled, no card was charged. You can update your details and try again anytime.</div>`
             : ''
       }
 
@@ -186,7 +186,7 @@ export async function onRequestGet({ request, env }) {
           <div class="rate-price">${esc(fmtUsd(issuePriceCents))} <span>/ Thursday issue</span></div>
           <p style="margin:4px 0 8px;"><strong>&ldquo;Presented By&rdquo; Issue Sponsorship</strong></p>
           <ul class="rate-list">
-            <li>Strictly <strong>one sponsor per Thursday edition</strong> &mdash; no competing banner clutter.</li>
+            <li>Strictly <strong>one sponsor per Thursday edition</strong>, no competing banner clutter.</li>
             <li>Dedicated framed Sponsor box with your photo, story, link, and directions.</li>
             <li>Featured in both Thursday&rsquo;s email edition and on the homepage sponsor slot.</li>
           </ul>

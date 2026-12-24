@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Google-Safe Conversion Prompt
+ * The Independence Sentinel | Google-Safe Conversion Prompt
  *   - Desktop (>= 768px): Exit-intent modal on cursor leaving top viewport (after >= 8s)
  *   - Mobile  (<  768px): Compact Google-safe bottom slide-up bar (<16% height, never blocks content)
  *                         triggered after scrolling 40% or spending 15s on the page

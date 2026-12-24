@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Automatic Thursday Morning Newsletter Engine
+ * The Independence Sentinel | Automatic Thursday Morning Newsletter Engine
  *
  * Runs inside the Worker's scheduled() cron handler:
  *   1. Checks local Independence, MO time (America/Chicago, DST-safe).
@@ -50,12 +50,12 @@ async function draftTimelySentinelIntro(
     const prompt = [
       'Write a single short, punchy 2-sentence Thursday morning newsletter intro for "The Independence Sentinel News" in Independence, Missouri.',
       holiday?.tone === 'dignified'
-        ? 'Voice: warm, sincere, grounded Midwest broadsheet journalism — neighborly and respectful, never corny or salesy, no emojis, no exclamation spam.'
-        : 'Voice: warm, dry Midwest broadsheet wit — neighborly, lightly funny, grounded, never corny or salesy, no emojis, no exclamation spam.',
+        ? 'Voice: warm, sincere, grounded Midwest broadsheet journalism. Neighborly and respectful, never corny or salesy, no emojis, no exclamation spam.'
+        : 'Voice: warm, dry Midwest broadsheet wit. Neighborly, lightly funny, grounded, never corny or salesy, no emojis, no exclamation spam.',
       'Mission: encourage readers to get off their phones and reconnect with real people in person across Independence and Eastern Jackson County.',
       `This week's date: ${dateIso}. Top verified picks: ${picks}.`,
       ...(holiday ? [holiday.promptContext] : []),
-      'Rules: Do NOT include a greeting like "Good morning" (that is added automatically). Return ONLY the 2 sentences of plain prose (max 320 characters).',
+      'Rules: Do NOT include a greeting like "Good morning" (that is added automatically). Never use em-dashes; use commas, colons, or short sentences instead. Return ONLY the 2 sentences of plain prose (max 320 characters).',
     ].join('\n')
 
     const res = await fetch(
@@ -79,6 +79,7 @@ async function draftTimelySentinelIntro(
       .map((p: any) => String(p.text || ''))
       .join(' ')
       .replace(/^["'\s]+|["'\s]+$/g, '')
+      .replace(/\s*\u2014\s*/g, ', ')
       .replace(/\s+/g, ' ')
       .trim()
     if (text.length < 60 || text.length > 380) return ''
@@ -251,7 +252,7 @@ export async function runAutoThursdayNewsletter(
     return {
       ran: true,
       sent: false,
-      reason: 'No upcoming approved events available to send — skipped empty issue',
+      reason: 'No upcoming approved events available to send, skipped empty issue',
     }
   }
 

@@ -1,16 +1,16 @@
 /**
- * The Independence Sentinel — 2-Wave Smart Social Drip Engine
+ * The Independence Sentinel | 2-Wave Smart Social Drip Engine
  *
  * Keeps Facebook, Instagram (and any other enabled social channels) lively
  * all week without burst-spamming on scraper runs:
  *
- *   WAVE 1 (Mon, Tue, Wed — 2 posts/day, "Just Verified / Plan Ahead"):
+ *   WAVE 1 (Mon, Tue, Wed: 2 posts/day, "Just Verified / Plan Ahead"):
  *     - AM slot (10:00 AM – 1:59 PM CT) & PM slot (4:00 PM – 7:59 PM CT)
  *     - Picks the highest-appeal newly verified upcoming event (2–21 days out)
  *       that has NOT yet received a Wave 1 spotlight (logs under event_id = ev.id).
  *     - Varies categories between AM and PM slots on the same day.
  *
- *   WAVE 2 (Thu, Fri, Sat, Sun — "Weekend Action"):
+ *   WAVE 2 (Thu, Fri, Sat, Sun: "Weekend Action"):
  *     - Thu morning (>= 8:00 AM CT, 1x/week): Auto-publishes the Weekly Weekend
  *       Roundup across all enabled channels.
  *     - Thu afternoon + Fri/Sat/Sun (up to 2 posts/day: AM 8–12 CT on Fri–Sun,
@@ -152,12 +152,12 @@ function buildWave1Message(ev: EventForFacebook, platform: SocialPlatform, slot:
     return [
       opener,
       '',
-      take ? `“${take.slice(0, 300)}” — The Sentinel` : '',
+      take ? `“${take.slice(0, 300)}” - The Sentinel` : '',
       '',
       `📅 ${ev.date_display || ev.start_date}`,
       `📍 ${ev.venue}${ev.price ? ` · ${ev.price}` : ''}`,
       '',
-      `Save this post so it doesn't sneak up on you — and tag who you're bringing!`,
+      `Save this post so it doesn't sneak up on you, and tag who you're bringing!`,
       `👉 Full details & free Thursday weekend guide at link in bio (independencesentinel.com/events)`,
       '',
       `#IndependenceMO #EasternJacksonCounty #KCWeekend #MissouriEvents #IndependenceSentinel`,
@@ -170,12 +170,12 @@ function buildWave1Message(ev: EventForFacebook, platform: SocialPlatform, slot:
   return [
     opener,
     '',
-    take ? `“${take.slice(0, 320)}” — The Sentinel` : '',
+    take ? `“${take.slice(0, 320)}” - The Sentinel` : '',
     '',
     `📅 ${ev.date_display || ev.start_date}`,
     `📍 ${ev.venue}${ev.price ? ` · ${ev.price}` : ''}`,
     '',
-    `Save it before the week fills up — who are you taking with you? 👇`,
+    `Save it before the week fills up, who are you taking with you? 👇`,
   ]
     .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
     .join('\n')
@@ -198,14 +198,14 @@ function buildWave2ReminderMessage(
     return [
       opener,
       '',
-      take ? `“${take.slice(0, 300)}” — The Sentinel` : '',
+      take ? `“${take.slice(0, 300)}” - The Sentinel` : '',
       '',
       `📅 ${ev.date_display || ev.start_date}`,
       `📍 ${ev.venue}${ev.price ? ` · ${ev.price}` : ''}`,
       '',
       isToday
         ? `Still deciding what to do today? Tag a friend and get out the door!`
-        : `Lock in your weekend plans now — tag who you're going with!`,
+        : `Lock in your weekend plans now, tag who you're going with!`,
       `👉 Full weekend calendar at link in bio (independencesentinel.com/events)`,
       '',
       `#IndependenceMO #EasternJacksonCounty #WeekendPlans #IndependenceSquare #IndependenceSentinel`,
@@ -217,14 +217,14 @@ function buildWave2ReminderMessage(
   return [
     opener,
     '',
-    take ? `“${take.slice(0, 320)}” — The Sentinel` : '',
+    take ? `“${take.slice(0, 320)}” - The Sentinel` : '',
     '',
     `📅 ${ev.date_display || ev.start_date}`,
     `📍 ${ev.venue}${ev.price ? ` · ${ev.price}` : ''}`,
     '',
     isToday
       ? `Still figuring out plans today? Tag somebody who should go with you 👇`
-      : `Good one to put on the calendar for tomorrow — tag who you're bringing 👇`,
+      : `Good one to put on the calendar for tomorrow, tag who you're bringing 👇`,
   ]
     .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
     .join('\n')
@@ -350,7 +350,7 @@ export async function runSocialDrip(env: SocialEnv, now = new Date()): Promise<S
   }
 
   // -------------------------------------------------------------------------
-  // WAVE 1: Mon, Tue, Wed — 2 Posts / Day ("Just Added / Plan Ahead")
+  // WAVE 1: Mon, Tue, Wed: 2 Posts / Day ("Just Added / Plan Ahead")
   //   - AM Slot: 10 AM – 1:59 PM CT
   //   - PM Slot: 4 PM – 7:59 PM CT
   // -------------------------------------------------------------------------
@@ -405,7 +405,7 @@ export async function runSocialDrip(env: SocialEnv, now = new Date()): Promise<S
   }
 
   // -------------------------------------------------------------------------
-  // WAVE 2B: Thu PM + Fri/Sat/Sun AM & PM — Weekend Action Reminders (up to 2/day)
+  // WAVE 2B: Thu PM + Fri/Sat/Sun AM & PM: Weekend Action Reminders (up to 2/day)
   //   - AM Slot (Fri/Sat/Sun only): 8 AM – 12:59 PM CT
   //   - PM Slot (Thu/Fri/Sat/Sun): 2 PM – 6:59 PM CT
   // -------------------------------------------------------------------------

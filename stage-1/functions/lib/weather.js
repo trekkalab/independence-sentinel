@@ -2,7 +2,7 @@
  * Independence, Missouri Weekend Weather Forecast Helper
  *
  * Uses the free, official National Weather Service API (api.weather.gov)
- * for Independence, MO (39.0911, -94.4155) — zero API keys, zero tracking.
+ * for Independence, MO (39.0911, -94.4155): zero API keys, zero tracking.
  * Returns a crisp 1-line newspaper forecast strip (e.g. "Fri 44° Sunny · Sat 48° Partly Sunny · Sun 41° Cloudy").
  */
 

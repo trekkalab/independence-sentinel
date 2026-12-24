@@ -1,8 +1,7 @@
 /**
  * IndexNow Instant Indexing Helper (Trekka Summit Steps 69 & 101)
  *
- * Notifies Bing, DuckDuckGo, Yandex, Seznam, Naver — and indirectly ChatGPT Search —
- * immediately when events are approved, updated, or published on independencesentinel.com.
+ * Notifies Bing, DuckDuckGo, Yandex, Seznam, Naver, and indirectly ChatGPT Search,  * immediately when events are approved, updated, or published on independencesentinel.com.
  *
  * Note: The IndexNow key is public by protocol design and verified via
  * https://independencesentinel.com/<INDEXNOW_KEY>.txt

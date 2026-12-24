@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — 1-Click Weekly Thursday Lineup Auto-Picker
+ * The Independence Sentinel | 1-Click Weekly Thursday Lineup Auto-Picker
  *
  * Scores approved website events for this coming weekend (Thu–Mon in America/Chicago)
  * using Independence-first editorial priorities, category/day diversity, first-party

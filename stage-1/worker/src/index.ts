@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Stage 1 Postmark Broadcast Worker
+ * The Independence Sentinel | Stage 1 Postmark Broadcast Worker
  *
  * Routes:
  *   GET/POST /unsubscribe?token=...           RFC 8058 one-click unsubscribe
@@ -122,7 +122,7 @@ export default {
         }
         return json({
           ok: true,
-          schedule: 'Every other hour daytime — 8 AM to 8 PM CST (9 AM to 9 PM CDT)',
+          schedule: 'Every other hour daytime: 8 AM to 8 PM CST (9 AM to 9 PM CDT)',
           cron: '0 0,2,14,16,18,20,22 * * *',
           sources: INDEPENDENCE_SOURCES,
         })
@@ -440,7 +440,7 @@ export default {
                 const first = freshSummary.flaggedItems[0]
                 await sendPushToRole(env, 'editor', {
                   title: `Published Event Changed (${freshSummary.flaggedItems.length})`,
-                  body: `${first.title}: ${first.status.replace('_', ' ')} — blocked from future posts & heads-up commented on FB/IG.`,
+                  body: `${first.title}: ${first.status.replace('_', ' ')} - blocked from future posts & heads-up commented on FB/IG.`,
                   url: '/editor',
                   tag: 'sentinel-freshness-alert',
                 }).catch(() => {})
@@ -756,7 +756,7 @@ async function handleSendIssue(request: Request, env: Env): Promise<Response> {
 
     if (payload.sendPushNotification) {
       pushResult = await sendPushToRole(env, 'reader', {
-        title: 'New Edition — The Independence Sentinel',
+        title: 'New Edition | The Independence Sentinel',
         body: payload.subject.slice(0, 180),
         url: '/events',
         tag: `sentinel-issue-${payload.issueSlug}`,
@@ -1119,7 +1119,7 @@ function json(body: unknown, status = 200): Response {
 function htmlPage(title: string, message: string, status = 200): Response {
   const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — The Independence Sentinel</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | The Independence Sentinel</title></head>
 <body style="margin:0;padding:48px 20px;background:#e9dfcd;color:#181512;font-family:Georgia,serif;">
   <main style="max-width:520px;margin:0 auto;background:#faf6ee;border:1px solid #d6cab5;padding:36px 32px;text-align:center;">
     <div style="font-family:-apple-system,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#8b6b2e;">The Independence Sentinel</div>

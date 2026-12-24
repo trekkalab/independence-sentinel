@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Editorial & Sponsorship Intelligence Engine
+ * The Independence Sentinel | Editorial & Sponsorship Intelligence Engine
  *
  * Combines:
  *   1. 1-Click Thursday Reader Poll ratings & comments (`issue_feedback`)
@@ -524,7 +524,7 @@ export async function buildEditorialInsights(env) {
 
   const topPitchSegments = advertiserSegments.filter((s) => s.signals30d > 0 || s.addressableSubs > 0).slice(0, 4)
   const sponsorPitchLines = [
-    `The Independence Sentinel — First-Party Local Audience Proof (${new Date().toISOString().slice(0, 10)})`,
+    `The Independence Sentinel | First-Party Local Audience Proof (${new Date().toISOString().slice(0, 10)})`,
     `• Active Thursday Email Subscribers: ${activeSubscribers}`,
     fpEvents.length > 0
       ? `• First-Party Reader Signals (30d): ${fpEvents.length} local interactions across ${uniqueVisitors.size} readers (${emailClicks30d} email clicks · ${sponsorClicks30d} verified sponsor clicks)`

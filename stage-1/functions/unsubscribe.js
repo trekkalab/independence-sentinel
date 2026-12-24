@@ -53,7 +53,7 @@ async function processUnsubscribe(request, env) {
 
   return htmlPage(
     'You are unsubscribed',
-    'You have been removed from The Independence Sentinel Thursday edition. No hard feelings — you can re-subscribe anytime if you change your mind.',
+    'You have been removed from The Independence Sentinel Thursday edition. No hard feelings, you can re-subscribe anytime if you change your mind.',
     200
   )
 }
@@ -73,7 +73,7 @@ function htmlPage(title, message, status = 200) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
-  <title>${esc(title)} — The Independence Sentinel</title>
+  <title>${esc(title)} | The Independence Sentinel</title>
   <link rel="stylesheet" href="/tokens.css?v=20261215h" />
 </head>
 <body style="margin:0;padding:48px 16px;background:#e9dfcd;color:#181512;font-family:Georgia,serif;">

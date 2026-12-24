@@ -43,7 +43,7 @@ const CATEGORY_HASHTAGS: Record<string, string> = {
 }
 
 const CATEGORY_ENGAGEMENT_PROMPTS: Record<string, string> = {
-  music: 'Tag the friend who owes you a live music night out — who is going?',
+  music: 'Tag the friend who owes you a live music night out, who is going?',
   'food-markets': 'Who are you bringing with you? Tag a friend who never misses good local food.',
   family: 'Know a local family looking for weekend plans? Share this with them!',
   outdoors: 'Who is getting outside this weekend? Tag your walking or park buddy below.',
@@ -121,7 +121,7 @@ export function buildFacebookPostMessage(
   const desc = String(ev.description || '').trim()
   if (take) {
     lines.push('')
-    lines.push(`“${take}” — The Sentinel`)
+    lines.push(`“${take}” - The Sentinel`)
   } else if (desc) {
     lines.push('')
     lines.push(desc.slice(0, 240))
@@ -342,14 +342,14 @@ export async function publishWeeklyRoundupToFacebook(
   const trackedJoinUrl = `${baseUrl}/join?utm_source=facebook&utm_medium=social&utm_campaign=weekend_roundup`
 
   const defaultLines = [
-    `★ THIS WEEKEND IN INDEPENDENCE & EASTERN JACKSON COUNTY — ${picks.length} things actually worth leaving the house for:`,
+    `★ THIS WEEKEND IN INDEPENDENCE & EASTERN JACKSON COUNTY: ${picks.length} things actually worth leaving the house for:`,
     '',
     ...picks.map((ev) => {
       const isFree = /\bfree\b/i.test(String(ev.price || ''))
-      return `• ${isFree ? '[FREE] ' : ''}${ev.title} — ${ev.date_display || ev.start_date} @ ${ev.venue}`
+      return `• ${isFree ? '[FREE] ' : ''}${ev.title} - ${ev.date_display || ev.start_date} @ ${ev.venue}`
     }),
     '',
-    `Which one is on your weekend plan? Drop it in the comments — or tag someone who needs a night out!`,
+    `Which one is on your weekend plan? Drop it in the comments, or tag someone who needs a night out!`,
     '',
     `👉 Full weekend calendar, maps & 1-tap saves:\n${trackedEventsUrl}`,
     `📰 Get Thursday's free short list in your inbox:\n${trackedJoinUrl}`,

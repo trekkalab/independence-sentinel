@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Self-Serve Sponsorship & Featured Event Checkout Client (CSP-Safe)
+ * The Independence Sentinel | Self-Serve Sponsorship & Featured Event Checkout Client (CSP-Safe)
  */
 (function () {
   'use strict'

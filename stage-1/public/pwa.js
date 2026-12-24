@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — PWA Install & Web Push Notification Client
+ * The Independence Sentinel | PWA Install & Web Push Notification Client
  *
  * - Registers /sw.js cleanly on all pages.
  * - Handles native Android/Desktop beforeinstallprompt + iOS Safari "Add to Home Screen" guide.

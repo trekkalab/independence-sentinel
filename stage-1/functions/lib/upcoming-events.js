@@ -3,7 +3,7 @@
  *
  * Used by both GET /api/events and the edge homepage renderer (_middleware.js)
  * so the front page and full calendar ALWAYS show live upcoming or currently
- * ongoing events in America/Chicago time — never expired past events.
+ * ongoing events in America/Chicago time: never expired past events.
  */
 
 const MONTH_MAP = {

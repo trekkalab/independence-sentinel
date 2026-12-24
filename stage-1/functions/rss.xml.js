@@ -110,7 +110,7 @@ export async function onRequestGet({ env }) {
       .filter(Boolean)
       .join(' ')
     items.push(`    <item>
-      <title>${escXml(`${ev.title} — ${ev.date_display || ev.start_date}`)}</title>
+      <title>${escXml(`${ev.title} | ${ev.date_display || ev.start_date}`)}</title>
       <link>${escXml(link)}</link>
       <guid isPermaLink="true">${escXml(link)}</guid>
       <pubDate>${escXml(toRfc822(ev.verified_at || ev.created_at || ev.start_date))}</pubDate>

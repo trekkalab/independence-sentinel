@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Editorial Desk Growth Modules
+ * The Independence Sentinel | Editorial Desk Growth Modules
  * Renders the 5 new tabs in /editor:
  *   1. Compose & Send (auto-built Thursday HTML email + preview + Test / One-Click Live Send)
  *   2. Facebook (Page Auto-Publish switch, manual per-event push, post log)
@@ -194,7 +194,7 @@
     var previewTextIn = el('input', {
       type: 'text',
       className: 'input',
-      placeholder: 'Inbox preview snippet (optional — auto-fills from top picks)',
+      placeholder: 'Inbox preview snippet (optional, auto-fills from top picks)',
       value: '',
     })
     var introIn = el('textarea', {
@@ -211,7 +211,7 @@
     ]
     ;(state.sponsorships || []).forEach(function (s) {
       if (s.status === 'paid' || s.status === 'comped') {
-        sponsorOpts.push([s.id, s.issue_date + ' — ' + s.business_name + ' (' + s.status + ')'])
+        sponsorOpts.push([s.id, s.issue_date + ', ' + s.business_name + ' (' + s.status + ')'])
       }
     })
     var sponsorSel = makeSelect(sponsorOpts, 'auto')
@@ -333,7 +333,7 @@
       textContent: 'Send Live Edition to ' + activeSubs + ' Active Subscriber(s)',
       onClick: async function () {
         if (activeSubs === 0) {
-          ctx.showMsg('You have 0 active subscribers right now — use "Send Test Email" to preview in your inbox!')
+          ctx.showMsg('You have 0 active subscribers right now, use "Send Test Email" to preview in your inbox!')
           return
         }
         var ok = window.confirm(
@@ -577,7 +577,7 @@
               className: 'meta',
               style: 'margin:6px 0 0;',
               textContent:
-                'Auto-publish high-engagement Thursday Picks & Weekend Roundups across Facebook, Instagram, Threads, X, Bluesky, Pinterest, and Google Business Profile — all with UTM traffic tracking back to independencesentinel.com.',
+                'Auto-publish high-engagement Thursday Picks & Weekend Roundups across Facebook, Instagram, Threads, X, Bluesky, Pinterest, and Google Business Profile, all with UTM traffic tracking back to independencesentinel.com.',
             }),
           ]),
         ]),
@@ -757,7 +757,7 @@
       ]
       draftList.forEach(function (ev) {
         var freeTag = /\bfree\b/i.test(String(ev.price || '')) ? ' (Free)' : ev.price ? ' (' + ev.price + ')' : ''
-        lines.push('• ' + ev.title + ' — ' + (ev.date_display || ev.start_date) + ' at ' + ev.venue + freeTag)
+        lines.push('• ' + ev.title + ', ' + (ev.date_display || ev.start_date) + ' at ' + ev.venue + freeTag)
       })
       lines.push('')
       lines.push('Full local calendar with maps & times: https://independencesentinel.com/events?utm_source=nextdoor&utm_medium=community')
@@ -769,7 +769,7 @@
 
     function buildRedditDraft() {
       var lines = [
-        '**This Weekend in Independence & Eastern Jackson County — ' + draftList.length + ' Verified Local Events**',
+        '**This Weekend in Independence & Eastern Jackson County, ' + draftList.length + ' Verified Local Events**',
         '',
         'Put together the short list of what is worth leaving the house for around Independence, Blue Springs, Lee\'s Summit, Sugar Creek & Eastern Jackson County:',
         '',
@@ -781,7 +781,7 @@
             ev.title +
             '](https://independencesentinel.com/events/' +
             encodeURIComponent(ev.slug) +
-            '?utm_source=reddit&utm_medium=community)** — ' +
+            '?utm_source=reddit&utm_medium=community)**, ' +
             (ev.date_display || ev.start_date) +
             ' @ ' +
             ev.venue +
@@ -807,7 +807,7 @@
         className: 'meta',
         style: 'margin:0 0 10px;',
         textContent:
-          'Connect https://independencesentinel.com/events.xml to Flipboard or Feedly once for automatic free syndication — and use the 1-click copy buttons below for high-converting Nextdoor & Reddit weekend threads.',
+          'Connect https://independencesentinel.com/events.xml to Flipboard or Feedly once for automatic free syndication, and use the 1-click copy buttons below for high-converting Nextdoor & Reddit weekend threads.',
       }),
       el('div', { className: 'actions' }, [
         el('button', {
@@ -846,11 +846,11 @@
     ])
     container.appendChild(passiveCard)
 
-    // 4. Approved Events — One-Click Multi-Channel Publish
+    // 4. Approved Events: One-Click Multi-Channel Publish
     var listCard = el('div', { className: 'card' }, [
       el('h3', {
         style: 'margin-bottom:10px;',
-        textContent: 'Approved Events — One-Click Multi-Channel Publish (' + approved.length + ')',
+        textContent: 'Approved Events: One-Click Multi-Channel Publish (' + approved.length + ')',
       }),
     ])
 
@@ -964,7 +964,7 @@
               p.created_at +
               ' · ' +
               (p.link_url || '') +
-              (p.error_message ? ' — ' + p.error_message : p.external_post_id ? ' (ID ' + p.external_post_id + ')' : ''),
+              (p.error_message ? ', ' + p.error_message : p.external_post_id ? ' (ID ' + p.external_post_id + ')' : ''),
           })
         )
       })
@@ -1143,7 +1143,7 @@
   }
 
   /* =========================================================================
-     4. LOCAL BUSINESS DIRECTORY TAB (WITH PUBLISH SWITCH — DEFAULT OFF)
+     4. LOCAL BUSINESS DIRECTORY TAB (WITH PUBLISH SWITCH: DEFAULT OFF)
      ========================================================================= */
   function renderDirectoryTab(ctx) {
     var container = ctx.tabContent
@@ -1476,7 +1476,7 @@
       spCard.appendChild(
         el('p', {
           className: 'meta',
-          textContent: 'No booked sponsorships yet — Thursdays default to Three Trails Lofts house sponsor automatically.',
+          textContent: 'No booked sponsorships yet: Thursdays default to Three Trails Lofts house sponsor automatically.',
         })
       )
     }
@@ -1489,7 +1489,7 @@
           },
           [
             el('div', {}, [
-              el('strong', { textContent: s.issue_date + ' — ' + s.business_name }),
+              el('strong', { textContent: s.issue_date + ', ' + s.business_name }),
               el('span', {
                 className: 'badge ' + (s.status === 'paid' || s.status === 'comped' ? 'ok' : 'warn'),
                 style: 'margin-left:8px;',
@@ -1649,7 +1649,7 @@
               className: 'meta',
               style: 'margin:6px 0 0;',
               textContent:
-                'Built directly from first-party website views, bookmarks, outbound clicks, signed Thursday newsletter clicks (/api/r), and reader preferences. Advertisers see only aggregated local segments and verified sponsor clicks — never individual emails.',
+                'Built directly from first-party website views, bookmarks, outbound clicks, signed Thursday newsletter clicks (/api/r), and reader preferences. Advertisers see only aggregated local segments and verified sponsor clicks, never individual emails.',
             }),
           ]),
         ]),
@@ -1762,7 +1762,7 @@
             style: 'padding:6px 0;border-bottom:1px solid var(--sentinel-rule-hairline);font-weight:700;color:#181512;',
             textContent:
               sp.label +
-              ' — ' +
+              ', ' +
               sp.totalClicks +
               ' total clicks (' +
               sp.emailClicks +

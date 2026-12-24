@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — First-Party Tracking Link Signer & Verifier
+ * The Independence Sentinel | First-Party Tracking Link Signer & Verifier
  *
  * Uses Web Crypto HMAC-SHA256 to sign /api/r redirect URLs so newsletter
  * click tracking can never be abused as an open redirect.

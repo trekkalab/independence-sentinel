@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Thursday Newsletter HTML & Text Composer
+ * The Independence Sentinel | Thursday Newsletter HTML & Text Composer
  *
  * Auto-builds a table-based, 600px email-client-safe HTML edition (and plain-text version)
  * directly from D1 `featured_in_newsletter = 1` approved events and the active Thursday
@@ -117,7 +117,7 @@ function detectEventCitySlug(ev) {
 
 function defaultHouseSponsor() {
   return {
-    business_name: 'Three Trails Lofts — Stay Right on Independence Square',
+    business_name: 'Three Trails Lofts | Stay Right on Independence Square',
     address: '208 ½ W Lexington Ave · On Historic Independence Square',
     website: 'https://threetrailslofts.com',
     offer_copy:
@@ -131,22 +131,22 @@ function defaultHouseSponsor() {
 }
 
 const SENTINEL_INTRO_BANK = [
-  'Here is your short list of what is worth leaving the house for between now and Monday — focused on Independence, with standout picks from across Eastern Jackson County. Our mission — just like The Sentinel Room — is to bring people back together for in-person experiences so we can reconnect like humans in the real world. Every listing is verified against official local sources.',
-  'Your couch has worked hard all week and honestly deserves a weekend off. Below is our verified short list of what is worth putting real shoes on for across Independence and Eastern Jackson County — built to get neighbors back in the same room again.',
+  'Here is your short list of what is worth leaving the house for between now and Monday, focused on Independence with standout picks from across Eastern Jackson County. Our mission, just like The Sentinel Room, is to bring people back together for in-person experiences so we can reconnect like humans in the real world. Every listing is verified against official local sources.',
+  'Your couch has worked hard all week and honestly deserves a weekend off. Below is our verified short list of what is worth putting real shoes on for across Independence and Eastern Jackson County, built to get neighbors back in the same room again.',
   'Here is your official permission slip to close the laptop, ignore at least half your chores, and get out the door between now and Monday. We checked the official calendars across Independence and Eastern Jackson County so you do not have to guess what is actually happening.',
-  'Before the weekend quietly vanishes into errands and doomscrolling, here are the local gatherings actually worth circling on the fridge. Every stop below is verified against official venues across Independence and Eastern Jackson County — real places to run into real neighbors.',
+  'Before the weekend quietly vanishes into errands and doomscrolling, here are the local gatherings actually worth circling on the fridge. Every stop below is verified against official venues across Independence and Eastern Jackson County: real places to run into real neighbors.',
   'Good news: you do not have to fight highway traffic across the state line to have a great weekend. We combed through official local calendars across Independence and Eastern Jackson County to pull the strongest in-person picks between now and Monday.',
-  'Somebody in your house is about to ask "what should we do this weekend?" — and for once, you will have an actual answer ready. Here is our verified Independence and Eastern Jackson County lineup, built to trade a little screen time for real face time.',
+  'Somebody in your house is about to ask "what should we do this weekend?" and for once, you will have an actual answer ready. Here is our verified Independence and Eastern Jackson County lineup, built to trade a little screen time for real face time.',
   'Consider this your Thursday nudge to leave the group chat and meet up in person instead. We verified the times, venues, and admission details across Independence and Eastern Jackson County so all you have to do is pick one and show up.',
-  'A hometown only feels like a hometown when people actually leave their driveways. Below are our favorite verified happenings across Independence and Eastern Jackson County between now and Monday — zero rumor-mill listings, every detail checked at the source.',
-  'We did the squinting at PDF calendars and buried municipal schedules so you do not have to. Here is everything actually worth your weekend across Independence and Eastern Jackson County — freshly verified and ready for your calendar.',
-  'If your weekend plan currently consists of "maybe Costco and see what happens," allow us to gently intervene. Below are our verified local picks across Independence and Eastern Jackson County — built to get real people together in real rooms.',
-  'Phones are great for checking the weather, terrible for replacing actual neighbors. Here is our verified Thursday short list across Independence and Eastern Jackson County — grab a friend, pick a stop, and go be part of the room.',
+  'A hometown only feels like a hometown when people actually leave their driveways. Below are our favorite verified happenings across Independence and Eastern Jackson County between now and Monday. Zero rumor-mill listings; every detail is checked at the source.',
+  'We did the squinting at PDF calendars and buried municipal schedules so you do not have to. Here is everything actually worth your weekend across Independence and Eastern Jackson County, freshly verified and ready for your calendar.',
+  'If your weekend plan currently consists of "maybe Costco and see what happens," allow us to gently intervene. Below are our verified local picks across Independence and Eastern Jackson County, built to get real people together in real rooms.',
+  'Phones are great for checking the weather, terrible for replacing actual neighbors. Here is our verified Thursday short list across Independence and Eastern Jackson County. Grab a friend, pick a stop, and go be part of the room.',
   'No algorithm picked this list, and nobody paid to be an editorial pick. Just a verified Thursday dispatch of what is genuinely worth showing up for around Independence and Eastern Jackson County between now and Monday.',
   'Think of this as the friendly tap on the shoulder reminding you that good things are happening ten minutes from your front door. Every listing below is verified against official local sources across Independence and Eastern Jackson County.',
-  'Between now and Monday there is far too much good local stuff happening to spend the whole weekend arguing with the thermostat. Here is our verified Independence and Eastern Jackson County lineup — checked at the source before we hit send.',
-  'The best weekends around here rarely need a big budget or a long drive — just a heads-up before Saturday slips away. Here is what we verified across Independence and Eastern Jackson County for the days ahead.',
-  'Here is your weekly antidote to "there is nothing to do around here." We verified every venue, start time, and price below across Independence and Eastern Jackson County — pick one, invite somebody you actually like, and get out there.',
+  'Between now and Monday there is far too much good local stuff happening to spend the whole weekend arguing with the thermostat. Here is our verified Independence and Eastern Jackson County lineup, checked at the source before we hit send.',
+  'The best weekends around here rarely need a big budget or a long drive, just a heads-up before Saturday slips away. Here is what we verified across Independence and Eastern Jackson County for the days ahead.',
+  'Here is your weekly antidote to "there is nothing to do around here." We verified every venue, start time, and price below across Independence and Eastern Jackson County. Pick one, invite somebody you actually like, and get out there.',
 ]
 
 function buildRotatingSentinelSubject(issueNumber, eventCount, dateLabel, holiday = null) {
@@ -179,7 +179,7 @@ function buildRotatingSentinelIntro(issueNumber, weatherLine, events, holiday = 
   if (weatherLine && idx % 2 === 1 && Array.isArray(events) && events.length > 0) {
     const firstTitle = String(events[0].title || '').trim()
     if (firstTitle) {
-      body += ` Highlights kick off with ${firstTitle} — and the weekend forecast is right above.`
+      body += ` Highlights kick off with ${firstTitle}, and the weekend forecast is right above.`
     }
   }
   return `{{GREETING}}\n\n${body}`
@@ -212,7 +212,7 @@ export async function buildNewsletterIssue({
       ? events
           .slice(0, 3)
           .map((e) => e.title)
-          .join(', ') + ' — and more across Independence & Eastern Jackson County.'
+          .join(', ') + ', and more across Independence & Eastern Jackson County.'
       : 'Your free Thursday weekend guide for Independence & Eastern Jackson County.')
   const rawIntro = introNote.trim()
   const resolvedIntro = rawIntro
@@ -466,11 +466,14 @@ export async function buildNewsletterIssue({
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#181512;border:1px solid #8b6b2e;">
             <tr>
               <td style="padding:10px 14px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.45;color:#f7f1e6;">
-                <strong style="letter-spacing:0.08em;color:#e6c67d;">${escHtml(
-                  holiday.ribbonText.split(' · ')[0]
-                )}</strong>${
-                  holiday.ribbonText.includes(' · ')
-                    ? ` &nbsp;&middot;&nbsp; ${escHtml(holiday.ribbonText.split(' · ').slice(1).join(' · '))}`
+                <div>
+                  <strong style="letter-spacing:0.08em;color:#e6c67d;">${escHtml(holiday.ribbonTitle)}</strong>${
+                    holiday.ribbonBody ? ` &nbsp;&middot;&nbsp; ${escHtml(holiday.ribbonBody)}` : ''
+                  }
+                </div>
+                ${
+                  holiday.ribbonNote
+                    ? `<div style="margin-top:4px;font-size:11.5px;color:#dfd4c0;">${escHtml(holiday.ribbonNote)}</div>`
                     : ''
                 }
               </td>
@@ -550,7 +553,7 @@ export async function buildNewsletterIssue({
           <tr>
             <td style="padding:4px 20px 18px;border-bottom:1px solid #dfd4c0;">
               ${introParagraphsHtml}
-              <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:16px;font-weight:700;font-style:italic;color:#181512;">&mdash; The Sentinel</p>
+              <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:16px;font-weight:700;font-style:italic;color:#181512;">- The Sentinel</p>
             </td>
           </tr>
 
@@ -588,11 +591,11 @@ export async function buildNewsletterIssue({
           <tr>
             <td style="padding:18px 20px 26px;background:#f4ecdd;border-top:2px solid #181512;text-align:center;">
               <p style="margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:14.5px;font-weight:700;color:#181512;">
-                Running something next weekend? <a href="${SITE_ORIGIN}/submit" style="color:#5f4718;text-decoration:underline;">Submit an event for approval</a> &mdash; listings are free.
+                Running something next weekend? <a href="${SITE_ORIGIN}/submit" style="color:#5f4718;text-decoration:underline;">Submit an event for approval</a>, listings are free.
               </p>
               <p style="margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.65;color:#575046;">
                 Want to sponsor an upcoming Thursday edition? <a href="${SITE_ORIGIN}/advertise" style="color:#5f4718;">View open Thursday slots</a> &middot; <a href="${SITE_ORIGIN}/issues" style="color:#5f4718;">Past Editions</a><br />
-                The Independence Sentinel &middot; Independence, Missouri. Times change &mdash; confirm with the venue before you drive.
+                The Independence Sentinel &middot; Independence, Missouri. Times change, confirm with the venue before you drive.
               </p>
               <p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#575046;line-height:1.9;">
                 <a href="{{PREFERENCES_URL}}" style="color:#5f4718;text-decoration:underline;white-space:nowrap;">Manage Event &amp; City Preferences</a>
@@ -609,7 +612,7 @@ export async function buildNewsletterIssue({
 </html>`
 
   const textLines = [
-    `THE INDEPENDENCE SENTINEL — ${volLabel}`,
+    `THE INDEPENDENCE SENTINEL | ${volLabel}`,
     'INDEPENDENCE, MISSOURI',
     dateLabel,
     `Read Online: ${webArchiveUrl}`,
@@ -618,7 +621,7 @@ export async function buildNewsletterIssue({
     '====================================================',
     '',
     resolvedIntro,
-    '— The Sentinel',
+    '- The Sentinel',
     '',
     `THIS WEEKEND'S PICKS (${events.length})`,
     '----------------------------------------------------',

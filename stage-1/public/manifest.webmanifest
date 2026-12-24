@@ -2,7 +2,7 @@
   "id": "/",
   "name": "The Independence Sentinel",
   "short_name": "Sentinel",
-  "description": "What's happening in Independence and Eastern Jackson County, Missouri — weekly picks and live local events calendar.",
+  "description": "What's happening in Independence and Eastern Jackson County, Missouri, weekly picks and live local events calendar.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",

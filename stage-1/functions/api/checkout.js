@@ -2,7 +2,7 @@
  * Cloudflare Pages Function: GET & POST /api/checkout
  *
  * Stripe Checkout integration for:
- *   1. Thursday Issue Sponsorship ("Presented by" — strictly 1 active sponsor per Thursday)
+ *   1. Thursday Issue Sponsorship ("Presented by": strictly 1 active sponsor per Thursday)
  *   2. Self-Serve Featured Event Listing (paid placement in calendar + Thursday newsletter)
  *
  * Uses native Web fetch to Stripe REST API (no heavy Node SDK).
@@ -178,13 +178,13 @@ export async function onRequestPost({ request, env }) {
         stripeConfigured: false,
         orderId,
         message:
-          'Your sponsorship reservation has been saved. Online card checkout is being activated — our editor will send your payment link shortly.',
+          'Your sponsorship reservation has been saved. Online card checkout is being activated, our editor will send your payment link shortly.',
       })
     }
 
     const session = await createStripeCheckoutSession(stripeKey, {
       amountCents,
-      productName: `The Independence Sentinel — Issue Sponsorship (${issueDate})`,
+      productName: `The Independence Sentinel | Issue Sponsorship (${issueDate})`,
       productDescription: `Exclusive "Presented By" sponsor placement for ${businessName} in the ${issueDate} Thursday edition.`,
       customerEmail: contactEmail,
       metadata: {
@@ -275,13 +275,13 @@ export async function onRequestPost({ request, env }) {
         stripeConfigured: false,
         orderId,
         message:
-          'Your featured event order has been saved. Online card checkout is being activated — our editor will review and send your payment link shortly.',
+          'Your featured event order has been saved. Online card checkout is being activated, our editor will review and send your payment link shortly.',
       })
     }
 
     const session = await createStripeCheckoutSession(stripeKey, {
       amountCents,
-      productName: `Featured Event Listing — ${title.slice(0, 80)}`,
+      productName: `Featured Event Listing: ${title.slice(0, 80)}`,
       productDescription: `Sponsored Event highlight on independencesentinel.com/events and the Thursday edition (${dateDisplay}).`,
       customerEmail: purchaserEmail,
       metadata: {

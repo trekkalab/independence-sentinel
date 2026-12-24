@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — One-Tap Native Share & Clipboard Copy Helper
+ * The Independence Sentinel | One-Tap Native Share & Clipboard Copy Helper
  * Uses navigator.share() on mobile devices and clipboard copy on desktop.
  * Works via delegated clicks on any [data-share-btn] element (CSP-safe, zero inline JS).
  */
@@ -20,7 +20,7 @@
         flashLabel(btn, 'Shared!', originalLabel)
         return
       } catch (err) {
-        // User dismissed share sheet — do not fall through to error state
+        // User dismissed share sheet: do not fall through to error state
         if (err && err.name === 'AbortError') return
       }
     }

@@ -248,7 +248,7 @@ export async function onRequestGet({ request, env }) {
       sources: (sourcesPayload && sourcesPayload.sources) || [],
       gatherSchedule:
         (sourcesPayload && sourcesPayload.schedule) ||
-        'Every other hour daytime — 8 AM to 8 PM CST (9 AM to 9 PM CDT)',
+        'Every other hour daytime: 8 AM to 8 PM CST (9 AM to 9 PM CDT)',
       settings,
       nextIssueNumber,
       nextThursdayDate: getNextThursdayIso(),

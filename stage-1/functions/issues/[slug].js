@@ -66,7 +66,7 @@ export async function onRequestGet({ params, env }) {
       {
         '@type': 'NewsArticle',
         headline: issue.subject,
-        alternativeHeadline: `${issue.vol_label} — ${issue.issue_date}`,
+        alternativeHeadline: `${issue.vol_label} | ${issue.issue_date}`,
         description: issue.preview_text || issue.subject,
         image: [coverImg],
         datePublished: pubDate,
@@ -108,7 +108,7 @@ export async function onRequestGet({ params, env }) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${esc(issue.subject)} — ${esc(issue.vol_label)} | The Independence Sentinel</title>
+  <title>${esc(issue.subject)} | ${esc(issue.vol_label)} | The Independence Sentinel</title>
   <meta name="description" content="${esc(issue.preview_text || issue.subject)}" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta property="og:title" content="${esc(issue.subject)}" />
@@ -144,7 +144,7 @@ export async function onRequestGet({ params, env }) {
   </nav>
   <div class="archive-bar">
     <a href="/issues">&larr; All Past Editions</a>
-    <button type="button" class="card-share-btn" data-share-btn data-share-url="${esc(canonical)}" data-share-title="${esc(issue.subject)}" data-share-text="${esc(issue.vol_label + ' — ' + issue.subject)}">Share This Edition</button>
+    <button type="button" class="card-share-btn" data-share-btn data-share-url="${esc(canonical)}" data-share-title="${esc(issue.subject)}" data-share-text="${esc(issue.vol_label + ', ' + issue.subject)}">Share This Edition</button>
   </div>
   ${innerHtml}
   <script src="/share.js" defer></script>

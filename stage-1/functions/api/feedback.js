@@ -47,7 +47,7 @@ function renderFeedbackPage({ issueSlug, rating, voterHash, voterSig, commentSav
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Thanks for Your Feedback — The Independence Sentinel</title>
+  <title>Thanks for Your Feedback | The Independence Sentinel</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -83,7 +83,7 @@ function renderFeedbackPage({ issueSlug, rating, voterHash, voterSig, commentSav
   <div class="shell">
     <main class="sheet">
       <div class="kicker">Reader Poll Recorded</div>
-      <h1>Thank you &mdash; your vote is in.</h1>
+      <h1>Thank you, your vote is in.</h1>
       <div class="badge">Rating: ${esc(label)}</div>
       <p style="margin:0 0 14px;color:var(--sentinel-ink-body);">
         Your feedback directly trains how we pick and prioritize local events across Independence and Eastern Jackson County for future Thursday editions.

@@ -5,7 +5,7 @@
  * across Independence & Eastern Jackson County.
  *
  * Designed for FREE passive auto-sync on Flipboard, Feedly, Apple News,
- * local aggregators, and reader RSS apps — driving continuous traffic
+ * local aggregators, and reader RSS apps: driving continuous traffic
  * directly to https://independencesentinel.com/events/<slug>.
  */
 
@@ -79,7 +79,7 @@ export async function onRequestGet({ env }) {
         Number(ev.age_restricted) === 1 ? 'Note: 21+ event.' : '',
       ]
         .filter(Boolean)
-        .join(' — ')
+        .join(', ')
 
       return `    <item>
       <title>${escXml(title)}</title>
@@ -96,10 +96,10 @@ export async function onRequestGet({ env }) {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
-    <title>The Independence Sentinel — Upcoming Local Events</title>
+    <title>The Independence Sentinel | Upcoming Local Events</title>
     <link>${SITE_ORIGIN}/events</link>
     <atom:link href="${SITE_ORIGIN}/events.xml" rel="self" type="application/rss+xml" />
-    <description>Verified upcoming events in Independence and Eastern Jackson County, Missouri — bringing neighbors back together for in-person experiences.</description>
+    <description>Verified upcoming events in Independence and Eastern Jackson County, Missouri, bringing neighbors back together for in-person experiences.</description>
     <language>en-us</language>
     <lastBuildDate>${escXml(nowRfc)}</lastBuildDate>
     <image>

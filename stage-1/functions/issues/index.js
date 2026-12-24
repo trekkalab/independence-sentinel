@@ -39,7 +39,7 @@ export async function onRequestGet({ env }) {
         '@type': 'CollectionPage',
         '@id': 'https://independencesentinel.com/issues#webpage',
         url: 'https://independencesentinel.com/issues',
-        name: 'Past Editions Archive — The Independence Sentinel',
+        name: 'Past Editions Archive | The Independence Sentinel',
         description:
           'Browse past Thursday weekend editions of The Independence Sentinel covering Independence and Eastern Jackson County, Missouri.',
         inLanguage: 'en-US',
@@ -95,7 +95,7 @@ export async function onRequestGet({ env }) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Past Editions Archive — The Independence Sentinel</title>
+  <title>Past Editions Archive | The Independence Sentinel</title>
   <meta name="description" content="Read past Thursday weekend editions of The Independence Sentinel covering Independence and Eastern Jackson County, Missouri." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://independencesentinel.com/issues" />

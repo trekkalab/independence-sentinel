@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Service Worker (PWA Install + Web Push Notifications)
+ * The Independence Sentinel | Service Worker (PWA Install + Web Push Notifications)
  */
 const CACHE_NAME = 'sentinel-static-v2'
 const PRECACHE_URLS = [
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (event) => {
       fetch(req).catch(
         () =>
           new Response(
-            '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline — The Independence Sentinel</title><style>body{margin:0;padding:40px 20px;background:#f4ede0;color:#181512;font-family:Georgia,serif;text-align:center}.card{max-width:440px;margin:40px auto;padding:28px;background:#fbf7ef;border:2px solid #181512}a{color:#785a24;font-family:sans-serif;font-weight:700}</style></head><body><div class="card"><h1>You are offline</h1><p>Reconnect to the internet to load the latest events from The Independence Sentinel.</p><p><a href="/">Try again</a></p></div></body></html>',
+            '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline | The Independence Sentinel</title><style>body{margin:0;padding:40px 20px;background:#f4ede0;color:#181512;font-family:Georgia,serif;text-align:center}.card{max-width:440px;margin:40px auto;padding:28px;background:#fbf7ef;border:2px solid #181512}a{color:#785a24;font-family:sans-serif;font-weight:700}</style></head><body><div class="card"><h1>You are offline</h1><p>Reconnect to the internet to load the latest events from The Independence Sentinel.</p><p><a href="/">Try again</a></p></div></body></html>',
             { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           )
       )

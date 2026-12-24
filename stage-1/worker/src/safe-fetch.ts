@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Worker Security Helpers
+ * The Independence Sentinel | Worker Security Helpers
  *
  * - Constant-time SHA-256 secret comparison (no length-leak or string === timing oracle)
  * - Strict IPv4 + IPv6 SSRF host validator

@@ -206,7 +206,7 @@ export async function onRequestPost(context) {
         TextBody: [
           firstName ? `Welcome to The Independence Sentinel, ${firstName}.` : `Welcome to The Independence Sentinel.`,
           ``,
-          `You are on the list for Thursday's weekend guide — eight to twelve verified local picks across Independence and Eastern Jackson County, built to bring neighbors back together for in-person experiences.`,
+          `You are on the list for Thursday's weekend guide, eight to twelve verified local picks across Independence and Eastern Jackson County, built to bring neighbors back together for in-person experiences.`,
           ``,
           `Browse this weekend's verified events: https://independencesentinel.com/events`,
           `Read past editions: https://independencesentinel.com/issues`,
@@ -276,8 +276,8 @@ export async function onRequestPost(context) {
 
 function buildWelcomeEmailHtml({ firstName, prefsUrl, smsNewsletterConsent }) {
   const headline = firstName
-    ? `Welcome, ${esc(firstName)} &mdash; you&rsquo;re on the Thursday list.`
-    : `Welcome, Fellow Citizen &mdash; you&rsquo;re on the Thursday list.`
+    ? `Welcome, ${esc(firstName)} - you&rsquo;re on the Thursday list.`
+    : `Welcome, Fellow Citizen, you&rsquo;re on the Thursday list.`
   return `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:24px 12px;background:#e9dfcd;color:#181512;">
@@ -290,10 +290,10 @@ function buildWelcomeEmailHtml({ firstName, prefsUrl, smsNewsletterConsent }) {
         ${headline}
       </h1>
       <p style="font-family:Georgia,serif;font-size:16px;line-height:1.68;color:#2a241d;margin:0 0 14px;">
-        Every Thursday morning, we send the short list: eight to twelve verified local picks across Independence and Eastern Jackson County &mdash; built to bring neighbors back together for in-person experiences in the real world.
+        Every Thursday morning, we send the short list: eight to twelve verified local picks across Independence and Eastern Jackson County, built to bring neighbors back together for in-person experiences in the real world.
       </p>
       <p style="font-family:Georgia,serif;font-size:15px;line-height:1.62;color:#575046;font-style:italic;margin:0 0 16px;">
-        Around here we greet our readers as &ldquo;Fellow Citizens&rdquo; &mdash; a quiet hometown nod to Independence&rsquo;s own Mr. Citizen, Harry S. Truman.
+        Around here we greet our readers as &ldquo;Fellow Citizens&rdquo;, a quiet hometown nod to Independence&rsquo;s own Mr. Citizen, Harry S. Truman.
       </p>
       ${
         smsNewsletterConsent
@@ -326,7 +326,7 @@ function respond(wantsJson, jsonBody, status, htmlTitle, htmlMessage) {
   }
   const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(htmlTitle)} — The Independence Sentinel</title><link rel="stylesheet" href="/tokens.css?v=20261215h"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(htmlTitle)} | The Independence Sentinel</title><link rel="stylesheet" href="/tokens.css?v=20261215h"></head>
 <body style="margin:0;padding:48px 16px;background:#e9dfcd;color:#181512;font-family:Georgia,serif;">
   <main style="max-width:560px;margin:0 auto;background:#faf6ee;border:1px solid #d6cab5;border-top:3px solid #181512;padding:34px 28px;text-align:center;">
     <div style="font-family:-apple-system,sans-serif;font-size:12px;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;color:#5f4718;">The Independence Sentinel</div>

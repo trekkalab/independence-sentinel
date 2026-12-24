@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Universal CSP-Safe Image Fallback Handler
+ * The Independence Sentinel | Universal CSP-Safe Image Fallback Handler
  *
  * Catches any failed event image (hotlink block, expired venue CDN link, 404)
  * across /, /events, and /events/<slug> and swaps in the matching branded

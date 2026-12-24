@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Auto-Scrolling "More Upcoming Events" Carousel
+ * The Independence Sentinel | Auto-Scrolling "More Upcoming Events" Carousel
  *
  * Hydrates the edge-rendered upcoming event cards inside #weekend-picks with smooth
  * horizontal scroll-snap, Prev/Next controls, and automatic card-by-card scrolling
@@ -156,7 +156,7 @@
     shareBtn.setAttribute('data-share-btn', '1')
     shareBtn.setAttribute('data-share-url', fullUrl)
     shareBtn.setAttribute('data-share-title', ev.title || '')
-    shareBtn.setAttribute('data-share-text', (ev.title || '') + ' — ' + (ev.date_display || '') + ' at ' + (ev.venue || ''))
+    shareBtn.setAttribute('data-share-text', (ev.title || '') + ', ' + (ev.date_display || '') + ' at ' + (ev.venue || ''))
     acts.appendChild(shareBtn)
 
     var detLink = document.createElement('a')

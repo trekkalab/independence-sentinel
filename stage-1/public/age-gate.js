@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — 21+ Age Verification Gate
+ * The Independence Sentinel | 21+ Age Verification Gate
  *
  * Blocking centered popup modal shown BEFORE a 21+ event details page loads:
  * - Intercepts clicks on 21+ event cards on /events before navigating.

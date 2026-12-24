@@ -301,7 +301,7 @@ export async function onRequestPost(context) {
                 `Open your private 1-click preferences link to update your first name, cities, categories, SMS, or unsubscribe:`,
                 magicUrl,
                 ``,
-                `If you did not request this, you can safely ignore this email — no changes were made.`,
+                `If you did not request this, you can safely ignore this email, no changes were made.`,
               ].join('\n'),
               Tag: 'preferences-magic-link',
               MessageStream: 'outbound',
@@ -400,7 +400,7 @@ export async function onRequestPost(context) {
       body: JSON.stringify({
         From: fromEmail,
         To: env.APPROVAL_EMAIL,
-        Subject: `[Reader Preferences] ${email} — ${statusLabel}`,
+        Subject: `[Reader Preferences] ${email} - ${statusLabel}`,
         TextBody: [
           `Reader Preference Update`,
           `Email: ${email}`,
@@ -478,7 +478,7 @@ function respond(wantsJson, jsonBody, status, htmlTitle, htmlMessage) {
   if (wantsJson) return json(jsonBody, status)
   const html = `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(htmlTitle)} — The Independence Sentinel</title><link rel="stylesheet" href="/tokens.css?v=20261215h"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(htmlTitle)} | The Independence Sentinel</title><link rel="stylesheet" href="/tokens.css?v=20261215h"></head>
 <body style="margin:0;padding:48px 16px;background:#e9dfcd;color:#181512;font-family:Georgia,serif;">
   <main style="max-width:560px;margin:0 auto;background:#faf6ee;border:1px solid #d6cab5;border-top:3px solid #181512;padding:34px 28px;text-align:center;">
     <div style="font-family:-apple-system,sans-serif;font-size:12px;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;color:#5f4718;">The Independence Sentinel</div>

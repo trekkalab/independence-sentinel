@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Tiered Published-Event Freshness Checker
+ * The Independence Sentinel | Tiered Published-Event Freshness Checker
  *
  * Re-verifies live published upcoming events on a proximity schedule:
  *   - Day-of / < 24 hours out: re-check every 4 hours
@@ -130,7 +130,7 @@ export async function runPublishedEventFreshnessCheck(
 
       if (res.status === 404 || res.status === 410) {
         nextStatus = 'broken_link'
-        nextNotes = `Official source page returned HTTP ${res.status} — event may have been removed or moved.`
+        nextNotes = `Official source page returned HTTP ${res.status} - event may have been removed or moved.`
       } else if (res.ok) {
         const raw = await res.text()
         const { sanitized } = deepSanitizeExternalHtml(raw, 12000)
@@ -147,7 +147,7 @@ export async function runPublishedEventFreshnessCheck(
           nextNotes = `Source page live (HTTP ${res.status}), no cancellation detected.`
         }
       } else {
-        // Transient 5xx/403 — don't falsely alarm; just record check timestamp
+        // Transient 5xx/403: don't falsely alarm; just record check timestamp
         nextStatus = (ev.freshness_status as any) || 'ok'
         nextNotes = `Source returned HTTP ${res.status} (will retry on next tier check).`
       }

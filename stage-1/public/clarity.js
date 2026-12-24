@@ -61,7 +61,7 @@
       if (evName) sentinelTrack(evName, { page_type: inferPageType() })
     })
 
-    // Scroll depth milestones (25%, 50%, 75%, 100%) — Trekka Summit Step 3
+    // Scroll depth milestones (25%, 50%, 75%, 100%): Trekka Summit Step 3
     var fired = {}
     var checkScroll = function () {
       var doc = document.documentElement

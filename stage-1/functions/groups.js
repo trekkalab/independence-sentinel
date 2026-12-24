@@ -40,7 +40,7 @@ function renderComingSoonHtml() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Community Groups &amp; Clubs (Coming Soon) — The Independence Sentinel</title>
+  <title>Community Groups &amp; Clubs (Coming Soon) | The Independence Sentinel</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -73,7 +73,7 @@ function renderComingSoonHtml() {
     <main class="sheet">
       <div class="kicker">Launching Soon</div>
       <h1>Community Groups &amp; Clubs Directory</h1>
-      <p>We are verifying local clubs, neighborhood associations, volunteer groups, and civic organizations across Independence and Eastern Jackson County. Check back soon — or subscribe to Thursday&rsquo;s edition so you hear when it opens.</p>
+      <p>We are verifying local clubs, neighborhood associations, volunteer groups, and civic organizations across Independence and Eastern Jackson County. Check back soon, or subscribe to Thursday&rsquo;s edition so you hear when it opens.</p>
       <a class="btn" href="/events">Browse Upcoming Events &rarr;</a>
     </main>
   </div>
@@ -125,7 +125,7 @@ export async function onRequestGet({ request, env }) {
         '@type': 'CollectionPage',
         '@id': 'https://independencesentinel.com/groups#webpage',
         url: 'https://independencesentinel.com/groups',
-        name: 'Independence & Eastern Jackson County Community Groups & Clubs — The Independence Sentinel',
+        name: 'Independence & Eastern Jackson County Community Groups & Clubs | The Independence Sentinel',
         description:
           'Local civic clubs, arts groups, outdoor organizations, youth leagues, and volunteer groups across Independence and Eastern Jackson County, Missouri.',
         inLanguage: 'en-US',
@@ -190,7 +190,7 @@ export async function onRequestGet({ request, env }) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Community Groups &amp; Clubs in Independence &amp; Eastern Jackson County — The Independence Sentinel</title>
+  <title>Community Groups &amp; Clubs in Independence &amp; Eastern Jackson County | The Independence Sentinel</title>
   <meta name="description" content="Find local civic organizations, hobby clubs, arts groups, outdoor volunteers, and community associations in Independence and Eastern Jackson County, Missouri." />
   <link rel="canonical" href="https://independencesentinel.com/groups" />
   ${!isPublished ? '<meta name="robots" content="noindex, nofollow" />' : ''}
@@ -252,7 +252,7 @@ export async function onRequestGet({ request, env }) {
 <body data-page-type="groups">
   ${
     !isPublished
-      ? `<div class="preview-banner">EDITOR PREVIEW ONLY — Community Groups Directory is currently OFF for the public. Flip it live in <a href="/editor">/editor &rarr; Groups &amp; Clubs</a>.</div>`
+      ? `<div class="preview-banner">EDITOR PREVIEW ONLY: Community Groups Directory is currently OFF for the public. Flip it live in <a href="/editor">/editor &rarr; Groups &amp; Clubs</a>.</div>`
       : ''
   }
   <nav class="site-nav" aria-label="Site navigation">
@@ -272,7 +272,7 @@ export async function onRequestGet({ request, env }) {
       <header class="header">
         <div class="kicker">Community Directory</div>
         <h1>Groups &amp; Clubs in Independence &amp; Eastern Jackson County</h1>
-        <p class="lead"><strong>Community groups and clubs</strong> in Independence, Missouri and neighboring Eastern Jackson County cities — civic societies, arts collectives, park volunteers, hobby groups, and local leagues.</p>
+        <p class="lead"><strong>Community groups and clubs</strong> in Independence, Missouri and neighboring Eastern Jackson County cities, civic societies, arts collectives, park volunteers, hobby groups, and local leagues.</p>
       </header>
 
       <section class="filter-bar" aria-label="Filter community groups">

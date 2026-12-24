@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Shared Security Hardening Utilities (Pages Functions)
+ * The Independence Sentinel | Shared Security Hardening Utilities (Pages Functions)
  *
  * Provides:
  *  - D1-backed per-IP/identifier rate limiting (privacy-preserving SHA-256 IP hashes)

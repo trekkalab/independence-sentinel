@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Progressive Enhancement Form Script
+ * The Independence Sentinel | Progressive Enhancement Form Script
  * Both /submit and /preferences work without JS via standard HTML POST.
  * When JS is enabled, this script adds inline aria-describedby validation,
  * instant JSON submission, and localStorage preference recall.

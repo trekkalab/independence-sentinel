@@ -44,7 +44,7 @@ function renderComingSoonHtml() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Local Business Directory (Coming Soon) — The Independence Sentinel</title>
+  <title>Local Business Directory (Coming Soon) | The Independence Sentinel</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -132,7 +132,7 @@ export async function onRequestGet({ request, env }) {
         '@type': 'CollectionPage',
         '@id': 'https://independencesentinel.com/directory#webpage',
         url: 'https://independencesentinel.com/directory',
-        name: 'Independence & Eastern Jackson County Local Business Directory — The Independence Sentinel',
+        name: 'Independence & Eastern Jackson County Local Business Directory | The Independence Sentinel',
         description:
           'Verified local businesses, restaurants, shops, and services across Independence and Eastern Jackson County, Missouri.',
         inLanguage: 'en-US',
@@ -211,7 +211,7 @@ export async function onRequestGet({ request, env }) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Local Business Directory — Independence &amp; Eastern Jackson County | The Independence Sentinel</title>
+  <title>Local Business Directory | Independence &amp; Eastern Jackson County | The Independence Sentinel</title>
   <meta name="description" content="Explore locally verified businesses, restaurants, shops, and services in Independence and Eastern Jackson County, Missouri." />
   <link rel="canonical" href="https://independencesentinel.com/directory" />
   ${!isPublished ? '<meta name="robots" content="noindex, nofollow" />' : ''}
@@ -283,7 +283,7 @@ export async function onRequestGet({ request, env }) {
 <body data-page-type="directory">
   ${
     !isPublished
-      ? `<div class="preview-banner">EDITOR PREVIEW ONLY — Local Business Directory is currently OFF for the public. Flip it live in <a href="/editor">/editor &rarr; Business Directory</a>.</div>`
+      ? `<div class="preview-banner">EDITOR PREVIEW ONLY | Local Business Directory is currently OFF for the public. Flip it live in <a href="/editor">/editor &rarr; Business Directory</a>.</div>`
       : ''
   }
   <nav class="site-nav" aria-label="Site navigation">

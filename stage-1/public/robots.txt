@@ -1,4 +1,4 @@
-# Trekka Summit Step 101 & Step 125 — Search & AI Search Crawler Access
+# Trekka Summit Step 101 & Step 125: Search & AI Search Crawler Access
 User-agent: Googlebot
 Allow: /
 Disallow: /api/

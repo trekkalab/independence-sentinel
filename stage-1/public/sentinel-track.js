@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — First-Party Interest Telemetry (Zero Third-Party Pixels)
+ * The Independence Sentinel | First-Party Interest Telemetry (Zero Third-Party Pixels)
  *
  * Collects anonymous first-party engagement signals (event views, category/city
  * filters, bookmarks, outbound venue clicks, and sponsor clicks) directly to

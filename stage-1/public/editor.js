@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Editorial Desk (/editor)
+ * The Independence Sentinel | Editorial Desk (/editor)
  * Authenticated via 30-day HttpOnly signed session cookie (__Host-sentinel_admin).
  */
 (function () {
@@ -223,7 +223,7 @@
                   ? '✓ Verified & Edited by Claude (Independent Source Confirmed)'
                   : r.factStatus === 'needs_review'
                     ? '⚠ Claude Fact-Check: Needs Human Review'
-                    : '✓ Edited by Claude (Source URL Unreachable — Confirm Details)'
+                    : '✓ Edited by Claude (Source URL Unreachable: Confirm Details)'
             } else {
               badgeLine.textContent = 'Gemini First Draft Only (Claude Review Pending Key)'
             }
@@ -251,8 +251,8 @@
 
           showMsg(
             r.editedByClaude
-              ? 'Gemini drafted & Claude fact-checked The Sentinel’s Take — review before saving/approving.'
-              : 'Gemini drafted The Sentinel’s Take — review before saving/approving.'
+              ? 'Gemini drafted & Claude fact-checked The Sentinel’s Take, review before saving/approving.'
+              : 'Gemini drafted The Sentinel’s Take, review before saving/approving.'
           )
         } else {
           showMsg((r && r.error) || "Could not draft a Sentinel's Take right now.")
@@ -286,7 +286,7 @@
             previewImg.src = r.imageUrl
             previewImg.hidden = false
           }
-          showMsg('Imported event photo from source page — click Save Edits or Approve to keep it.')
+          showMsg('Imported event photo from source page, click Save Edits or Approve to keep it.')
         } else {
           showMsg((r && r.error) || 'No event photo found on that source page.')
         }
@@ -614,7 +614,7 @@
       if (!urlVal) {
         imgHealth.hidden = false
         imgHealth.style.color = '#5c554b'
-        imgHealth.textContent = 'No photo set — branded Sentinel category graphic will display on the site.'
+        imgHealth.textContent = 'No photo set, branded Sentinel category graphic will display on the site.'
         return
       }
       if (stateType === 'error') {
@@ -622,7 +622,7 @@
         imgHealth.style.color = '#991b1b'
         imgHealth.style.fontWeight = '700'
         imgHealth.textContent =
-          '⚠ Image failed to load from source — click Import Photo, paste a working URL, or clear it (branded fallback will show on site).'
+          '⚠ Image failed to load from source, click Import Photo, paste a working URL, or clear it (branded fallback will show on site).'
       } else if (stateType === 'ok') {
         imgHealth.hidden = false
         imgHealth.style.fontWeight = '600'
@@ -631,7 +631,7 @@
           imgHealth.textContent = '✓ Mirrored on Sentinel CDN (protected from broken links)'
         } else {
           imgHealth.style.color = '#785a24'
-          imgHealth.textContent = 'Source photo loaded — will auto-mirror to Sentinel CDN on Save / Approve.'
+          imgHealth.textContent = 'Source photo loaded, will auto-mirror to Sentinel CDN on Save / Approve.'
         }
       }
     }
@@ -888,7 +888,7 @@
         btnClear.addEventListener('click', async function () {
           var r = await apiPost({ action: 'reset_freshness_ok', id: ev.id })
           if (r && r.ok) {
-            showMsg('Cleared freshness alert on "' + ev.title + '" — re-enabled for social & newsletter.')
+            showMsg('Cleared freshness alert on "' + ev.title + '", re-enabled for social & newsletter.')
             apiGet()
           }
         })
@@ -1204,7 +1204,7 @@
   function renderSourcesTab() {
     var sources = Array.isArray(state.sources) ? state.sources : []
     var schedule =
-      state.gatherSchedule || 'Every other hour daytime — 7 AM to 9 PM CST (8 AM to 10 PM CDT)'
+      state.gatherSchedule || 'Every other hour daytime: 7 AM to 9 PM CST (8 AM to 10 PM CDT)'
 
     // Summary header card
     var summaryCard = document.createElement('div')
@@ -1229,7 +1229,7 @@
     desc.textContent =
       'Schedule: ' +
       schedule +
-      '. All gathered listings land in Scraped Drafts for human approval — nothing auto-publishes.'
+      '. All gathered listings land in Scraped Drafts for human approval, nothing auto-publishes.'
     summaryCard.appendChild(desc)
 
     var sumActions = document.createElement('div')
@@ -1373,7 +1373,7 @@
     head.className = 'item-head'
     var h = document.createElement('h3')
     h.className = 'item-title'
-    h.textContent = 'Microsoft Clarity — First-100-Visitors UX Review'
+    h.textContent = 'Microsoft Clarity: First-100-Visitors UX Review'
     head.appendChild(h)
 
     var badge = document.createElement('span')
@@ -1518,7 +1518,7 @@
     var picks = state.events.filter(function (e) {
       return e.status === 'approved' && e.featured_in_newsletter === 1
     })
-    var lines = ['THE INDEPENDENCE SENTINEL — THURSDAY EDITION DRAFT', '']
+    var lines = ['THE INDEPENDENCE SENTINEL | THURSDAY EDITION DRAFT', '']
     picks.forEach(function (p, i) {
       lines.push(i + 1 + '. ' + p.title)
       lines.push('   ' + p.date_display + ' · ' + p.venue + ' · ' + p.price)
@@ -1541,13 +1541,13 @@
       var r = await apiPost({
         action: 'send_push',
         role: 'editor',
-        title: 'The Independence Sentinel — Test Alert',
+        title: 'The Independence Sentinel | Test Alert',
         body: 'Editor push alerts are live. You will be notified whenever new local events are gathered.',
         url: '/editor',
       })
       if (r && r.ok) {
         if ((r.attempted || 0) === 0) {
-          showMsg('No editor devices subscribed yet — click "Enable Push Alerts" first.')
+          showMsg('No editor devices subscribed yet, click "Enable Push Alerts" first.')
         } else {
           showMsg(
             'Test push sent to ' +

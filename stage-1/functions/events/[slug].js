@@ -134,7 +134,7 @@ function renderEventHtml(ev, related) {
   const icsHref = buildIcsDataUrl(ev, canonicalUrl)
   const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(`${ev.venue}, Independence, MO`)}`
   const formattedDay = formatDayHeading(ev.start_date)
-  const shareText = `${ev.title} — ${ev.date_display} at ${ev.venue} (Independence, MO)`
+  const shareText = `${ev.title} - ${ev.date_display} at ${ev.venue} (Independence, MO)`
 
   // Google 2026 Single-Event JSON-LD (leaf page only)
   const schemaDates = buildSchemaDates(ev.start_date, ev.date_display)
@@ -253,7 +253,7 @@ function renderEventHtml(ev, related) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escHtml(ev.title)} — Independence &amp; Eastern Jackson County | The Independence Sentinel</title>
+  <title>${escHtml(ev.title)} | Independence &amp; Eastern Jackson County | The Independence Sentinel</title>
   <meta name="description" content="${escAttr(metaDesc)}" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="${escAttr(canonicalUrl)}" />
@@ -265,7 +265,7 @@ function renderEventHtml(ev, related) {
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sentinel" />
-  <meta property="og:title" content="${escAttr(ev.title)} — The Independence Sentinel" />
+  <meta property="og:title" content="${escAttr(ev.title)} | The Independence Sentinel" />
   <meta property="og:description" content="${escAttr(metaDesc)}" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="${escAttr(canonicalUrl)}" />
@@ -393,7 +393,7 @@ function renderEventHtml(ev, related) {
                   : ev.freshness_status === 'sold_out'
                     ? '<span style="background:#332e28;color:#fffdf8;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;">Sold Out</span>'
                     : ev.freshness_status === 'broken_link' || ev.freshness_status === 'changed'
-                      ? '<span style="background:#fef3c7;color:#78350f;border:1px solid #b45309;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;">Details Updated &mdash; Confirm w/ Venue</span>'
+                      ? '<span style="background:#fef3c7;color:#78350f;border:1px solid #b45309;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;">Details Updated: Confirm w/ Venue</span>'
                       : ''
               }
               ${isAgeRestricted ? '<span class="badge-21">21+ Only</span>' : ''}
@@ -432,7 +432,7 @@ function renderEventHtml(ev, related) {
             <tr><th scope="row">Location</th><td>${escHtml(ev.venue)} (<a href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>)</td></tr>
             <tr><th scope="row">Admission</th><td>${escHtml(ev.price || 'Confirm with venue')}${isAgeRestricted ? ' &middot; <strong>21+ only</strong>' : ''}</td></tr>
             <tr><th scope="row">Category</th><td><a href="/events?cat=${encodeURIComponent(ev.category_slug)}">${escHtml(categoryLabel)}</a></td></tr>
-            <tr><th scope="row">Source</th><td><a href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer">${escHtml(ev.source_name || ev.verify_url)}</a> &mdash; times change, so confirm with the venue before you drive.</td></tr>
+            <tr><th scope="row">Source</th><td><a href="${escAttr(ev.verify_url)}" target="_blank" rel="noopener noreferrer">${escHtml(ev.source_name || ev.verify_url)}</a>, times change, so confirm with the venue before you drive.</td></tr>
             ${renderLastVerifiedRow(ev)}
           </tbody>
         </table>
@@ -514,7 +514,7 @@ function renderAgeGatePage(ev) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>21+ Age Verification — ${escHtml(ev.title)} | The Independence Sentinel</title>
+  <title>21+ Age Verification | ${escHtml(ev.title)} | The Independence Sentinel</title>
   <meta name="description" content="Age verification required (21+) before viewing this alcohol-related event listing on The Independence Sentinel." />
   <link rel="canonical" href="${escAttr(canonicalUrl)}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -569,7 +569,7 @@ function renderNotFound() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
-  <title>Event Not Found — The Independence Sentinel</title>
+  <title>Event Not Found | The Independence Sentinel</title>
   <link rel="stylesheet" href="/tokens.css?v=20261215h" />
   <link rel="stylesheet" href="/site.css?v=20261215h" />
   <script src="/clarity.js" defer></script>

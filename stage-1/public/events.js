@@ -1,5 +1,5 @@
 /**
- * The Independence Sentinel — Public Community Events Board (/events)
+ * The Independence Sentinel | Public Community Events Board (/events)
  * Covers Independence & Eastern Jackson County with City filters, Independence
  * neighborhood filters, Category filters, Free-only toggle, URL sync, one-tap Share,
  * .ics downloads, Google Maps directions, and 21+ verification gating on alcohol events.
@@ -525,7 +525,7 @@
       shareBtn.setAttribute('data-share-title', ev.title || 'Local Event')
       shareBtn.setAttribute(
         'data-share-text',
-        (ev.title || '') + ' — ' + (ev.date_display || '') + ' at ' + (ev.venue || '')
+        (ev.title || '') + ', ' + (ev.date_display || '') + ' at ' + (ev.venue || '')
       )
       actions.appendChild(shareBtn)
 
@@ -746,7 +746,7 @@
         window.sentinelShare(
           shareViewBtn,
           window.location.href,
-          'Independence & Eastern Jackson County Events — The Independence Sentinel',
+          'Independence & Eastern Jackson County Events | The Independence Sentinel',
           'Check out these upcoming events in Independence & Eastern Jackson County, Missouri.'
         )
       }
